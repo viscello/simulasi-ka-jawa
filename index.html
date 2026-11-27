@@ -60,6 +60,9 @@
   .aci:hover,.aci:active{background:var(--panel)}
   .aci span{color:var(--mut);font-size:11px}
   .aci.muted{color:var(--mut);cursor:default}
+  .daop{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:9px 11px;margin:5px 0;cursor:pointer;font-size:13px;font-weight:600;user-select:none}
+  .daop:hover{border-color:var(--acc)}
+  .daop .cnt{background:var(--acc);color:#1a1200;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:700}
   .detbar{margin-bottom:8px}
   .dethead{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:2px 0}
   .dethead .kname{font-size:15px;font-weight:600}
@@ -106,8 +109,9 @@
     </div>
     <div id="tabs">
       <div class="tab on" data-tab="live">Berjalan</div>
-      <div class="tab" data-tab="stasiun">Jadwal Stasiun</div>
-      <div class="tab" data-tab="rute">Cari Rute</div>
+      <div class="tab" data-tab="carika">Cari KA</div>
+      <div class="tab" data-tab="stasiun">Stasiun</div>
+      <div class="tab" data-tab="rute">Rute</div>
     </div>
     <div id="body"></div>
   </div>
@@ -137,7 +141,7 @@ const hhmmss=sec=>{sec=((sec%86400)+86400)%86400;return hhmm(sec)+':'+pad(Math.f
 const nowSec=()=>{const d=new Date();return d.getHours()*3600+d.getMinutes()*60+d.getSeconds();};
 const colFor=t=>t.jenis==='Komuter'?'#3fb0c9':'#f0a830';
 
-let STATIONS={}, TRAINS=[], RAIL={}, map, markers={}, popup;
+let STATIONS={}, TRAINS=[], RAIL={}, map, markers={}, popup, runningById={}, daopOpen={};
 let simSec=nowSec(), playing=false, speed=300, lastTs=0, lastList=0, selectedTrain=null;
 
 // Dual-mode: pakai data ter-embed (Apps Script) bila ada, selain itu fetch file JSON (lokal)
@@ -240,6 +244,16 @@ function buildMap(){
       'circle-color':'#6b7681','circle-stroke-color':'#0d1117','circle-stroke-width':1}});
     map.addSource('sel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     map.addLayer({id:'sel',type:'line',source:'sel',paint:{'line-color':'#ff5964','line-width':3,'line-opacity':0.85}});
+    // kereta berjalan sebagai layer titik (ringan untuk ratusan kereta); klik -> nama + detail
+    map.addSource('trains',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    map.addLayer({id:'trains',type:'circle',source:'trains',paint:{
+      'circle-radius':['interpolate',['linear'],['zoom'],6,2.2,10,4.5,13,6.5],
+      'circle-color':['match',['get','jenis'],'Komuter','#3fb0c9','#f0a830'],
+      'circle-stroke-color':'#0d1117','circle-stroke-width':1}});
+    map.on('mouseenter','trains',e=>{ map.getCanvas().style.cursor='pointer'; const p=e.features[0].properties;
+      popup.setLngLat(e.features[0].geometry.coordinates).setHTML('<b>KA '+p.no+'</b> '+p.nama).addTo(map); });
+    map.on('mouseleave','trains',()=>{ if(!selTrain){ map.getCanvas().style.cursor=''; popup.remove(); } });
+    map.on('click','trains',e=>{ const t=runningById[e.features[0].properties.id]; if(t) showTrain(t); });
     map.on('mouseenter','st',e=>{map.getCanvas().style.cursor='pointer';
       const p=e.features[0].properties;
       popup.setLngLat(e.features[0].geometry.coordinates).setHTML('<b>'+p.n+'</b> ('+p.k+')').addTo(map);});
@@ -293,19 +307,12 @@ function updateTrains(ts){
     if(pos){ t._pos=pos; running.push(t); }
   }
   $('#rc').textContent=running.length;
-  const live=new Set();
+  runningById={}; const feats=[];
   for(const t of running){
-    const id=t.no+'_'+t.a+t.b+'_'+t.stops[0].dep; live.add(id);
-    let mk=markers[id];
-    if(!mk){
-      const el=document.createElement('div'); el.className='train-mk';
-      el.innerHTML='<div class="train-dot" style="background:'+colFor(t)+'"></div><div class="train-lbl">'+t.no+'</div>';
-      el.onclick=()=>showTrain(t);
-      mk=new maplibregl.Marker({element:el}).setLngLat([t._pos.lo,t._pos.la]).addTo(map);
-      markers[id]=mk;
-    } else mk.setLngLat([t._pos.lo,t._pos.la]);
+    const id=t.no+'_'+t.a+t.b+'_'+t.stops[0].dep; runningById[id]=t;
+    feats.push({type:'Feature',properties:{id,no:t.no,nama:t.nama,jenis:t.jenis},geometry:{type:'Point',coordinates:[t._pos.lo,t._pos.la]}});
   }
-  for(const id in markers){ if(!live.has(id)){ markers[id].remove(); delete markers[id]; } }
+  if(map.getSource('trains')) map.getSource('trains').setData({type:'FeatureCollection',features:feats});
   if(selTrain){ const sp=positionAt(selTrain,simSec); const ds=$('#detStatus');
     if(sp){ selTrain._pos=sp; if(ds) ds.innerHTML=statusText(selTrain,sp); if(popup.isOpen()) popup.setLngLat([sp.lo,sp.la]); }
     else if(ds) ds.innerHTML='Tidak sedang berjalan pada jam ini'; }
@@ -328,20 +335,61 @@ function bindUI(){
 }
 function renderTab(){
   if(curTab==='live') renderLive(null);
+  else if(curTab==='carika') renderCariKA();
   else if(curTab==='stasiun') renderStasiun();
   else renderRute();
 }
+function renderCariKA(){
+  $('#body').innerHTML='<label>Cari kereta (nama atau nomor)</label>'
+    +'<input id="kasel" autocomplete="off" placeholder="mis. Argo, Taksaka, 305…" />'
+    +'<div id="kaac" class="acbox"></div>'
+    +'<div class="hint">Mencari semua kereta — baik yang sedang berjalan maupun tidak.</div>';
+  const inp=$('#kasel'), ac=$('#kaac');
+  const render=()=>{
+    const q=inp.value.trim().toLowerCase(); if(!q){ac.innerHTML='';return;}
+    const res=TRAINS.filter(t=>t.nama.toLowerCase().includes(q)||t.no.toLowerCase().includes(q))
+      .sort((a,b)=>a.nama.localeCompare(b.nama)||(+a.no-+b.no)).slice(0,25);
+    ac.innerHTML=res.map(t=>'<div class="aci" data-id="'+t.no+'|'+t.a+t.b+'|'+t.stops[0].dep+'">'
+      +'<b style="color:var(--acc)">KA '+t.no+'</b> '+t.nama+' <span>'+t.a+'→'+t.b+'</span></div>').join('')
+      ||'<div class="aci muted">Tidak ada kereta cocok</div>';
+    ac.querySelectorAll('.aci[data-id]').forEach(el=>el.onclick=()=>focusTrainById(el.dataset.id));
+  };
+  inp.oninput=render; inp.onfocus=render;
+}
 
+const DAOP={1:'Daop 1 Jakarta',2:'Daop 2 Bandung',3:'Daop 3 Cirebon',4:'Daop 4 Semarang',5:'Daop 5 Purwokerto',6:'Daop 6 Yogyakarta',7:'Daop 7 Madiun',8:'Daop 8 Surabaya',9:'Daop 9 Jember'};
+// perkiraan Daerah Operasi dari posisi (bujur + lintang, sadar lintas utara/selatan)
+function daopOf(lo,la){
+  if(lo<107.00) return (lo>106.45 && la<-6.80) ? 2 : 1;
+  if(lo<108.55) return la<-6.78 ? 2 : 3;
+  if(lo<109.00) return la<-6.95 ? 5 : 3;
+  if(lo<110.30) return la<-7.15 ? 5 : 4;
+  if(lo<111.00) return la<-7.40 ? 6 : 4;
+  if(lo<112.30) return la<-7.35 ? 7 : 4;
+  if(lo<113.00) return 8;
+  return 9;
+}
+let lastRunning=[];
+function cardHTML(t){
+  return '<div class="card" onclick="focusTrainById(\''+t.no+'|'+t.a+t.b+'|'+t.stops[0].dep+'\')">'
+    +'<div class="t1"><span class="knum">KA '+t.no+'</span><span class="kname">'+t.nama+'</span>'
+    +'<span class="badge b-'+t.jenis.toLowerCase()+'">'+t.jenis+'</span></div>'
+    +'<div class="kmeta">'+statusText(t,t._pos)+'</div></div>';
+}
 function renderLive(running){
-  if(!running){ const b=$('#body'); b.innerHTML='<div class="hint">Kereta yang sedang berjalan pada waktu simulasi. Tekan ▶ atau geser waktu.</div><div id="livelist"></div>'; return; }
+  if(!running){ $('#body').innerHTML='<div class="hint">Kereta yang sedang berjalan, dikelompokkan per Daerah Operasi. Ketuk Daop untuk buka/tutup.</div><div id="livelist"></div>'; renderLive(lastRunning); return; }
+  lastRunning=running;
   const list=$('#livelist'); if(!list) return;
-  running.sort((a,b)=>a.nama.localeCompare(b.nama));
-  list.innerHTML=running.map(t=>{
-    return '<div class="card" onclick="focusTrainById(\''+t.no+'|'+t.a+t.b+'|'+t.stops[0].dep+'\')">'
-      +'<div class="t1"><span class="knum">KA '+t.no+'</span><span class="kname">'+t.nama+'</span>'
-      +'<span class="badge b-'+t.jenis.toLowerCase()+'">'+t.jenis+'</span></div>'
-      +'<div class="kmeta">'+statusText(t,t._pos)+'</div></div>';
-  }).join('')||'<div class="hint">Tidak ada kereta berjalan pada jam ini.</div>';
+  const groups={}; for(let d=1;d<=9;d++) groups[d]=[];
+  for(const t of running){ if(t._pos) groups[daopOf(t._pos.lo,t._pos.la)].push(t); }
+  let html='';
+  for(let d=1;d<=9;d++){ const g=groups[d]; if(!g.length) continue;
+    const open=!!daopOpen[d];
+    html+='<div class="daop" data-d="'+d+'"><span>'+(open?'▾':'▸')+' '+DAOP[d]+'</span><span class="cnt">'+g.length+'</span></div>';
+    if(open){ g.sort((a,b)=>a.nama.localeCompare(b.nama)); html+=g.map(cardHTML).join(''); }
+  }
+  list.innerHTML=html||'<div class="hint">Tidak ada kereta berjalan pada jam ini.</div>';
+  list.querySelectorAll('.daop').forEach(el=>el.onclick=()=>{ const d=+el.dataset.d; daopOpen[d]=!daopOpen[d]; renderLive(lastRunning); });
 }
 let selTrain=null, prevTab='live';
 window.focusTrainById=id=>{ const [no,ab,dep]=id.split('|'); const t=TRAINS.find(x=>x.no===no&&x.a+x.b===ab&&String(x.stops[0].dep)===dep); if(t)showTrain(t); };
