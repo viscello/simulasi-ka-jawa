@@ -245,6 +245,16 @@ function init(){
 }
 function updSpeedLbl(){ const e=$('#speedlbl'); if(e) e.textContent = !playing ? 'jeda' : (speed==1?'waktu nyata':speed+'× cepat'); }
 
+// ikon pin stasiun (teardrop) — dibuat di canvas agar beda jelas dari titik kereta
+function makePin(){
+  const W=28,H=38,s=2,cv=document.createElement('canvas');
+  cv.width=W*s; cv.height=H*s; const g=cv.getContext('2d'); g.scale(s,s);
+  const body=new Path2D('M14 37 C6 24 2 19 2 13 A12 12 0 1 1 26 13 C26 19 22 24 14 37 Z');
+  g.fillStyle='#c2ccd6'; g.fill(body);
+  g.lineWidth=2; g.strokeStyle='#0d1117'; g.stroke(body);
+  g.beginPath(); g.arc(14,13,4.3,0,Math.PI*2); g.fillStyle='#0d1117'; g.fill();
+  return g.getImageData(0,0,W*s,H*s);
+}
 function buildMap(){
   map=new maplibregl.Map({
     container:'map',
@@ -283,9 +293,10 @@ function buildMap(){
     // stations
     const sf=Object.entries(STATIONS).filter(([k,v])=>v.la!=null).map(([k,v])=>({type:'Feature',properties:{k,n:v.n},geometry:{type:'Point',coordinates:[v.lo,v.la]}}));
     map.addSource('st',{type:'geojson',data:{type:'FeatureCollection',features:sf}});
-    map.addLayer({id:'st',type:'circle',source:'st',paint:{
-      'circle-radius':['interpolate',['linear'],['zoom'],6,2,10,4.5,13,6],
-      'circle-color':'#6b7681','circle-stroke-color':'#0d1117','circle-stroke-width':1}});
+    if(!map.hasImage('stpin')) map.addImage('stpin', makePin(), {pixelRatio:2});
+    map.addLayer({id:'st',type:'symbol',source:'st',layout:{
+      'icon-image':'stpin','icon-anchor':'bottom','icon-allow-overlap':true,'icon-ignore-placement':true,
+      'icon-size':['interpolate',['linear'],['zoom'],6,0.42,10,0.8,13,1.05]}});
     map.addSource('sel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     map.addLayer({id:'sel',type:'line',source:'sel',paint:{'line-color':'#ff5964','line-width':3,'line-opacity':0.85}});
     // kereta berjalan sebagai layer titik (ringan untuk ratusan kereta); klik -> nama + detail
