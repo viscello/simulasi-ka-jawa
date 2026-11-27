@@ -1,6 +1,6 @@
 {
-  "name": "Simulasi Kereta Api Jawa",
-  "short_name": "KA Jawa",
+  "name": "GAPEKA 2026",
+  "short_name": "GAPEKA 2026",
   "description": "Jadwal & simulasi posisi kereta api di Jawa (GAPEKA 2026)",
   "start_url": "./index.html",
   "scope": "./",
