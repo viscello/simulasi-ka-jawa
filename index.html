@@ -31,6 +31,12 @@
   #tabs{display:flex;border-bottom:1px solid var(--line)}
   .tab{flex:1;padding:10px 4px;text-align:center;font-size:12px;cursor:pointer;color:var(--mut);border-bottom:2px solid transparent;user-select:none}
   .tab.on{color:var(--txt);border-bottom-color:var(--acc)}
+  #filter{display:flex;flex-wrap:wrap;gap:5px;padding:7px 10px;border-bottom:1px solid var(--line)}
+  .chip{display:flex;align-items:center;gap:5px;font-size:11px;padding:3px 8px;border:1px solid var(--line);border-radius:12px;cursor:pointer;user-select:none;color:var(--mut);background:var(--panel2)}
+  .chip .cdot{width:8px;height:8px;border-radius:50%;flex:none}
+  .chip.on{color:var(--txt);border-color:#44505c}
+  .chip.off{opacity:.42}
+  .chip .cn{font-variant-numeric:tabular-nums;opacity:.65}
   #body{flex:1;overflow-y:auto;padding:10px 12px}
   .row{display:flex;gap:8px;align-items:center}
   label{font-size:11px;color:var(--mut);display:block;margin:8px 0 3px}
@@ -113,6 +119,7 @@
       <div class="tab" data-tab="stasiun">Stasiun</div>
       <div class="tab" data-tab="rute">Rute</div>
     </div>
+    <div id="filter"></div>
     <div id="body"></div>
   </div>
   <div id="map">
@@ -141,6 +148,31 @@ const hhmmss=sec=>{sec=((sec%86400)+86400)%86400;return hhmm(sec)+':'+pad(Math.f
 const nowSec=()=>{const d=new Date();return d.getHours()*3600+d.getMinutes()*60+d.getSeconds();};
 const colFor=t=>t.jenis==='Komuter'?'#3fb0c9':'#f0a830';
 
+// kategori tampilan (5 jenis) — untuk filter & warna titik
+const KAT={
+  jj:  {n:'KA Jarak Jauh',   c:'#f0a830'},
+  kom: {n:'KA Komuter',      c:'#36c6a0'},
+  jogja:{n:'KRL Solo–Yogya', c:'#3fb0c9'},
+  brg: {n:'KA Barang',       c:'#b08968'},
+  jabo:{n:'KRL Jabodetabek', c:'#9d7bff'}
+};
+const KATORDER=['jj','kom','jogja','brg','jabo'];
+const _FR=['cargo','tanker','parcel','service',' trans'];
+function catOf(t){
+  const n=t.nama.toLowerCase();
+  if(_FR.some(k=>n.includes(k))) return 'brg';
+  if(t.jb) return 'jabo';
+  if(t.jenis==='Komuter'){
+    const co=t.stops.filter(s=>s.la!=null);
+    if(co.length){ const inb=co.filter(s=>s.lo>=109.4&&s.lo<=111.05&&s.la>=-7.95&&s.la<=-7.40).length;
+      if(inb/co.length>=0.6) return 'jogja'; }
+    return 'kom';
+  }
+  return 'jj';
+}
+// KRL Jabodetabek mati secara default (jumlahnya besar, beban render tinggi)
+const katOn={jj:true,kom:true,jogja:true,brg:true,jabo:false};
+
 let STATIONS={}, TRAINS=[], RAIL={}, map, markers={}, popup, runningById={}, daopOpen={};
 let simSec=nowSec(), playing=false, speed=300, lastTs=0, lastList=0, selectedTrain=null;
 
@@ -160,6 +192,7 @@ function init(){
   // bentuk ulang stops kompak [k,arr,dep,ls] -> objek (nama/koordinat dari STATIONS)
   for(const t of TRAINS){
     t.stops=t.s.map(a=>{const st=STATIONS[a[0]];return {k:a[0],n:st?st.n:a[0],arr:a[1],dep:a[2],ls:!!a[3],la:st?st.la:null,lo:st?st.lo:null};});
+    t.kat=catOf(t);
   }
   // precompute timelines — sisipkan titik polyline rel antar stasiun agar ikut lekuk rel
   for(const t of TRAINS){
@@ -191,6 +224,7 @@ function init(){
   $('#statcount').textContent=TRAINS.length+' kereta · '+Object.keys(STATIONS).length+' stasiun';
   buildMap();
   bindUI();
+  renderFilter();
   renderTab();
   // #5: buka = tampilkan waktu sekarang + langsung play (waktu nyata 1x)
   simSec=nowSec(); speed=1; playing=true;
@@ -248,7 +282,7 @@ function buildMap(){
     map.addSource('trains',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     map.addLayer({id:'trains',type:'circle',source:'trains',paint:{
       'circle-radius':['interpolate',['linear'],['zoom'],6,2.2,10,4.5,13,6.5],
-      'circle-color':['match',['get','jenis'],'Komuter','#3fb0c9','#f0a830'],
+      'circle-color':['match',['get','kat'],'jabo','#9d7bff','jogja','#3fb0c9','kom','#36c6a0','brg','#b08968','#f0a830'],
       'circle-stroke-color':'#0d1117','circle-stroke-width':1}});
     map.on('mouseenter','trains',e=>{ map.getCanvas().style.cursor='pointer'; const p=e.features[0].properties;
       popup.setLngLat(e.features[0].geometry.coordinates).setHTML('<b>KA '+p.no+'</b> '+p.nama).addTo(map); });
@@ -303,6 +337,7 @@ function updateTrains(ts){
   const running=[];
   for(const t of TRAINS){
     if(t.t0==null) continue;
+    if(!katOn[t.kat]) continue;          // filter kategori tampilan
     const pos=positionAt(t,simSec);
     if(pos){ t._pos=pos; running.push(t); }
   }
@@ -310,7 +345,7 @@ function updateTrains(ts){
   runningById={}; const feats=[];
   for(const t of running){
     const id=t.no+'_'+t.a+t.b+'_'+t.stops[0].dep; runningById[id]=t;
-    feats.push({type:'Feature',properties:{id,no:t.no,nama:t.nama,jenis:t.jenis},geometry:{type:'Point',coordinates:[t._pos.lo,t._pos.la]}});
+    feats.push({type:'Feature',properties:{id,no:t.no,nama:t.nama,jenis:t.jenis,kat:t.kat},geometry:{type:'Point',coordinates:[t._pos.lo,t._pos.la]}});
   }
   if(map.getSource('trains')) map.getSource('trains').setData({type:'FeatureCollection',features:feats});
   if(selTrain){ const sp=positionAt(selTrain,simSec); const ds=$('#detStatus');
@@ -332,6 +367,19 @@ function bindUI(){
   $('#speed').onchange=e=>{ speed=+e.target.value; updSpeedLbl(); };
   $('#slider').oninput=e=>{ simSec=+e.target.value; };
   $('#menuBtn').onclick=()=>$('#panel').classList.toggle('open');
+}
+function renderFilter(){
+  const cnt={}; for(const k of KATORDER) cnt[k]=0;
+  for(const t of TRAINS) if(cnt[t.kat]!=null) cnt[t.kat]++;
+  $('#filter').innerHTML=KATORDER.map(k=>
+    '<div class="chip '+(katOn[k]?'on':'off')+'" data-k="'+k+'">'
+    +'<span class="cdot" style="background:'+KAT[k].c+'"></span>'+KAT[k].n
+    +' <span class="cn">'+cnt[k]+'</span></div>').join('');
+  $('#filter').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{
+    const k=el.dataset.k; katOn[k]=!katOn[k];
+    el.classList.toggle('on',katOn[k]); el.classList.toggle('off',!katOn[k]);
+    lastList=0;   // paksa daftar + peta refresh pada frame berikutnya
+  });
 }
 function renderTab(){
   if(curTab==='live') renderLive(null);
@@ -370,10 +418,11 @@ function daopOf(lo,la){
   return 9;
 }
 let lastRunning=[];
+function katBadge(t){const c=KAT[t.kat].c;return '<span class="badge" style="color:'+c+';background:'+c+'22">'+KAT[t.kat].n+'</span>';}
 function cardHTML(t){
   return '<div class="card" onclick="focusTrainById(\''+t.no+'|'+t.a+t.b+'|'+t.stops[0].dep+'\')">'
     +'<div class="t1"><span class="knum">KA '+t.no+'</span><span class="kname">'+t.nama+'</span>'
-    +'<span class="badge b-'+t.jenis.toLowerCase()+'">'+t.jenis+'</span></div>'
+    +katBadge(t)+'</div>'
     +'<div class="kmeta">'+statusText(t,t._pos)+'</div></div>';
 }
 function renderLive(running){
@@ -422,7 +471,7 @@ function renderDetail(t){
   }).join('');
   $('#body').innerHTML='<div class="det"><div class="detbar"><button class="btn" id="detback">← Kembali</button></div>'
     +'<div class="dethead"><span class="knum">KA '+t.no+'</span><span class="kname">'+t.nama+'</span>'
-    +'<span class="badge b-'+t.jenis.toLowerCase()+'">'+t.jenis+'</span></div>'
+    +katBadge(t)+'</div>'
     +'<div class="detrel">'+(STATIONS[t.a]?STATIONS[t.a].n:t.a)+' → '+(STATIONS[t.b]?STATIONS[t.b].n:t.b)+' · '+t.stops.length+' perhentian</div>'
     +'<div class="detstatus" id="detStatus">'+(p?statusText(t,p):'Tidak sedang berjalan pada jam ini')+'</div>'
     +'<table><thead><tr><th></th><th>Stasiun</th><th>Dtg</th><th>Brkt</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
