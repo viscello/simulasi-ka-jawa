@@ -197,6 +197,19 @@ dataSrc.then(([st,tr,rp,sa])=>{ STATIONS=st; TRAINS=tr; RAIL=rp||{}; SARANA=sa||
 // ambil polyline rel antar-stasiun (A->B), balik urutannya bila tersimpan sebagai B->A
 function railPoly(a,b){ const p=RAIL[a+'|'+b]; if(p) return p; const q=RAIL[b+'|'+a]; return q?q.slice().reverse():null; }
 function segCum(poly){ let L=0; const cum=[0]; for(let i=1;i<poly.length;i++){ const dx=(poly[i][0]-poly[i-1][0])*111.32*Math.cos(poly[i][1]*Math.PI/180), dy=(poly[i][1]-poly[i-1][1])*110.57; L+=Math.hypot(dx,dy); cum.push(L);} return {L,cum}; }
+// Profil kecepatan: melambat mendekati stasiun pemberhentian & mempercepat saat berangkat.
+// Mengubah distribusi waktu tiap titik rel tanpa menggeser jam tiba/berangkat di stasiun.
+function easeTimes(cum,L,startStop,endStop){
+  if((!startStop && !endStop) || L<=0) return cum.map(c=>c/L);
+  const vmin=0.2, ramp=Math.min(0.16, 1.1/L);  // zona rem/tarik pendek ~1,1 km dekat stasiun
+  const vAt=x=>{ let v=1;
+    if(startStop && x<ramp) v=Math.min(v, vmin+(1-vmin)*0.5*(1-Math.cos(Math.PI*x/ramp)));
+    if(endStop && x>1-ramp){ const u=(1-x)/ramp; v=Math.min(v, vmin+(1-vmin)*0.5*(1-Math.cos(Math.PI*u))); }
+    return v; };
+  const w=[0];
+  for(let i=1;i<cum.length;i++){ const x0=cum[i-1]/L,x1=cum[i]/L; w.push(w[i-1]+(x1-x0)/vAt((x0+x1)/2)); }
+  const W=w[w.length-1]||1; return w.map(z=>z/W);
+}
 
 function init(){
   // bentuk ulang stops kompak [k,arr,dep,ls] -> objek (nama/koordinat dari STATIONS)
@@ -210,8 +223,8 @@ function init(){
     for(let i=0;i<t.stops.length;i++){
       const s=t.stops[i];
       if(s.la==null) continue;
-      if(s.arr!=null) base.push({t:s.arr,la:s.la,lo:s.lo,idx:i,k:s.k});
-      if(s.dep!=null && s.dep!==s.arr) base.push({t:s.dep,la:s.la,lo:s.lo,idx:i,k:s.k});
+      if(s.arr!=null) base.push({t:s.arr,la:s.la,lo:s.lo,idx:i,k:s.k,stop:!s.ls});
+      if(s.dep!=null && s.dep!==s.arr) base.push({t:s.dep,la:s.la,lo:s.lo,idx:i,k:s.k,stop:!s.ls});
     }
     base.sort((a,b)=>a.t-b.t);
     const tl=[];
@@ -222,8 +235,9 @@ function init(){
         const poly=railPoly(A.k,B.k);
         if(poly && poly.length>2){
           const {L,cum}=segCum(poly);
-          if(L>0) for(let m=1;m<poly.length-1;m++)
-            tl.push({t:A.t+(B.t-A.t)*(cum[m]/L), la:poly[m][1], lo:poly[m][0], idx:A.idx});
+          if(L>0){ const tf=easeTimes(cum,L,!!A.stop,!!B.stop);
+            for(let m=1;m<poly.length-1;m++)
+              tl.push({t:A.t+(B.t-A.t)*tf[m], la:poly[m][1], lo:poly[m][0], idx:A.idx}); }
         }
       }
     }
@@ -387,6 +401,7 @@ function updateTrains(ts){
 
 // ---- UI ----
 let curTab='live';
+let ruteState=null, staState=null, cariState=null;  // ingat pencarian terakhir tiap tab
 function bindUI(){
   document.querySelectorAll('.tab').forEach(el=>el.onclick=()=>{
     selTrain=null; if(map.getSource('sel')) map.getSource('sel').setData({type:'FeatureCollection',features:[]}); popup.remove();
@@ -434,6 +449,7 @@ function renderCariKA(){
     +'<div class="hint">Mencari semua kereta — baik yang sedang berjalan maupun tidak.</div>';
   const inp=$('#kasel'), ac=$('#kaac');
   const render=()=>{
+    cariState=inp.value;
     const q=inp.value.trim().toLowerCase(); if(!q){ac.innerHTML='';return;}
     const res=TRAINS.filter(t=>t.nama.toLowerCase().includes(q)||t.no.toLowerCase().includes(q))
       .sort((a,b)=>a.nama.localeCompare(b.nama)||(+a.no-+b.no)).slice(0,25);
@@ -443,6 +459,7 @@ function renderCariKA(){
     ac.querySelectorAll('.aci[data-id]').forEach(el=>el.onclick=()=>focusTrainById(el.dataset.id));
   };
   inp.oninput=render; inp.onfocus=render;
+  if(cariState){ inp.value=cariState; render(); }   // muat ulang pencarian terakhir
 }
 
 const DAOP={1:'Daop 1 Jakarta',2:'Daop 2 Bandung',3:'Daop 3 Cirebon',4:'Daop 4 Semarang',5:'Daop 5 Purwokerto',6:'Daop 6 Yogyakarta',7:'Daop 7 Madiun',8:'Daop 8 Surabaya',9:'Daop 9 Jember'};
@@ -562,8 +579,10 @@ function renderStasiun(){
   $('#body').innerHTML='<label>Cari stasiun</label><input id="stsel" autocomplete="off" placeholder="Ketik nama stasiun…" />'
     +'<div id="stac" class="acbox"></div><div id="stout"></div>';
   attachAC('#stsel','#stac', openStation);
+  if(staState && STATIONS[staState]) openStation(staState);   // muat ulang stasiun terakhir
 }
 function openStation(code){
+  staState=code;
   document.body.classList.remove('detail');
   if(curTab!=='stasiun'){ document.querySelector('.tab[data-tab=stasiun]').click(); }
   if(window.innerWidth<=760){ $('#panel').classList.add('open'); syncMobileChrome(); }
@@ -587,17 +606,26 @@ function openStation(code){
 
 function renderRute(){
   $('#body').innerHTML='<label>Stasiun asal</label><input id="ra" autocomplete="off" placeholder="ketik stasiun asal…" /><div id="raac" class="acbox"></div>'
+    +'<button class="btn" id="rswap" style="margin:6px 0;width:100%">⇅ Tukar asal ↔ tujuan</button>'
     +'<label>Stasiun tujuan</label><input id="rb" autocomplete="off" placeholder="ketik stasiun tujuan…" /><div id="rbac" class="acbox"></div>'
     +'<button class="btn pri" id="rgo" style="margin-top:10px;width:100%">Cari kereta</button><div id="rout"></div>';
   attachAC('#ra','#raac');
   attachAC('#rb','#rbac');
   $('#rgo').onclick=doRute;
+  $('#rswap').onclick=()=>{
+    const t=$('#ra').value; $('#ra').value=$('#rb').value; $('#rb').value=t;
+    $('#raac').innerHTML=''; $('#rbac').innerHTML='';
+    if($('#ra').value.trim() && $('#rb').value.trim()) doRute();
+  };
+  if(ruteState){ $('#ra').value=ruteState.a||''; $('#rb').value=ruteState.b||'';   // muat ulang pencarian terakhir
+    if(ruteState.a && ruteState.b) doRute(); }
 }
 function codeFromInput(v){ v=v.trim(); const m=v.match(/\(([A-Z0-9]+)\)\s*$/); if(m)return m[1];
   return Object.keys(STATIONS).find(k=>STATIONS[k].n.toLowerCase()===v.toLowerCase()); }
 function doRute(){
   const a=codeFromInput($('#ra').value), b=codeFromInput($('#rb').value);
   if(!a||!b){ $('#rout').innerHTML='<div class="hint">Stasiun tidak dikenali.</div>'; return; }
+  ruteState={a:$('#ra').value, b:$('#rb').value};   // simpan untuk dimuat ulang saat kembali
   const res=[];
   for(const t of TRAINS){
     let ia=-1,ib=-1;
