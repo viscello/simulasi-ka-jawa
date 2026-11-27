@@ -183,7 +183,7 @@ function catOf(t){
 const katOn={jj:true,kom:true,jogja:true,brg:true,jabo:false};
 
 let STATIONS={}, TRAINS=[], RAIL={}, SARANA={}, map, markers={}, popup, runningById={}, daopOpen={};
-let simSec=nowSec(), playing=false, speed=300, lastTs=0, lastList=0, selectedTrain=null;
+let simSec=nowSec(), playing=false, speed=300, lastTs=0, lastList=0, selectedTrain=null, rafId=null;
 
 // Dual-mode: pakai data ter-embed (Apps Script) bila ada, selain itu fetch file JSON (lokal)
 const dataSrc = (window.STASIUN && window.KERETA)
@@ -241,7 +241,7 @@ function init(){
   const sp=$('#speed'); if(sp) sp.value='1';
   $('#play').textContent='❚❚'; updSpeedLbl();
   $('#loading').style.display='none';
-  requestAnimationFrame(loop);
+  rafId=requestAnimationFrame(loop);
 }
 function updSpeedLbl(){ const e=$('#speedlbl'); if(e) e.textContent = !playing ? 'jeda' : (speed==1?'waktu nyata':speed+'× cepat'); }
 
@@ -272,6 +272,8 @@ function buildMap(){
     center:[110.0,-7.4], zoom:6.4, attributionControl:true
   });
   map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
+  const geoCtl=new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true,timeout:9000},trackUserLocation:false,showUserLocation:true,showAccuracyCircle:true});
+  map.addControl(geoCtl,'bottom-right');
   popup=new maplibregl.Popup({closeButton:false,offset:12});
   map.on('load',()=>{
     // jaringan rel asli (polyline OSM yang sudah di-route mengikuti lekuk rel)
@@ -296,7 +298,7 @@ function buildMap(){
     if(!map.hasImage('stpin')) map.addImage('stpin', makePin(), {pixelRatio:2});
     map.addLayer({id:'st',type:'symbol',source:'st',layout:{
       'icon-image':'stpin','icon-anchor':'bottom','icon-allow-overlap':true,'icon-ignore-placement':true,
-      'icon-size':['interpolate',['linear'],['zoom'],6,0.42,10,0.8,13,1.05]}});
+      'icon-size':['interpolate',['linear'],['zoom'],6,0.24,10,0.42,13,0.56]}});
     map.addSource('sel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     map.addLayer({id:'sel',type:'line',source:'sel',paint:{'line-color':'#ff5964','line-width':3,'line-opacity':0.85}});
     // kereta berjalan sebagai layer titik (ringan untuk ratusan kereta); klik -> nama + detail
@@ -314,6 +316,8 @@ function buildMap(){
       popup.setLngLat(e.features[0].geometry.coordinates).setHTML('<b>'+p.n+'</b> ('+p.k+')').addTo(map);});
     map.on('mouseleave','st',()=>{map.getCanvas().style.cursor='';popup.remove();});
     map.on('click','st',e=>{ openStation(e.features[0].properties.k); });
+    // fokus awal ke lokasi pengguna saat ini (memunculkan permintaan izin lokasi)
+    setTimeout(()=>{ try{ geoCtl.trigger(); }catch(e){} }, 500);
   });
 }
 
@@ -350,8 +354,14 @@ function loop(ts){
   $('#clock').firstChild.nodeValue=hhmmss(simSec);
   $('#slider').value=Math.floor(simSec);
   updateTrains(ts);
-  requestAnimationFrame(loop);
+  rafId=requestAnimationFrame(loop);
 }
+// Hemat baterai: hentikan total animasi/perhitungan saat aplikasi tak terlihat (background),
+// lanjut & selaraskan waktu nyata saat kembali terlihat.
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){ if(rafId){ cancelAnimationFrame(rafId); rafId=null; } }
+  else if(!rafId){ lastTs=0; if(playing && speed===1) simSec=nowSec(); rafId=requestAnimationFrame(loop); }
+});
 
 function updateTrains(ts){
   if(!map||!map.loaded()) return;
