@@ -25,7 +25,7 @@
   html,body{margin:0;height:100%;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);overflow:hidden}
   #app{display:flex;height:100vh;width:100vw}
   #panel{width:360px;min-width:360px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:5}
-  #head{padding:12px 14px;border-bottom:1px solid var(--line)}
+  #head{padding:12px 14px;border-bottom:1px solid var(--line);position:relative}
   #head h1{margin:0;font-size:15px;letter-spacing:.2px}
   #head .sub{color:var(--mut);font-size:11px;margin-top:2px}
   #tabs{display:flex;border-bottom:1px solid var(--line)}
@@ -69,11 +69,17 @@
   .daop{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:9px 11px;margin:5px 0;cursor:pointer;font-size:13px;font-weight:600;user-select:none}
   .daop:hover{border-color:var(--acc)}
   .daop .cnt{background:var(--acc);color:#1a1200;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:700}
-  .detbar{margin-bottom:8px}
+  .detbar{position:sticky;top:0;background:var(--panel);padding-bottom:8px;margin-bottom:4px;z-index:3}
   .dethead{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:2px 0}
   .dethead .kname{font-size:15px;font-weight:600}
   .detrel{color:var(--mut);font-size:12px;margin:3px 0 7px}
   .detstatus{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:12px;margin-bottom:9px;line-height:1.5}
+  .detsar{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:8px 9px;margin-bottom:9px}
+  .sarhd{font-size:12px;font-weight:600;margin-bottom:6px}
+  .sarwrap{display:flex;flex-wrap:wrap;gap:4px}
+  .sar{font-size:11px;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:2px 6px;color:var(--mut);cursor:help}
+  .sar b{color:var(--txt);font-weight:700}
+  .sarnote{font-size:10px;color:var(--mut);margin-top:6px;line-height:1.4}
   .det td:first-child{color:var(--mut);width:14px;text-align:center}
   .det .now{background:rgba(240,168,48,.16)}
   #map{flex:1;position:relative}
@@ -96,11 +102,13 @@
   #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:20;flex-direction:column;gap:10px}
   .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite}
   @keyframes s{to{transform:rotate(360deg)}}
-  #menuBtn{display:none}
+  #menuBtn,#closeP{display:none}
+  #closeP{position:absolute;top:9px;right:12px;padding:4px 10px;font-size:15px;line-height:1.1;z-index:7}
   @media(max-width:760px){
     #panel{position:absolute;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 30px #000}
     #panel.open{transform:none}
     #menuBtn{display:block;position:absolute;top:10px;left:10px;z-index:6}
+    body.detail #tabs,body.detail #filter{display:none}
     #clock{font-size:18px;min-width:84px}
   }
 </style>
@@ -112,6 +120,7 @@
     <div id="head">
       <h1>🚆 Simulasi Kereta Api Jawa</h1>
       <div class="sub">GAPEKA 2026 · <span id="statcount">…</span></div>
+      <button id="closeP" class="btn" aria-label="Tutup panel">✕</button>
     </div>
     <div id="tabs">
       <div class="tab on" data-tab="live">Berjalan</div>
@@ -173,15 +182,16 @@ function catOf(t){
 // KRL Jabodetabek mati secara default (jumlahnya besar, beban render tinggi)
 const katOn={jj:true,kom:true,jogja:true,brg:true,jabo:false};
 
-let STATIONS={}, TRAINS=[], RAIL={}, map, markers={}, popup, runningById={}, daopOpen={};
+let STATIONS={}, TRAINS=[], RAIL={}, SARANA={}, map, markers={}, popup, runningById={}, daopOpen={};
 let simSec=nowSec(), playing=false, speed=300, lastTs=0, lastList=0, selectedTrain=null;
 
 // Dual-mode: pakai data ter-embed (Apps Script) bila ada, selain itu fetch file JSON (lokal)
 const dataSrc = (window.STASIUN && window.KERETA)
-  ? Promise.resolve([window.STASIUN, window.KERETA, window.RAILPATHS||{}])
+  ? Promise.resolve([window.STASIUN, window.KERETA, window.RAILPATHS||{}, window.SARANA||{}])
   : Promise.all([fetch('app_stations.json').then(r=>r.json()), fetch('app_trains.json').then(r=>r.json()),
-                 fetch('app_rail.json').then(r=>r.json()).catch(()=>({}))]);
-dataSrc.then(([st,tr,rp])=>{ STATIONS=st; TRAINS=tr; RAIL=rp||{}; init(); })
+                 fetch('app_rail.json').then(r=>r.json()).catch(()=>({})),
+                 fetch('app_sarana.json').then(r=>r.json()).catch(()=>({}))]);
+dataSrc.then(([st,tr,rp,sa])=>{ STATIONS=st; TRAINS=tr; RAIL=rp||{}; SARANA=sa||{}; init(); })
   .catch(e=>{ $('#loading').innerHTML='<div style="color:#ff5964;padding:20px;text-align:center">Gagal memuat data.<br><small>'+e+'</small></div>'; });
 
 // ambil polyline rel antar-stasiun (A->B), balik urutannya bila tersimpan sebagai B->A
@@ -274,7 +284,7 @@ function buildMap(){
     const sf=Object.entries(STATIONS).filter(([k,v])=>v.la!=null).map(([k,v])=>({type:'Feature',properties:{k,n:v.n},geometry:{type:'Point',coordinates:[v.lo,v.la]}}));
     map.addSource('st',{type:'geojson',data:{type:'FeatureCollection',features:sf}});
     map.addLayer({id:'st',type:'circle',source:'st',paint:{
-      'circle-radius':['interpolate',['linear'],['zoom'],6,1.6,10,3.5],
+      'circle-radius':['interpolate',['linear'],['zoom'],6,2,10,4.5,13,6],
       'circle-color':'#6b7681','circle-stroke-color':'#0d1117','circle-stroke-width':1}});
     map.addSource('sel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     map.addLayer({id:'sel',type:'line',source:'sel',paint:{'line-color':'#ff5964','line-width':3,'line-opacity':0.85}});
@@ -359,6 +369,7 @@ let curTab='live';
 function bindUI(){
   document.querySelectorAll('.tab').forEach(el=>el.onclick=()=>{
     selTrain=null; if(map.getSource('sel')) map.getSource('sel').setData({type:'FeatureCollection',features:[]}); popup.remove();
+    document.body.classList.remove('detail');
     document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
     el.classList.add('on'); curTab=el.dataset.tab; renderTab();
   });
@@ -366,7 +377,15 @@ function bindUI(){
   $('#now').onclick=()=>{ simSec=nowSec(); };
   $('#speed').onchange=e=>{ speed=+e.target.value; updSpeedLbl(); };
   $('#slider').oninput=e=>{ simSec=+e.target.value; };
-  $('#menuBtn').onclick=()=>$('#panel').classList.toggle('open');
+  $('#menuBtn').onclick=()=>{ $('#panel').classList.add('open'); syncMobileChrome(); };
+  $('#closeP').onclick=()=>{ $('#panel').classList.remove('open'); document.body.classList.remove('detail'); syncMobileChrome(); };
+  addEventListener('resize',syncMobileChrome); syncMobileChrome();
+}
+function syncMobileChrome(){
+  const mob=window.innerWidth<=760, open=$('#panel').classList.contains('open');
+  const mb=$('#menuBtn'), cp=$('#closeP');
+  if(mb) mb.style.display=(mob&&!open)?'block':'none';
+  if(cp) cp.style.display=(mob&&open)?'block':'none';
 }
 function renderFilter(){
   const cnt={}; for(const k of KATORDER) cnt[k]=0;
@@ -458,7 +477,19 @@ function showTrain(t){
   renderDetail(t);
   const p=t._pos||positionAt(t,simSec);
   if(p){ map.flyTo({center:[p.lo,p.la],zoom:9.5}); popup.setLngLat([p.lo,p.la]).setHTML('<b>KA '+t.no+'</b> '+t.nama).addTo(map); }
+  document.body.classList.add('detail');
   if(window.innerWidth<=760) $('#panel').classList.add('open');
+  syncMobileChrome();
+}
+const KODE={'T':'Kereta premium (Luxury/Imperial/Panoramic/Priority)','K1 WIS':'Eksekutif Wisata','K1 LUX 18':'Luxury 18 kursi','K1 LUX 26':'Luxury 26 kursi','K1 SS':'Eksekutif Stainless Steel','K1 SS(NG)':'Eksekutif Stainless New Generation','K1 NI':'Eksekutif New Image','K1 (NG)':'Eksekutif New Generation','K1':'Eksekutif','K2':'Bisnis','K3 SS':'Ekonomi Stainless Steel','K3 SS(NG)':'Ekonomi Stainless New Generation','K3 PREM 64':'Ekonomi Premium 64','K3 PREM 80':'Ekonomi Premium 80','K3 NI 64':'Ekonomi New Image 64','K3 NI 80':'Ekonomi New Image 80','K3 PETANI':'Ekonomi (tarif khusus)','K3 K':'Ekonomi K','K3 R':'Ekonomi R','K3 (NG)':'Ekonomi New Generation','K3 SPLIT':'Ekonomi Split','K3':'Ekonomi','M1 SS(NG)':'Makan Stainless New Generation','M1':'Kereta Makan','KMP2':'Makan-Pembangkit Bisnis','KMP3':'Makan-Pembangkit Ekonomi','KP3':'Pembangkit Ekonomi','MP1':'Makan-Pembangkit Eksekutif','MP2':'Makan-Pembangkit Bisnis','MP3':'Makan-Pembangkit Ekonomi','P SS(NG)':'Pembangkit Stainless New Generation','P':'Kereta Pembangkit','B / BP':'Bagasi / Bagasi-Pembangkit'};
+function saranaHTML(t){
+  if(!['jj','kom','brg'].includes(t.kat)) return '';
+  const s=SARANA[t.no]; if(!s||!s.c||!s.c.length) return '';
+  const chips=s.c.map(x=>'<span class="sar" title="'+(KODE[x[0]]||x[0])+'">'+x[0]+' <b>×'+x[1]+'</b></span>').join('');
+  return '<div class="detsar"><div class="sarhd">🚃 Sarana · '+(s.cars||s.c.reduce((a,x)=>a+x[1],0))+' kereta'
+    +(s.lok?' · Lok '+s.lok:'')+(s.dipo?' · Dipo '+s.dipo:'')+'</div>'
+    +'<div class="sarwrap">'+chips+'</div>'
+    +'<div class="sarnote">Rangkaian pokok GAPEKA 2026 (per 1 rangkaian'+(s.rangk>1?', dibagi '+s.rangk+' set':'')+'). Arahkan kursor ke kode untuk jenis keretanya.</div></div>';
 }
 function renderDetail(t){
   const p=t._pos||positionAt(t,simSec);
@@ -474,11 +505,13 @@ function renderDetail(t){
     +katBadge(t)+'</div>'
     +'<div class="detrel">'+(STATIONS[t.a]?STATIONS[t.a].n:t.a)+' → '+(STATIONS[t.b]?STATIONS[t.b].n:t.b)+' · '+t.stops.length+' perhentian</div>'
     +'<div class="detstatus" id="detStatus">'+(p?statusText(t,p):'Tidak sedang berjalan pada jam ini')+'</div>'
+    +saranaHTML(t)
     +'<table><thead><tr><th></th><th>Stasiun</th><th>Dtg</th><th>Brkt</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
   $('#detback').onclick=closeDetail;
 }
 function closeDetail(){
   selTrain=null; curTab=prevTab;
+  document.body.classList.remove('detail');
   if(map.getSource('sel')) map.getSource('sel').setData({type:'FeatureCollection',features:[]});
   popup.remove();
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===prevTab));
@@ -510,7 +543,9 @@ function renderStasiun(){
   attachAC('#stsel','#stac', openStation);
 }
 function openStation(code){
+  document.body.classList.remove('detail');
   if(curTab!=='stasiun'){ document.querySelector('.tab[data-tab=stasiun]').click(); }
+  if(window.innerWidth<=760){ $('#panel').classList.add('open'); syncMobileChrome(); }
   const st=STATIONS[code]; if(!st) return;
   const rows=[];
   for(const t of TRAINS){ for(const s of t.stops){ if(s.k!==code) continue;
