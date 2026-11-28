@@ -80,6 +80,10 @@
   .sar{font-size:11px;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:2px 6px;color:var(--mut);cursor:help}
   .sar b{color:var(--txt);font-weight:700}
   .sarnote{font-size:10px;color:var(--mut);margin-top:6px;line-height:1.4}
+  .xing{font-size:10px;color:#ff8f6b;margin-top:2px;line-height:1.35}
+  .xing b{color:#ffc7b2;font-weight:700}
+  .xleg{font-size:10px;color:var(--mut);margin:2px 0 6px}
+  .xleg b{color:#ff8f6b}
   .det td:first-child{color:var(--mut);width:14px;text-align:center}
   .det .now{background:rgba(240,168,48,.16)}
   #map{flex:1;position:relative}
@@ -182,16 +186,17 @@ function catOf(t){
 // KRL Jabodetabek mati secara default (jumlahnya besar, beban render tinggi)
 const katOn={jj:true,kom:true,jogja:true,brg:true,jabo:false};
 
-let STATIONS={}, TRAINS=[], RAIL={}, SARANA={}, map, markers={}, popup, runningById={}, daopOpen={};
+let STATIONS={}, TRAINS=[], RAIL={}, SARANA={}, CROSS=[], map, markers={}, popup, runningById={}, daopOpen={};
 let simSec=nowSec(), playing=false, speed=300, lastTs=0, lastList=0, selectedTrain=null, rafId=null;
 
 // Dual-mode: pakai data ter-embed (Apps Script) bila ada, selain itu fetch file JSON (lokal)
 const dataSrc = (window.STASIUN && window.KERETA)
-  ? Promise.resolve([window.STASIUN, window.KERETA, window.RAILPATHS||{}, window.SARANA||{}])
+  ? Promise.resolve([window.STASIUN, window.KERETA, window.RAILPATHS||{}, window.SARANA||{}, window.CROSS||[]])
   : Promise.all([fetch('app_stations.json').then(r=>r.json()), fetch('app_trains.json').then(r=>r.json()),
                  fetch('app_rail.json').then(r=>r.json()).catch(()=>({})),
-                 fetch('app_sarana.json').then(r=>r.json()).catch(()=>({}))]);
-dataSrc.then(([st,tr,rp,sa])=>{ STATIONS=st; TRAINS=tr; RAIL=rp||{}; SARANA=sa||{}; init(); })
+                 fetch('app_sarana.json').then(r=>r.json()).catch(()=>({})),
+                 fetch('app_cross.json').then(r=>r.json()).catch(()=>[])]);
+dataSrc.then(([st,tr,rp,sa,cx])=>{ STATIONS=st; TRAINS=tr; RAIL=rp||{}; SARANA=sa||{}; CROSS=cx||[]; init(); })
   .catch(e=>{ $('#loading').innerHTML='<div style="color:#ff5964;padding:20px;text-align:center">Gagal memuat data.<br><small>'+e+'</small></div>'; });
 
 // ambil polyline rel antar-stasiun (A->B), balik urutannya bila tersimpan sebagai B->A
@@ -201,7 +206,7 @@ function segCum(poly){ let L=0; const cum=[0]; for(let i=1;i<poly.length;i++){ c
 // Mengubah distribusi waktu tiap titik rel tanpa menggeser jam tiba/berangkat di stasiun.
 function easeTimes(cum,L,startStop,endStop){
   if((!startStop && !endStop) || L<=0) return cum.map(c=>c/L);
-  const vmin=0.2, ramp=Math.min(0.16, 1.1/L);  // zona rem/tarik pendek ~1,1 km dekat stasiun
+  const vmin=0.1, ramp=Math.min(0.26, 1.9/L);  // zona rem/tarik ~1,9 km, lebih terasa melambat
   const vAt=x=>{ let v=1;
     if(startStop && x<ramp) v=Math.min(v, vmin+(1-vmin)*0.5*(1-Math.cos(Math.PI*x/ramp)));
     if(endStop && x>1-ramp){ const u=(1-x)/ramp; v=Math.min(v, vmin+(1-vmin)*0.5*(1-Math.cos(Math.PI*u))); }
@@ -531,19 +536,24 @@ function saranaHTML(t){
 }
 function renderDetail(t){
   const p=t._pos||positionAt(t,simSec);
+  const ti=TRAINS.indexOf(t), cmap={}; let ncross=0;
+  for(const pr of (CROSS[ti]||[])){ (cmap[pr[0]]=cmap[pr[0]]||[]).push(pr[1]); ncross++; }
   const rows=t.stops.map((s,i)=>{
     const t1=s.ls?'<span class="ls">'+(s.arr!=null?hhmm(s.arr):'Ls')+'</span>':(s.arr!=null?hhmm(s.arr):'–');
     const t2=s.ls?'':(s.dep!=null?hhmm(s.dep):'–');
     const now = p && i===p.toIdx ? ' class="now"' : '';
     const dot = p ? (i<=p.fromIdx?'●':'○') : '·';
-    return '<tr'+now+'><td>'+dot+'</td><td>'+s.n+'</td><td class="tm">'+t1+'</td><td class="tm">'+t2+'</td></tr>';
+    const xing=cmap[i]?cmap[i].map(oj=>'<div class="xing">⊗ silang <b>KA '+TRAINS[oj].no+'</b> '+TRAINS[oj].nama+'</div>').join(''):'';
+    return '<tr'+now+'><td>'+dot+'</td><td>'+s.n+xing+'</td><td class="tm">'+t1+'</td><td class="tm">'+t2+'</td></tr>';
   }).join('');
+  const xleg = ncross?'<div class="xleg"><b>⊗</b> '+ncross+' persilangan (KA arah berlawanan) di sepanjang jadwal</div>':'';
   $('#body').innerHTML='<div class="det"><div class="detbar"><button class="btn" id="detback">← Kembali</button></div>'
     +'<div class="dethead"><span class="knum">KA '+t.no+'</span><span class="kname">'+t.nama+'</span>'
     +katBadge(t)+'</div>'
     +'<div class="detrel">'+(STATIONS[t.a]?STATIONS[t.a].n:t.a)+' → '+(STATIONS[t.b]?STATIONS[t.b].n:t.b)+' · '+t.stops.length+' perhentian</div>'
     +'<div class="detstatus" id="detStatus">'+(p?statusText(t,p):'Tidak sedang berjalan pada jam ini')+'</div>'
     +saranaHTML(t)
+    +xleg
     +'<table><thead><tr><th></th><th>Stasiun</th><th>Dtg</th><th>Brkt</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
   $('#detback').onclick=closeDetail;
 }
