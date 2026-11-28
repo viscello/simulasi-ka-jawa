@@ -1,6 +1,6 @@
 // Service worker — simpan cangkang aplikasi + data agar bisa dibuka offline.
 // (Peta/tiles tetap butuh internet; jadwal, rute & simulasi jalan offline.)
-const CACHE = 'ka-jawa-202611281826';
+const CACHE = 'ka-jawa-202611281858';
 const ASSETS = ['./', './index.html', './app_stations.json', './app_trains.json',
                 './app_rail.json', './app_sarana.json', './app_cross.json', './manifest.webmanifest', './icon.svg'];
 

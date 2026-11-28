@@ -80,10 +80,10 @@
   .sar{font-size:11px;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:2px 6px;color:var(--mut);cursor:help}
   .sar b{color:var(--txt);font-weight:700}
   .sarnote{font-size:10px;color:var(--mut);margin-top:6px;line-height:1.4}
-  .xing{font-size:10px;color:#ff8f6b;margin-top:2px;line-height:1.35}
-  .xing b{color:#ffc7b2;font-weight:700}
-  .xleg{font-size:10px;color:var(--mut);margin:2px 0 6px}
-  .xleg b{color:#ff8f6b}
+  .xing{font-size:10px;margin-top:2px;line-height:1.35}
+  .xing b{font-weight:700}
+  .wpause{color:#ff6b6b;font-weight:700}
+  .xleg{font-size:10px;color:var(--mut);margin:2px 0 6px;line-height:1.5}
   .det td:first-child{color:var(--mut);width:14px;text-align:center}
   .det .now{background:rgba(240,168,48,.16)}
   #map{flex:1;position:relative}
@@ -534,19 +534,28 @@ function saranaHTML(t){
     +'<div class="sarwrap">'+chips+'</div>'
     +'<div class="sarnote">Rangkaian pokok GAPEKA 2026 (per 1 rangkaian'+(s.rangk>1?', dibagi '+s.rangk+' set':'')+'). Arahkan kursor ke kode untuk jenis keretanya.</div></div>';
 }
+const XT={
+  0:{i:'⊗',t:'Tunggu silang',  c:'#ff6b6b',w:1},
+  1:{i:'⊗',t:'Bersilang',      c:'#ff8f6b',w:0},
+  3:{i:'»',t:'Tunggu disusul', c:'#ff6b6b',w:1},
+  4:{i:'»',t:'Menyusul',       c:'#3fb950',w:0}
+};
 function renderDetail(t){
   const p=t._pos||positionAt(t,simSec);
   const ti=TRAINS.indexOf(t), cmap={}; let ncross=0;
-  for(const pr of (CROSS[ti]||[])){ (cmap[pr[0]]=cmap[pr[0]]||[]).push(pr[1]); ncross++; }
+  for(const pr of (CROSS[ti]||[])){ (cmap[pr[0]]=cmap[pr[0]]||[]).push(pr); ncross++; }
   const rows=t.stops.map((s,i)=>{
     const t1=s.ls?'<span class="ls">'+(s.arr!=null?hhmm(s.arr):'Ls')+'</span>':(s.arr!=null?hhmm(s.arr):'–');
     const t2=s.ls?'':(s.dep!=null?hhmm(s.dep):'–');
     const now = p && i===p.toIdx ? ' class="now"' : '';
     const dot = p ? (i<=p.fromIdx?'●':'○') : '·';
-    const xing=cmap[i]?cmap[i].map(oj=>'<div class="xing">⊗ silang <b>KA '+TRAINS[oj].no+'</b> '+TRAINS[oj].nama+'</div>').join(''):'';
-    return '<tr'+now+'><td>'+dot+'</td><td>'+s.n+xing+'</td><td class="tm">'+t1+'</td><td class="tm">'+t2+'</td></tr>';
+    const evs=cmap[i]||[];
+    const wait=evs.some(e=>e[2]===0||e[2]===3);
+    const xing=evs.map(e=>{const d=XT[e[2]]||XT[1], o=TRAINS[e[1]];
+      return '<div class="xing" style="color:'+d.c+'">'+d.i+' '+(d.w?'<b>'+d.t+'</b>':d.t)+' <b>KA '+o.no+'</b> '+o.nama+'</div>';}).join('');
+    return '<tr'+now+'><td>'+dot+'</td><td>'+(wait?'<span class="wpause">⏸</span> ':'')+s.n+xing+'</td><td class="tm">'+t1+'</td><td class="tm">'+t2+'</td></tr>';
   }).join('');
-  const xleg = ncross?'<div class="xleg"><b>⊗</b> '+ncross+' persilangan (KA arah berlawanan) di sepanjang jadwal</div>':'';
+  const xleg = ncross?'<div class="xleg">'+ncross+' papasan · <span style="color:#ff6b6b">⏸ tunggu</span> · <span style="color:#ff8f6b">⊗ bersilang</span> · <span style="color:#3fb950">» menyusul</span></div>':'';
   $('#body').innerHTML='<div class="det"><div class="detbar"><button class="btn" id="detback">← Kembali</button></div>'
     +'<div class="dethead"><span class="knum">KA '+t.no+'</span><span class="kname">'+t.nama+'</span>'
     +katBadge(t)+'</div>'
