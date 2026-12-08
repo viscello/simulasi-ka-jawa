@@ -281,16 +281,13 @@ function makePin(){
   g.beginPath(); g.arc(14,13,4.3,0,Math.PI*2); g.fillStyle='#0d1117'; g.fill();
   return g.getImageData(0,0,W*s,H*s);
 }
-// ikon kereta: lingkaran dengan ujung lancip yang menunjuk arah gerak (diputar sesuai 'brg')
+// ikon kereta: panah kecil yang menunjuk arah gerak (diputar sesuai 'brg')
 function makeTrainIcon(col){
-  const S=40,s=2,cv=document.createElement('canvas'); cv.width=S*s; cv.height=S*s;
+  const S=24,s=2,cv=document.createElement('canvas'); cv.width=S*s; cv.height=S*s;
   const g=cv.getContext('2d'); g.scale(s,s);
-  const cx=20,cy=22,r=9,tip=4, a=Math.acos(r/(cy-tip));        // titik singgung dari ujung ke lingkaran
-  const p=new Path2D(); p.moveTo(cx,tip);
-  p.lineTo(cx+r*Math.sin(a),cy-r*Math.cos(a));
-  p.arc(cx,cy,r,-Math.PI/2+a,-Math.PI/2-a+2*Math.PI,false); p.closePath();
-  g.fillStyle=col; g.fill(p); g.lineWidth=2; g.strokeStyle='#0d1117'; g.lineJoin='round'; g.stroke(p);
-  g.beginPath(); g.arc(cx,cy,2.4,0,Math.PI*2); g.fillStyle='#0d1117'; g.fill();
+  const p=new Path2D('M12 3 L19 20 L12 16 L5 20 Z');           // kepala panah (navigasi)
+  g.lineJoin='round'; g.lineWidth=2.4; g.strokeStyle='#0d1117'; g.stroke(p);
+  g.fillStyle=col; g.fill(p);
   return g.getImageData(0,0,S*s,S*s);
 }
 function buildMap(){
@@ -346,7 +343,7 @@ function buildMap(){
       'icon-image':['concat','tr-',['get','kat']],
       'icon-rotate':['get','brg'],'icon-rotation-alignment':'map',
       'icon-allow-overlap':true,'icon-ignore-placement':true,
-      'icon-size':['interpolate',['linear'],['zoom'],6,0.6,10,1.0,13,1.45]}});
+      'icon-size':['interpolate',['linear'],['zoom'],6,0.5,10,0.75,13,1.0]}});
     map.on('mouseenter','trains',e=>{ map.getCanvas().style.cursor='pointer'; const p=e.features[0].properties;
       popup.setLngLat(e.features[0].geometry.coordinates).setHTML('<b>KA '+p.no+'</b> '+p.nama).addTo(map); });
     map.on('mouseleave','trains',()=>{ if(!selTrain){ map.getCanvas().style.cursor=''; popup.remove(); } });
