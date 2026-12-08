@@ -59,6 +59,12 @@
   th{color:var(--mut);font-weight:600;font-size:11px;position:sticky;top:0;background:var(--panel)}
   td.tm{font-variant-numeric:tabular-nums;color:var(--acc)}
   .ls{color:var(--mut);font-style:italic}
+  .tkn{color:#3fb950;font-weight:600}
+  .tkn::after{content:' ◆';font-size:9px}
+  .tkp{font-size:11px;color:#3fb950;margin-top:2px;font-variant-numeric:tabular-nums}
+  .tkleg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:11px;color:var(--mut);margin:4px 0 6px}
+  .tkleg label{display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;color:var(--txt);font-size:11px}
+  .tkleg input{width:auto;margin:0}
   .acbox{background:var(--panel2);border:1px solid var(--line);border-radius:7px;margin-top:4px;max-height:240px;overflow-y:auto}
   .acbox:empty{display:none}
   .aci{padding:8px 10px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--line)}
@@ -186,17 +192,18 @@ function catOf(t){
 // KRL Jabodetabek mati secara default (jumlahnya besar, beban render tinggi)
 const katOn={jj:true,kom:true,jogja:true,brg:true,jabo:false};
 
-let STATIONS={}, TRAINS=[], RAIL={}, SARANA={}, CROSS=[], map, markers={}, popup, runningById={}, daopOpen={};
+let STATIONS={}, TRAINS=[], RAIL={}, SARANA={}, CROSS=[], TARIF={}, map, markers={}, popup, runningById={}, daopOpen={};
 let simSec=nowSec(), playing=false, speed=300, lastTs=0, lastList=0, selectedTrain=null, rafId=null;
 
 // Dual-mode: pakai data ter-embed (Apps Script) bila ada, selain itu fetch file JSON (lokal)
 const dataSrc = (window.STASIUN && window.KERETA)
-  ? Promise.resolve([window.STASIUN, window.KERETA, window.RAILPATHS||{}, window.SARANA||{}, window.CROSS||[]])
+  ? Promise.resolve([window.STASIUN, window.KERETA, window.RAILPATHS||{}, window.SARANA||{}, window.CROSS||[], window.TARIF||{}])
   : Promise.all([fetch('app_stations.json').then(r=>r.json()), fetch('app_trains.json').then(r=>r.json()),
                  fetch('app_rail.json').then(r=>r.json()).catch(()=>({})),
                  fetch('app_sarana.json').then(r=>r.json()).catch(()=>({})),
-                 fetch('app_cross.json').then(r=>r.json()).catch(()=>[])]);
-dataSrc.then(([st,tr,rp,sa,cx])=>{ STATIONS=st; TRAINS=tr; RAIL=rp||{}; SARANA=sa||{}; CROSS=cx||[]; init(); })
+                 fetch('app_cross.json').then(r=>r.json()).catch(()=>[]),
+                 fetch('app_tarif.json').then(r=>r.json()).catch(()=>({}))]);
+dataSrc.then(([st,tr,rp,sa,cx,tf])=>{ STATIONS=st; TRAINS=tr; RAIL=rp||{}; SARANA=sa||{}; CROSS=cx||[]; TARIF=tf||{}; init(); })
   .catch(e=>{ $('#loading').innerHTML='<div style="color:#ff5964;padding:20px;text-align:center">Gagal memuat data.<br><small>'+e+'</small></div>'; });
 
 // ambil polyline rel antar-stasiun (A->B), balik urutannya bila tersimpan sebagai B->A
@@ -274,6 +281,18 @@ function makePin(){
   g.beginPath(); g.arc(14,13,4.3,0,Math.PI*2); g.fillStyle='#0d1117'; g.fill();
   return g.getImageData(0,0,W*s,H*s);
 }
+// ikon kereta: lingkaran dengan ujung lancip yang menunjuk arah gerak (diputar sesuai 'brg')
+function makeTrainIcon(col){
+  const S=40,s=2,cv=document.createElement('canvas'); cv.width=S*s; cv.height=S*s;
+  const g=cv.getContext('2d'); g.scale(s,s);
+  const cx=20,cy=22,r=9,tip=4, a=Math.acos(r/(cy-tip));        // titik singgung dari ujung ke lingkaran
+  const p=new Path2D(); p.moveTo(cx,tip);
+  p.lineTo(cx+r*Math.sin(a),cy-r*Math.cos(a));
+  p.arc(cx,cy,r,-Math.PI/2+a,-Math.PI/2-a+2*Math.PI,false); p.closePath();
+  g.fillStyle=col; g.fill(p); g.lineWidth=2; g.strokeStyle='#0d1117'; g.lineJoin='round'; g.stroke(p);
+  g.beginPath(); g.arc(cx,cy,2.4,0,Math.PI*2); g.fillStyle='#0d1117'; g.fill();
+  return g.getImageData(0,0,S*s,S*s);
+}
 function buildMap(){
   map=new maplibregl.Map({
     container:'map',
@@ -322,10 +341,12 @@ function buildMap(){
     map.addLayer({id:'sel',type:'line',source:'sel',paint:{'line-color':'#ff5964','line-width':3,'line-opacity':0.85}});
     // kereta berjalan sebagai layer titik (ringan untuk ratusan kereta); klik -> nama + detail
     map.addSource('trains',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-    map.addLayer({id:'trains',type:'circle',source:'trains',paint:{
-      'circle-radius':['interpolate',['linear'],['zoom'],6,2.2,10,4.5,13,6.5],
-      'circle-color':['match',['get','kat'],'jabo','#9d7bff','jogja','#3fb0c9','kom','#36c6a0','brg','#b08968','#f0a830'],
-      'circle-stroke-color':'#0d1117','circle-stroke-width':1}});
+    for(const k in KAT) if(!map.hasImage('tr-'+k)) map.addImage('tr-'+k, makeTrainIcon(KAT[k].c), {pixelRatio:2});
+    map.addLayer({id:'trains',type:'symbol',source:'trains',layout:{
+      'icon-image':['concat','tr-',['get','kat']],
+      'icon-rotate':['get','brg'],'icon-rotation-alignment':'map',
+      'icon-allow-overlap':true,'icon-ignore-placement':true,
+      'icon-size':['interpolate',['linear'],['zoom'],6,0.6,10,1.0,13,1.45]}});
     map.on('mouseenter','trains',e=>{ map.getCanvas().style.cursor='pointer'; const p=e.features[0].properties;
       popup.setLngLat(e.features[0].geometry.coordinates).setHTML('<b>KA '+p.no+'</b> '+p.nama).addTo(map); });
     map.on('mouseleave','trains',()=>{ if(!selTrain){ map.getCanvas().style.cursor=''; popup.remove(); } });
@@ -348,12 +369,21 @@ function positionAt(t,sec){
     for(let i=0;i<tl.length-1;i++){
       if(cand>=tl[i].t&&cand<=tl[i+1].t){
         const sp=tl[i+1].t-tl[i].t, f=sp>0?(cand-tl[i].t)/sp:0;
-        return {la:tl[i].la+(tl[i+1].la-tl[i].la)*f, lo:tl[i].lo+(tl[i+1].lo-tl[i].lo)*f,
-                fromIdx:tl[i].idx, toIdx:tl[i+1].idx, cand};
+        const la=tl[i].la+(tl[i+1].la-tl[i].la)*f, lo=tl[i].lo+(tl[i+1].lo-tl[i].lo)*f;
+        return {la, lo, fromIdx:tl[i].idx, toIdx:tl[i+1].idx, cand, brg:headingAt(tl,i,la,lo)};
       }
     }
   }
   return null;
+}
+// arah gerak (derajat dari utara) — saat berhenti, menunjuk ke titik rel berikutnya yang dituju
+function bearing(la1,lo1,la2,lo2){ const dx=(lo2-lo1)*Math.cos(la1*Math.PI/180), dy=la2-la1;
+  return (Math.atan2(dx,dy)*180/Math.PI+360)%360; }
+function headingAt(tl,i,la,lo){
+  const far=p=>Math.abs(p.la-la)>1e-6||Math.abs(p.lo-lo)>1e-6;
+  for(let j=i+1;j<tl.length;j++) if(far(tl[j])) return bearing(la,lo,tl[j].la,tl[j].lo);
+  for(let j=i;j>=0;j--) if(far(tl[j])) return bearing(tl[j].la,tl[j].lo,la,lo);   // di ujung perjalanan
+  return 0;
 }
 function nextStop(t,idx,cand){
   for(let i=idx;i<t.stops.length;i++){ const s=t.stops[i];
@@ -395,7 +425,7 @@ function updateTrains(ts){
   runningById={}; const feats=[];
   for(const t of running){
     const id=t.no+'_'+t.a+t.b+'_'+t.stops[0].dep; runningById[id]=t;
-    feats.push({type:'Feature',properties:{id,no:t.no,nama:t.nama,jenis:t.jenis,kat:t.kat},geometry:{type:'Point',coordinates:[t._pos.lo,t._pos.la]}});
+    feats.push({type:'Feature',properties:{id,no:t.no,nama:t.nama,jenis:t.jenis,kat:t.kat,brg:Math.round(t._pos.brg||0)},geometry:{type:'Point',coordinates:[t._pos.lo,t._pos.la]}});
   }
   if(map.getSource('trains')) map.getSource('trains').setData({type:'FeatureCollection',features:feats});
   if(selTrain){ const sp=positionAt(selTrain,simSec); const ds=$('#detStatus');
@@ -641,26 +671,41 @@ function renderRute(){
 }
 function codeFromInput(v){ v=v.trim(); const m=v.match(/\(([A-Z0-9]+)\)\s*$/); if(m)return m[1];
   return Object.keys(STATIONS).find(k=>STATIONS[k].n.toLowerCase()===v.toLowerCase()); }
+// Tarif khusus (app_tarif.json, dari bit.ly/tarifkhusus): kunci "ASAL|TUJUAN" -> {kunciNamaKA:[eks,bis,eko]}
+// KA fakultatif/tambahan ikut tarif KA regulernya (ketentuan d) -> akhiran itu dibuang dari kunci.
+const kaKey=n=>n.toLowerCase().replace(/[^a-z]/g,'').replace(/(fakultatif|tambahan)$/,'');
+const rp=v=>'Rp'+v.toLocaleString('id-ID');
+function tarifKhusus(t,a,b){ const m=TARIF[a+'|'+b]; return m?m[kaKey(t.nama)]||null:null; }
+let showTarif=localStorage.getItem('showTarif')==='1';   // harga tarif khusus: default disembunyikan
+function tarifTxt(p){ return ['Eks','Bis','Eko'].map((k,i)=>p[i]?k+' '+rp(p[i]):'').filter(Boolean).join(' · '); }
 function doRute(){
   const a=codeFromInput($('#ra').value), b=codeFromInput($('#rb').value);
   if(!a||!b){ $('#rout').innerHTML='<div class="hint">Stasiun tidak dikenali.</div>'; return; }
   ruteState={a:$('#ra').value, b:$('#rb').value};   // simpan untuk dimuat ulang saat kembali
   const res=[];
   for(const t of TRAINS){
+    if(t.kat==='brg') continue;   // KA barang tidak mengangkut penumpang
+    // hanya perhentian tempat KA berhenti (bukan Ls/langsung) di stasiun asal & tujuan
     let ia=-1,ib=-1;
-    for(let i=0;i<t.stops.length;i++){ if(t.stops[i].k===a&&ia<0)ia=i; else if(t.stops[i].k===b&&ia>=0){ib=i;break;} }
+    for(let i=0;i<t.stops.length;i++){ const s=t.stops[i]; if(s.ls) continue;
+      if(s.k===a&&ia<0)ia=i; else if(s.k===b&&ia>=0){ib=i;break;} }
     if(ia<0||ib<0||ib<=ia) continue;
     const dep=t.stops[ia].dep, arr=t.stops[ib].arr;
     if(dep==null||arr==null) continue;
-    res.push({t,dep,arr,dur:arr-dep,sa:t.stops[ia].n,sb:t.stops[ib].n});
+    res.push({t,dep,arr,dur:arr-dep,sa:t.stops[ia].n,sb:t.stops[ib].n,tk:tarifKhusus(t,a,b)});
   }
   res.sort((x,y)=>x.dep-y.dep);
+  const ntk=res.filter(r=>r.tk).length;
   $('#rout').innerHTML='<div class="count">'+res.length+' kereta '+(STATIONS[a]?STATIONS[a].n:a)+' → '+(STATIONS[b]?STATIONS[b].n:b)+'</div>'
+    +(ntk?'<div class="tkleg"><span><span class="tkn">Nama KA</span> = punya tarif khusus ('+ntk+' KA)</span>'
+      +'<label><input type="checkbox" id="tkchk"'+(showTarif?' checked':'')+'> Tampilkan harga</label></div>'
+      +(showTarif?'<div class="hint">Tarif khusus dijual dari sisa kursi, mulai 2 jam sebelum berangkat (loket / Access by KAI), tidak dapat direduksi.</div>':''):'')
     +(res.length?'<table><thead><tr><th>KA</th><th>Kereta</th><th>Brkt</th><th>Tiba</th><th>Lama</th></tr></thead><tbody>'
     +res.map(r=>'<tr style="cursor:pointer" onclick="focusTrainById(\''+r.t.no+'|'+r.t.a+r.t.b+'|'+r.t.stops[0].dep+'\')">'
-      +'<td>'+r.t.no+'</td><td>'+r.t.nama+'</td><td class="tm">'+hhmm(r.dep)+'</td><td class="tm">'+hhmm(r.arr)+'</td>'
+      +'<td>'+r.t.no+'</td><td>'+(r.tk?'<span class="tkn" title="Tarif khusus: '+tarifTxt(r.tk)+'">'+r.t.nama+'</span>'+(showTarif?'<div class="tkp">'+tarifTxt(r.tk)+'</div>':''):r.t.nama)+'</td><td class="tm">'+hhmm(r.dep)+'</td><td class="tm">'+hhmm(r.arr)+'</td>'
       +'<td>'+Math.floor(r.dur/3600)+'j '+pad(Math.floor(r.dur/60)%60)+'m</td></tr>').join('')
     +'</tbody></table>':'<div class="hint">Tidak ada kereta langsung untuk rute ini.</div>');
+  const ck=$('#tkchk'); if(ck) ck.onchange=()=>{ showTarif=ck.checked; localStorage.setItem('showTarif',showTarif?'1':'0'); doRute(); };
 }
 </script>
 </body>
