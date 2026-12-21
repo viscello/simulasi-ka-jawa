@@ -271,15 +271,15 @@ const LAYOUTS={
     ['65,6','63,6','E_OUT','67,5'],['67,5','69,5','61,5','65,6'],['69,5','67,5','E_IN','KDO']]},
  MN:{name:'Madiun', code:'MN', vEmp:60, ymin:-3.2, ymax:6, jpl:[16,66],
   tracks:[[8,-2],[7,-1],[6,0],[5,1],[4,2],[3,3],[2,4],[1,5]], noPf:[5,6,7,8],
-  portals:{W_OUT:[0,3,'out','w','MAG'], W_IN:[0,4,'in','w','MAG'], DIPO:[0,0,'both','w','DIPO'],
+  portals:{W_OUT:[0,3,'out','w','MAG'], W_IN:[0,4,'in','w','MAG'], DIPO:[0,0,'both','w','DIPO'], BBM:[0,-2,'both','w','BBM'],
            E_IN:[72,3,'in','e','BBD'], E_OUT:[72,4,'out','e','BBD'], INKA:[72,-1,'both','e','INKA']},
   side:{MAG:'W',BBD:'E'},
-  chains:[['W_OUT','4,3','7,3','14,3','18,3','T3w'],['W_IN','9,4','12,4','20,4','T2w'],['DIPO','2,1','4,3'],['7,3','9,4'],['14,3','12,4'],
+  chains:[['W_OUT','4,3','7,3','14,3','18,3','T3w'],['W_IN','9,4','12,4','20,4','T2w'],['DIPO','1,0','2,1','4,3'],['BBM','1,-2','2,1'],['7,3','9,4'],['14,3','12,4'],
     ['18,3','20,2','22,1','T5w'],['20,2','T4w'],['22,1','23,0','T6w'],['23,0','24,-1','T7w'],['24,-1','T8w'],['20,4','22,5','T1w'],
     ['T3e','54,3','58,3','60,3','64,3','68,3','E_IN'],['T2e','52,4','56,4','62,4','70,4','E_OUT'],['56,4','58,3'],['62,4','64,3'],['68,3','70,4'],
     ['54,3','52,2','50,1','T5e'],['52,2','T4e'],['50,1','49,0','T6e'],['49,0','48,-1','T7e'],['48,-1','T8e'],
     ['52,4','50,5','T1e'],['60,3','63,1','67,0','INKA']],
-  sw:[['4,3','7,3','W_OUT','2,1'],['7,3','4,3','14,3','9,4'],['9,4','12,4','W_IN','7,3'],['14,3','18,3','7,3','12,4'],['12,4','9,4','20,4','14,3'],
+  sw:[['2,1','4,3','1,0','1,-2'],['4,3','7,3','W_OUT','2,1'],['7,3','4,3','14,3','9,4'],['9,4','12,4','W_IN','7,3'],['14,3','18,3','7,3','12,4'],['12,4','9,4','20,4','14,3'],
     ['18,3','14,3','T3w','20,2'],['20,2','18,3','22,1','T4w'],['22,1','20,2','T5w','23,0'],['23,0','22,1','T6w','24,-1'],['24,-1','23,0','T7w','T8w'],
     ['20,4','12,4','T2w','22,5'],
     ['54,3','58,3','T3e','52,2'],['52,2','54,3','50,1','T4e'],['50,1','52,2','T5e','49,0'],['49,0','50,1','T6e','48,-1'],['48,-1','49,0','T7e','T8e'],
@@ -337,6 +337,11 @@ function buildGraph(L){
   for(const id in SW){ const s=SW[id]; for(const x of [s.toe,s.n,s.r]) if(!(adj[id]||[]).includes(x)) console.warn('wesel',id,'tak terhubung ke',x); }
   Object.keys(SW).sort((a,b)=>N[a].x-N[b].x||N[a].y-N[b].y).forEach((id,i)=>SW[id].no='W'+(i+1));
   const g={L,N,adj,E,SW,STUBS,ek};
+  // seksi rel (sirkuit rel) seperti VDU: tiap wesel punya seksi pendek ±35 m (2T) di semua kakinya; sisa ruas = seksi jalur.
+  g.SEC={}; const SWL=1.75; for(const k in E){ const e=E[k], A=N[e.a], B=N[e.b]; const len=Math.hypot(B.x-A.x,B.y-A.y)||1;
+    let ca=SW[e.a]?Math.min(SWL,len/2):0, cb=SW[e.b]?Math.min(SWL,len/2):0; if(len-ca-cb<0.6){ const r=len/((ca?1:0)+(cb?1:0)||1); if(ca) ca=Math.min(ca,r); if(cb) cb=Math.min(cb,r); if(ca&&cb){ ca=cb=len/2; } else if(ca) ca=len; else if(cb) cb=len; }
+    const L2=[]; if(ca) L2.push({u0:0,u1:ca,sw:e.a}); if(len-ca-cb>1e-6) L2.push({u0:ca,u1:len-cb,sw:null}); if(cb) L2.push({u0:len-cb,u1:len,sw:e.b});
+    L2.forEach(x=>{ x.f0=x.u0/len; x.f1=x.u1/len; }); g.SEC[k]={len,list:L2}; }
   // batas kecepatan per petak: wesel/jalur belok (diagonal) 30 km/jam; jalur lurus emplasemen = batas stasiun; di luar sinyal masuk = lintas
   g.VLIM={}; for(const k in E){ const [a,b]=k.split('|'); const A=N[a],B=N[b]; if(!A||!B) continue;
     g.VLIM[k]=(A.kind==='stub'||B.kind==='stub')?V_IN:(Math.abs(A.y-B.y)>1e-6||(SW[a]&&SW[a].r===b)||(SW[b]&&SW[b].r===a))?V_WESEL:kmh(L.vEmp||60); }
@@ -377,7 +382,7 @@ function enumRoutes(g){
 // ===================== PATH (lintasan kereta) =====================
 function mkPath(nodes){ const pts=nodes.map(id=>({x:G.N[id].x,y:G.N[id].y,id})); const cum=[0]; const edges=[];
   for(let i=1;i<pts.length;i++){ const l=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y); cum.push(cum[i-1]+l);
-    edges.push({k:G.ek(nodes[i-1],nodes[i]),s0:cum[i-1],s1:cum[i]}); }
+    edges.push({k:G.ek(nodes[i-1],nodes[i]),s0:cum[i-1],s1:cum[i],a:nodes[i-1]}); }
   return {nodes:nodes.slice(),pts,cum,edges,len:cum[cum.length-1]}; }
 function extendPath(p,more){ return mkPath(p.nodes.concat(more.slice(1))); }
 function posAt(p,s){ s=Math.max(0,Math.min(p.len,s)); let i=1; while(i<p.cum.length-1 && p.cum[i]<s) i++;
@@ -392,7 +397,10 @@ function buildTrains(code,T0,dur){
       const st=s[i], prev=i>0?s[i-1]:null, next=i+1<s.length?s[i+1]:null;
       let arr=st[1], dep=st[2]; const ls=!!st[3];
       if(arr==null && dep==null) continue;
-      const fromS=prev?L.side[prev[0]]:'DIPO', toS=next?L.side[next[0]]:'DIPO';
+      // KA ketel BBM: berawal/berakhir di sepur simpang Terminal BBM (bila ada), bukan di Dipo
+      const tank=/tanker/i.test(t.nama) && L.portals.BBM, fromBBM=tank&&!prev, toBBM=tank&&!next;
+      if(fromBBM && dep!=null) arr=dep-900; if(toBBM && arr!=null) dep=arr+900;
+      const fromS=prev?L.side[prev[0]]:(fromBBM?'BBM':'DIPO'), toS=next?L.side[next[0]]:(toBBM?'BBM':'DIPO');
       if(!fromS||!toS) continue;
       const fromP=fromS==='W'?'W_IN':fromS==='E'?'E_IN':fromS, toP=toS==='W'?'W_OUT':toS==='E'?'E_OUT':toS;
       const nm=t.nama, kat=isFreight(nm)?'brg':(t.jb?'krl':(/commuter line/i.test(nm)?'krl':(t.jenis==='Komuter'?'kom':'jj')));
@@ -400,7 +408,7 @@ function buildTrains(code,T0,dur){
       let nextT=next?(next[1]!=null?next[1]:next[2]):null;
       // waktu kunci untuk memilih kereta dalam rentang dinasan
       const key=arr!=null?arr:dep;
-      let shift=0; if(key<T0-7200) shift=86400;
+      let shift=0; if(key<T0-7200) shift=86400; else if(key>=86400 && key>T0+dur) shift=-86400;   // jadwal lewat tengah malam (hari berikutnya)
       const sh=v=>v==null?null:v+shift;
       arr=sh(arr); dep=sh(dep); warta=sh(warta); nextT=sh(nextT);
       if(dep!=null && arr!=null && dep<arr) dep+=86400;
@@ -409,10 +417,16 @@ function buildTrains(code,T0,dur){
       if(tkey<T0-60 || tkey>T0+dur) continue;
       out.push({id:t.no+'@'+i+'#'+out.length, no:t.no, nama:nm, kat, ls, arr, dep, warta, nextT,
         orgN:STATIONS[s[0][0]]?.n||s[0][0], dstN:STATIONS[s[s.length-1][0]]?.n||s[s.length-1][0],
-        from:fromS, to:toS, fromP:prev?fromP:null, toP, prevN:prev?STATIONS[prev[0]]?.n||prev[0]:'Berangkat awal', nextN:next?STATIONS[next[0]]?.n||next[0]:'Dipo',
-        len:trainLenU(t,kat,t.jenis), origin:!prev, term:!next, stage:'wait', s:0, path:null, track:null, waited:0, score:null, flags:{}});
+        from:fromS, to:toS, fromP:(prev||fromBBM)?fromP:null, toP, prevN:prev?STATIONS[prev[0]]?.n||prev[0]:(fromBBM?'Terminal BBM':'Berangkat awal'), nextN:next?STATIONS[next[0]]?.n||next[0]:(toBBM?'Terminal BBM':'Dipo'),
+        len:trainLenU(t,kat,t.jenis), origin:!prev&&!fromBBM, term:!next&&!toBBM, stage:'wait', s:0, path:null, track:null, waited:0, score:null, flags:{}});
     }
   }
+  // satu rangkaian dua nomor: KA yang berakhir di sini lalu berangkat lagi dengan nomor lain (nama sama, selang ≤ 90 mnt)
+  for(const tr of out.slice().sort((x,y)=>x.arr-y.arr)){ if(!tr.term||tr.arr==null||/tanker/i.test(tr.nama)) continue;   // KA ketel BBM bongkar dulu, tidak diteruskan
+    const o=out.filter(x=>x.origin && !x.paired && x.nama===tr.nama && x.dep>=tr.arr+60 && x.dep-tr.arr<=5400).sort((x,y)=>x.dep-y.dep)[0];
+    if(!o) continue; o.paired=true;
+    Object.assign(tr,{no:tr.no+'/'+o.no, noIn:tr.no, noOut:o.no, term:false, dep:o.dep, to:o.to, toP:o.toP, nextN:o.nextN, nextT:o.nextT, dstN:o.dstN, renum:true});
+    out.splice(out.indexOf(o),1); }
   // waktu muncul di ujung jalur (stub) supaya tiba tepat waktu bila sinyal hijau
   for(const tr of out){
     if(tr.origin){ tr.target=tr.dep-600; tr.spawnT=Math.max(T0,tr.dep-1500); tr.v=V_SH; }
@@ -440,7 +454,7 @@ function newSession(code,T0,dur,sp,opts){ opts=opts||{};
      opt:{autoS40:false, autoBel:!!opts.auto}};
   for(const id in G.SW) S.swx[id]={};
   // petak jalan ke tiap stasiun tetangga
-  for(const pid in G.L.portals){ const n=G.N[pid]; if(pid==='DIPO') continue; const b=S.blk[n.nb]=S.blk[n.nb]||{nb:n.nb,single:false,
+  for(const pid in G.L.portals){ const n=G.N[pid]; if(isYard(pid)) continue; const b=S.blk[n.nb]=S.blk[n.nb]||{nb:n.nb,single:false,
       out:{st:'free'},in:{st:'free'}}; if(n.role==='out') b.outP=pid; else if(n.role==='in') b.inP=pid; else { b.outP=b.inP=pid; b.single=true; } }
   // KA yang sudah berangkat dari stasiun sebelah sebelum dinas dimulai
   for(const t of S.trains) if(!t.origin && t.warta<=T0+30) t.preDep=true;
@@ -457,10 +471,18 @@ function log(m,c){ const d=document.createElement('div'); d.className=c||''; d.t
 function occMap(){ const o={}; for(const t of S.trains){ if(!t.path||t.stage==='wait'||t.stage==='done') continue;
     const head=t.s, tail=t.s-t.len.u; for(const e of t.path.edges) if(e.s1>tail+1e-6 && e.s0<head-1e-6) o[e.k]=t; }
   return o; }
+function secOcc(){ const o={}, swOcc={};
+  for(const t of S.trains){ if(!t.path||t.stage==='wait'||t.stage==='done') continue; const head=t.s, tail=t.s-t.len.u;
+    for(const e of t.path.edges){ if(!(e.s1>tail+1e-6 && e.s0<head-1e-6)) continue; const sec=G.SEC[e.k]; if(!sec) continue;
+      let u0=Math.max(tail,e.s0)-e.s0, u1=Math.min(head,e.s1)-e.s0; if(G.E[e.k].a!==e.a){ const a=sec.len-u1, b=sec.len-u0; u0=a; u1=b; }
+      sec.list.forEach((x,i)=>{ if(x.u1>u0+1e-6 && x.u0<u1-1e-6){ (o[e.k]=o[e.k]||{})[i]=1; if(x.sw) swOcc[x.sw]=1; } }); } }
+  for(const k in G.SEC) G.SEC[k].list.forEach((x,i)=>{ if(x.sw&&swOcc[x.sw]) (o[k]=o[k]||{})[i]=1; });
+  return o; }
 function swMovable(id,occ){ const s=G.SW[id]; for(const x of [s.toe,s.n,s.r]){ const k=G.ek(id,x); if(S.lock[k]||occ[k]) return false; } return true; }
 function routeFrom(start){ return S.routes.find(r=>r.def.start===start && !routePassed(r)); }   // rute yang belum dilewati
-const nbName=nb=>nb==='DIPO'?'Dipo':nb==='INKA'?'INKA':(STATIONS[nb]?.n||nb);
-function blkOf(portal){ const n=G.N[portal]; return n&&n.nb!=='DIPO'?S.blk[n.nb]:null; }
+const isYard=p=>p==='DIPO'||p==='BBM';   // sepur simpang setempat (Dipo, Terminal BBM): tanpa warta petak
+const nbName=nb=>nb==='DIPO'?'Dipo':nb==='BBM'?'Terminal BBM':nb==='INKA'?'INKA':(STATIONS[nb]?.n||nb);
+function blkOf(portal){ const n=G.N[portal]; return n&&!isYard(n.nb)?S.blk[n.nb]:null; }
 function lineBusy(portal){   // petak jalan: rute keluar hanya boleh bila sudah ada warta AMAN dari stasiun sebelah
   const b=blkOf(portal); if(!b) return null;
   if(b.out.st==='aman') return null;
@@ -561,7 +583,7 @@ function placeStanding(t){
 function spawn(t){
   const stub=G.STUBS[t.fromP];
   t.path=mkPath([stub,t.fromP]); t.s=0; t.stage='approach'; t.spawned=S.now; t.cv=Math.min(t.v,kmh(45));
-  log('KA '+t.no+' '+t.nama+' mendekati sinyal masuk dari '+(t.fromP==='DIPO'?'Dipo':t.prevN),'');
+  log('KA '+t.no+' '+t.nama+' mendekati sinyal masuk dari '+(isYard(t.fromP)?nbName(t.fromP):t.prevN),'');
   if(!routeFrom(t.fromP)) bell('ding');
 }
 function blokPutusFor(id){ const r=routeFrom(id); if(!r||r.def.type!=='out') return false; const b=blkOf(r.def.end); return !!(b&&b.putus); }
@@ -587,7 +609,7 @@ const SKN=[
 function alarm(type,ref,msg){ S.alarms.push({type,ref,ack:false,t:S.now,msg}); log('🚨 GANGGUAN: '+msg+' — tekan THB ALM','e'); bell('alarm'); }
 function startFault(k){
   const occ=occMap(); const pick=a=>a[Math.floor(Math.random()*a.length)];
-  if(k==='sinyalM'||k==='sinyalK'){ const c=signals().filter(x=>x.id!=='DIPO' && (k==='sinyalM'?x.kind==='entry':x.kind==='exit') && !(S.fail[x.id]>S.now) && !S.needTrks[x.id]);
+  if(k==='sinyalM'||k==='sinyalK'){ const c=signals().filter(x=>!isYard(x.id) && (k==='sinyalM'?x.kind==='entry':x.kind==='exit') && !(S.fail[x.id]>S.now) && !S.needTrks[x.id]);
     let sg=k==='sinyalM'?(c.find(x=>S.trains.some(t=>t.fromP===x.id&&['wait','approach'].includes(t.stage)&&t.spawnT<S.now+900))||pick(c)):pick(c.filter(x=>S.trains.some(t=>t.track!=null&&t.stage==='platform'&&('T'+t.track+G.N[t.toP].side)===x.id)).concat(c.slice(0,1)));
     if(!sg) return 'Tidak ada sinyal yang bisa dibuat gangguan'; S.fail[sg.id]=Infinity; alarm('sig',sg.id,'sinyal '+sigName(sg.id)+' tidak dapat menunjukkan aspek aman'); }
   if(k==='ganjal'||k==='langgar'){ const c=Object.keys(G.SW).filter(id=>swMovable(id,occ)&&!S.swx[id].ganjal&&!S.swx[id].langgar);
@@ -663,7 +685,7 @@ function ringGenta(k){ let code=k, t=null;
       ||S.trains.find(x=>x.flags&&x.flags.depClaimed&&x.stage!=='done'&&!x.shunt); code=t?gentaFor(t):'55A1'; }
   if(t) t.genta=code;
   bell(code); log('🔔 Genta '+code+' dibunyikan — '+GENTA_ARTI[code]+(t?' (KA '+t.no+')':''),''); }
-function gentaHint(t,cancel){ if(!t||t.shunt||t.toP==='DIPO'||(cancel&&!t.genta)) return; const c=cancel?'55B':gentaFor(t);
+function gentaHint(t,cancel){ if(!t||t.shunt||isYard(t.toP)||(cancel&&!t.genta)) return; const c=cancel?'55B':gentaFor(t);
   log('💡 Saran: bunyikan genta '+c+' ('+(cancel?'4 seri':(c==='55A1'?'1 seri':'2 seri'))+') — '+GENTA_ARTI[c]+', KA '+t.no,''); }
 function ringBel(){ const ts=S.trains.filter(t=>t.belNeed&&!t.belDone); bell('jingle');
   if(!ts.length){ log('🔔 Bel dibunyikan',''); return; } ts.forEach(t=>t.belDone=true); log('🔔 Bel kedatangan KA '+ts.map(t=>t.no).join(', '),'g'); }
@@ -748,6 +770,7 @@ function arrive(t){
   if(t.ls){ log('KA '+t.no+' (Ls) tertahan di sepur '+R(t.track)+' — sinyal keluar belum aman','e'); t.stage='platform'; t.lsHeld=true; t.dep=S.now; return; }
   const lateA=Math.max(0,S.now-t.target);
   if(!t.origin) log('KA '+t.no+' tiba di sepur '+R(t.track)+(lateA>60?' (terlambat '+Math.round(lateA/60)+' mnt)':''),lateA>60?'w':'g');
+  if(t.renum) log('KA '+t.noIn+' berganti nomor menjadi KA '+t.noOut+' (rangkaian sama, berangkat '+hhmm(t.dep)+' ke '+t.nextN+')','g');
   else log('KA '+t.no+' siap di sepur '+R(t.track)+(lateA>60?' (terlambat '+Math.round(lateA/60)+' mnt)':''),lateA>60?'w':'g');
   if(t.kat!=='brg' && LAYOUTS[S.code].noPf.includes(t.track) && !t.flags.pfPen){ t.flags.pfPen=true; S.score-=15; log('KA '+t.no+' penumpang berhenti di sepur '+R(t.track)+' tanpa peron (−15)','e'); }
   t.lateA=lateA;
@@ -757,7 +780,7 @@ function arrive(t){
 function tryDepart(t,running){
   const end=t.track!=null?('T'+t.track+(G.N[t.toP].side)):null; if(!end) return;
   const r=routeFrom(end); if(!r||r.claimed||r.tl) return;
-  if(r.def.end!==t.toP){ if(!t.flags.wrong){ t.flags.wrong=true; S.score-=5; log('Rute salah! KA '+t.no+' menuju '+t.nextN+', rute ke '+(r.def.end==='DIPO'?'Dipo':G.N[r.def.end].nb)+' (−5)','e'); } return; }
+  if(r.def.end!==t.toP){ if(!t.flags.wrong){ t.flags.wrong=true; S.score-=5; log('Rute salah! KA '+t.no+' menuju '+t.nextN+', rute ke '+nbName(G.N[r.def.end].nb)+' (−5)','e'); } return; }
   t.flags.wrong=false;
   const msg=lineBusy(t.toP); if(msg) return;
   if(!sigOK(end)) return;
@@ -836,7 +859,7 @@ const LED_OFF='#5c5d5a', PNL_HI='#e07b00';
 function applyTheme(){ const P=THEMES[S&&S.theme]||THEMES.vdu; $('#boardwrap').style.background=P.bg; }
 function draw(){
   const g=ctx; if(!G||!S){ g.clearRect(0,0,view.W,view.H); return; }
-  const P=THEMES[S.theme]||THEMES.vdu, occ=occMap(), L=G.L, now=performance.now(), blink=(now/400|0)%2;
+  const P=THEMES[S.theme]||THEMES.vdu, occ=occMap(), socc=secOcc(), L=G.L, now=performance.now(), blink=(now/400|0)%2;
   g.fillStyle=P.bg; g.fillRect(0,0,view.W,view.H);
   if(P.grid){ const ts=P.panel?view.sy/2:24, gx=P.panel?((view.ox%ts)+ts)%ts:0, gy=P.panel?((view.oy%ts)+ts)%ts-ts/2:0;
     g.strokeStyle=P.grid; g.lineWidth=1; g.beginPath(); for(let x=gx;x<view.W;x+=ts){ g.moveTo((x|0)+.5,0); g.lineTo((x|0)+.5,view.H); } for(let y=gy;y<view.H;y+=ts){ g.moveTo(0,(y|0)+.5); g.lineTo(view.W,(y|0)+.5); } g.stroke(); }
@@ -883,12 +906,17 @@ function draw(){
       g.beginPath(); g.moveTo(ax,ay); g.lineTo(bx,by); g.stroke();
       const l=Math.hypot(bx-ax,by-ay)||1, ux=(bx-ax)/l, uy=(by-ay)/l;
       if(!e.stub){ if(!G.SW[e.a]) joints.push([ax,ay,ux,uy]); if(!G.SW[e.b]) joints.push([bx,by,ux,uy]); }
-      const stt=occ[k]?2:(S.lock[k]?1:0), sp=Math.max(view.sx*2.6,22), nL=Math.max(1,Math.floor((l-8)/sp));
-      for(let i=0;i<nL;i++){ const f=(i+0.5)/nL; leds.push([ax+(bx-ax)*f,ay+(by-ay)*f,stt]); }
+      const sp=Math.max(view.sx*2.6,22), nL=Math.max(1,Math.floor((l-8)/sp)), sl=(G.SEC[k]||{list:[{f0:0,f1:1}]}).list;
+      for(let i=0;i<nL;i++){ const f=(i+0.5)/nL, si=Math.max(0,sl.findIndex(x=>f>=x.f0&&f<=x.f1)); const stt=(socc[k]&&socc[k][si])?2:(S.lock[k]?1:0); leds.push([ax+(bx-ax)*f,ay+(by-ay)*f,stt]); }
       continue; }
     if(P.real && !e.stub){ const l=Math.hypot(bx-ax,by-ay)||1, j=Math.min(1.6,l/6); if(!G.SW[e.a]){ ax+=(bx-ax)/l*j; ay+=(by-ay)/l*j; } if(!G.SW[e.b]){ bx+=(ax-bx)/l*j; by+=(ay-by)/l*j; } }
     if(e.stub) g.setLineDash([6,5]);
-    g.beginPath(); g.moveTo(ax,ay); g.lineTo(bx,by); g.stroke(); g.setLineDash([]);
+    if(e.stub||!G.SEC[k]){ g.beginPath(); g.moveTo(ax,ay); g.lineTo(bx,by); g.stroke(); }
+    else { const sl=G.SEC[k].list, L0=Math.hypot(bx-ax,by-ay)||1, jg=P.real?1.5:0;
+      sl.forEach((x,i)=>{ const oc=socc[k]&&socc[k][i]; g.strokeStyle=oc?P.occ:(S.lock[k]?P.lock:P.free);
+        const g0=(i>0?jg:0)/L0, g1=(i<sl.length-1?jg:0)/L0, f0=x.f0+g0, f1=x.f1-g1; if(f1<=f0) return;
+        g.beginPath(); g.moveTo(ax+(bx-ax)*f0,ay+(by-ay)*f0); g.lineTo(ax+(bx-ax)*f1,ay+(by-ay)*f1); g.stroke(); }); }
+    g.setLineDash([]);
     if(P.real && a.kind==='ts' && b.kind==='ts'){ g.fillStyle='#9a9a9a'; g.font='8px Arial'; g.textAlign='center'; g.fillText(a.k+'2T',(ax+bx)/2+view.sx*4,ay+9); }
     if(S.lock[k] && !occ[k]){ const r=S.routes.find(x=>x.id===S.lock[k]); if(r){ const ia=r.def.nodes.indexOf(e.a), ib=r.def.nodes.indexOf(e.b);
       chev.push(ia<=ib?[ax,ay,bx,by]:[bx,by,ax,ay]); } }
@@ -950,7 +978,7 @@ function draw(){
         g.fillStyle='#1a1a1a'; g.beginPath(); g.roundRect(bxc-10,ay-5.5,20,11,3); g.fill();
         g.fillStyle=lc; g.beginPath(); g.moveTo(bxc+d*6.5,ay); g.lineTo(bxc-d*4.5,ay-3.8); g.lineTo(bxc-d*4.5,ay+3.8); g.closePath(); g.fill();
         g.fillStyle=bk.putus||stt==='occ'?'#b01010':(stt==='aman'?'#11782f':(stt==='free'?'#444':P.warn)); g.font='600 8.5px Arial'; g.fillText(lab,tx,ay); }
-      if(n.role!=='out' && pid!=='DIPO'){ const mx=X((n.x+st.x)/2+(n.side==='w'?-0.6:0.6)), my=y+view.sy*0.3, r=routeFrom(pid);
+      if(n.role!=='out' && !isYard(pid)){ const mx=X((n.x+st.x)/2+(n.side==='w'?-0.6:0.6)), my=y+view.sy*0.3, r=routeFrom(pid);
         const ok=r&&!r.tl&&sigOK(pid)&&routeFrom(r.def.end);
         g.fillStyle='#1a1a1a'; g.beginPath(); g.roundRect(mx-8,my-4.5,16,9,4.5); g.fill();
         g.fillStyle=S.panelOff?LED_OFF:(ok?LED_OFF:'#ffc21a'); g.beginPath(); g.arc(mx-3.6,my,2.4,0,7); g.fill();
@@ -971,7 +999,7 @@ function draw(){
       // segitiga arah blok di ujung stub
       const ax=X(st.x)+ (n.side==='w'?6:-6), outward=n.role==='out'||(n.role==='both'&&bk.out.st!=='free'), d=outward?dirOut:-dirOut;
       g.beginPath(); g.moveTo(ax+d*5,y); g.lineTo(ax-d*4,y-5); g.lineTo(ax-d*4,y+5); g.closePath(); g.fill(); }
-    if(n.role!=='out' && pid!=='DIPO'){   // sinyal muka (MA) di petak pendekat
+    if(n.role!=='out' && !isYard(pid)){   // sinyal muka (MA) di petak pendekat
       const mx=X((n.x+st.x)/2+(n.side==='w'?-0.6:0.6)), my=y+view.sy*0.3, r=routeFrom(pid);
       const mcol=r&&!r.tl&&sigOK(pid)?(routeFrom(r.def.end)?'#3fb950':'#e3b341'):'#e3b341';
       g.fillStyle=P.sigBg; g.beginPath(); g.arc(mx,my,4.5,0,7); g.fill(); g.fillStyle=mcol; g.beginPath(); g.arc(mx,my,2.6,0,7); g.fill();
@@ -1093,8 +1121,8 @@ function draw(){
   if(S.panelOff){ g.fillStyle='#000000aa'; g.fillRect(0,0,view.W,view.H); g.fillStyle='#ff5964'; g.font='700 18px system-ui'; g.textAlign='center';
     g.fillText('PANEL MATI — baterai habis. Tekan Genset di konsol.',view.W/2,view.H/2); }
 }
-function sigLabel(id){ const n=G.N[id]; if(n.kind==='portal'){ if(id==='DIPO') return 'JD';
-    const same=Object.keys(G.L.portals).filter(p=>p!=='DIPO'&&G.N[p].side===n.side&&G.N[p].role!=='out').sort((a,b)=>G.N[a].y-G.N[b].y);
+function sigLabel(id){ const n=G.N[id]; if(n.kind==='portal'){ if(id==='DIPO') return 'JD'; if(id==='BBM') return 'JB';
+    const same=Object.keys(G.L.portals).filter(p=>!isYard(p)&&G.N[p].side===n.side&&G.N[p].role!=='out').sort((a,b)=>G.N[a].y-G.N[b].y);
     return 'J'+(same.indexOf(id)+1)+(n.side==='w'?'0':'4'); }
   return 'JL'+n.k+'2'+(n.end==='w'?'A':'B'); }
 function routePassed(r){ if(!r.claimed) return false; const t=S.trains.find(x=>x.id===r.claimed); if(!t||!t.path) return true;
@@ -1141,12 +1169,12 @@ cv.addEventListener('click',e=>{ if(!G||!S) return; const r=cv.getBoundingClient
   if(h.t==='P'){ doSet(S.sel,h.id); }
 });
 function doSet(a,b){ const m=cmdBlock()||trySetRoute(a,b); if(m){ flash(m,'e'); return; }
-  const n=G.N[b]; log('Rute '+sigName(a)+' → '+(n.kind==='ts'?'sepur '+R(n.k):(b==='DIPO'?'Dipo':STATIONS[n.nb]?.n||n.nb))+' terbentuk','g'); S.sel=null; setHint(); }
+  const n=G.N[b]; log('Rute '+sigName(a)+' → '+(n.kind==='ts'?'sepur '+R(n.k):nbName(n.nb))+' terbentuk','g'); S.sel=null; setHint(); }
 function setToolUI(x){ document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===x)); }
 function setTool(x){ if(S) S.tool=x; setToolUI(x); setHint(); }
 function applyEmg(id){ const m=doTool('TSD',{t:'S',id}); if(m) flash(m,'e'); }
 function sigName(id){ return sigName0(id)+' ('+sigLabel(id)+')'; }
-function sigName0(id){ const n=G.N[id]; if(n.kind==='portal') return 'masuk '+(id==='DIPO'?'Dipo':STATIONS[n.nb]?.n||n.nb); return 'keluar Sp '+R(n.k)+(n.end==='w'?' barat':' timur'); }
+function sigName0(id){ const n=G.N[id]; if(n.kind==='portal') return 'masuk '+nbName(n.nb); return 'keluar Sp '+R(n.k)+(n.end==='w'?' barat':' timur'); }
 let flashT=0, flashM='';
 function flash(m,c){ flashM=m; flashT=performance.now(); log(m,c); setHint(); }
 function setHint(){ const el=$('#hint'); if(!S){ return; }
