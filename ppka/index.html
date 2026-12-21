@@ -144,7 +144,7 @@
       <span class="al" id="l_ups">UPS</span><span class="al" id="l_blk" title="Hubungan blok ke stasiun sebelah">BLOK</span><button id="c_log" class="al" title="Jalankan ulang data logger">LOGGER</button>
       <span class="al" id="l_pln">PLN</span><button id="c_gen" class="al" title="Hidupkan genset">GENSET</button><span class="al" id="l_bat">BATERAI</span></div><div class="vt">catudaya</div></div>
     <div class="vg"><div class="vb grid2">
-      <button id="c_bel" title="Bel kedatangan (setelah KA melewati sinyal masuk)">BEL</button><button id="c_genta" title="Genta keberangkatan">GENTA</button>
+      <button id="c_bel" title="Bel kedatangan (setelah KA melewati sinyal masuk)">BEL</button><span style="display:flex;gap:3px"><button id="c_55a" title="Genta 55A: KA berangkat — 55A1 (1 seri) ke arah hilir, 55A2 (2 seri) ke arah udik; tiap seri 5 pukulan rangkap">55A</button><button id="c_55b" title="Genta 55B (4 seri): pembatalan semboyan genta / pemberangkatan yang sudah diberitahukan">55B</button></span>
       <button id="snd" title="Suara aktif/mati">🔊</button><span style="display:flex;gap:3px"><button id="z_out" title="Perkecil">−</button><button id="z_in" title="Perbesar">+</button></span></div><div class="vt">suara / zoom</div></div>
   </div>
   <div id="main">
@@ -199,7 +199,7 @@
   <label>Tampilan panel</label>
   <div class="modes" id="f_theme">
     <label class="on"><input type="radio" name="th" value="vdu" checked><b>Layar VDU gelap</b><br><span style="color:var(--mut)">Latar hitam, rel putih, rute kuning.</span></label>
-    <label><input type="radio" name="th" value="terang"><b>Skema terang</b><br><span style="color:var(--mut)">Latar terang berkisi, rel hitam, rute oranye dengan panah arah.</span></label>
+    <label><input type="radio" name="th" value="terang"><b>Panel mimik CBI</b><br><span style="color:var(--mut)">Papan abu-abu berkisi ubin, rel hitam dengan lampu LED seksi, tombol bulat putih.</span></label>
   </div>
   <div id="f_best" style="margin-top:10px;font-size:12px;color:var(--mut)"></div>
   <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="f_help">Cara main</button><button class="btn pri" id="f_go">Mulai dinasan</button></div>
@@ -222,6 +222,7 @@
       <b>TKW</b> membalik wesel · <b>TKGW/TBKW</b> mengancing/membuka kancing · <b>TBW</b> wesel terganjal · <b>TWT</b> wesel terlanggar.
       <b>THB ALM</b> mematikan alarm & memanggil teknisi. Pencatat PPPR/PPSD/PPMS/PPWD/PPWT menghitung pemakaian tombol khusus.</li>
     <li><b>Bel kedatangan:</b> setelah KA penumpang melewati sinyal masuk dan sebelum berhenti, tekan <b>🔔 BEL</b> (−5 bila lupa). Bisa dibuat otomatis di Laci → Pengaturan.</li>
+    <li><b>Genta antarstasiun</b> (memberi tahu penjaga JPL & stasiun sebelah; satu seri = 5 pukulan rangkap): tombol <b>55A</b> saat KA berangkat — otomatis <b>55A1</b> (1 seri, ke arah hilir/timur) atau <b>55A2</b> (2 seri, ke arah udik/barat) menurut arah KA terakhir; tombol <b>55B</b> (4 seri) bila pemberangkatan yang sudah digentakan dibatalkan. Log memberi saran kapan membunyikannya; tidak ada penalti.</li>
     <li><b>📋 Laci</b> berisi jadwal lengkap (asal–tujuan akhir), info KA terpilih, buku warta, status sistem, dan pengaturan. <b>⚠ Skenario</b> untuk latihan gangguan.</li>
     <li><b>Kunci waktu:</b> membatalkan rute saat sudah ada KA di depan sinyal membuat sinyal langsung merah, tetapi rute (dan weselnya) baru lepas setelah 60 detik.</li>
     <li><b>Gangguan</b> (opsional): tekan THB ALM, lalu tangani sesuai jenisnya — lihat penjelasan tiap gangguan di menu ⚠ Skenario.</li>
@@ -451,9 +452,9 @@ function lineBusy(portal){   // petak jalan: rute keluar hanya boleh bila sudah 
   if(b.out.st==='req') return 'Menunggu jawaban warta aman dari PPKA '+nbName(b.nb);
   return 'Belum ada warta AMAN dari PPKA '+nbName(b.nb)+' — klik "Minta aman" di panel Blok';
 }
-function radio(from,msg,c){ log('📻 '+from+': '+msg,c||'r'); S.book.push({t:S.now,from,msg}); }
+function radio(from,msg,c){ if(S&&String(from).indexOf(LAYOUTS[S.code].name)<0) bell('toka'); log('📻 '+from+': '+msg,c||'r'); S.book.push({t:S.now,from,msg}); }
 // --- aksi warta (dipanggil tombol panel / mode otomatis)
-function wartaAct(act,nb){ const b=S.blk[nb]; if(!b) return;
+function wartaAct(act,nb){ const b=S.blk[nb]; if(!b) return; bell('toka');
   const me='PPKA '+LAYOUTS[S.code].name, him='PPKA '+nbName(nb);
   if(act==='minta'){
     if(b.out.st!=='free') return flash('Petak ke '+nbName(nb)+' tidak bebas','e');
@@ -526,7 +527,7 @@ function cancelRoute(r,force){
     if(!force && t && p!=null && t.s>p-0.05) return 'KA '+t.no+' sudah melewati sinyal';
     if(t && t.undo){ const u=t.undo; const moved=t.s-(u.s0new!=null?u.s0new:t.s);
       t.path=u.path; t.s=u.same?Math.min(t.s,u.path.len):u.s-moved; t.stage=u.stage; t.v=u.v; t.claims=(t.claims||[]).filter(x=>x!==r.id);
-      if(u.dep){ t.flags.depClaimed=false; t.depStart=null; const bk=blkOf(t.toP); if(bk && bk.out.st==='occ' && bk.out.train===t) bk.out={st:'aman',wb:bk.out.wb}; } else { t.track=null; } t.undo=null; } }
+      if(u.dep){ t.flags.depClaimed=false; t.depStart=null; gentaHint(t,true); const bk=blkOf(t.toP); if(bk && bk.out.st==='occ' && bk.out.train===t) bk.out={st:'aman',wb:bk.out.wb}; } else { t.track=null; } t.undo=null; } }
   for(const k of r.def.edges) if(S.lock[k]===r.id) delete S.lock[k];
   S.routes=S.routes.filter(x=>x!==r); return null; }
 
@@ -638,6 +639,16 @@ function doTool(tool,h){
   if(tool==='TBW'){ if(!x.ganjal) return 'Wesel '+sw.no+' tidak terganjal'; if(x.tbwT) return 'Petugas sedang melayani wesel ini'; x.tbwT=S.now+20; log('TBW: pelayanan darurat wesel '+sw.no+' dimulai (±20 dtk)','w'); return null; }
   if(tool==='TWT'){ if(!x.langgar) return 'Wesel '+sw.no+' tidak terlanggar'; if(!x.engkolT) return 'Tekan THB ALM dulu untuk memanggil petugas'; if(!x.engkolOk) return 'Petugas masih mengengkol wesel'; x.langgar=false; x.engkolT=null; x.engkolOk=false; S.ppwt++; log('TWT: wesel '+sw.no+' normal kembali','g'); return null; }
   return 'Perintah tidak dikenal'; }
+// --- genta antarstasiun (hanya saran di log; tidak ada penalti)
+const GENTA_ARTI={'55A1':'KA berangkat ke arah hilir (timur)','55A2':'KA berangkat ke arah udik (barat)','55B':'pembatalan: KA yang sudah diberitahukan batal berangkat'};
+function gentaFor(t){ const n=G.N[t.toP]; return n&&n.side==='e'?'55A1':'55A2'; }
+function ringGenta(k){ let code=k, t=null;
+  if(k==='55A'){ t=S.trains.filter(x=>x.departT!=null&&!x.shunt&&S.now-x.departT<600).sort((a,b)=>b.departT-a.departT)[0]
+      ||S.trains.find(x=>x.flags&&x.flags.depClaimed&&x.stage!=='done'&&!x.shunt); code=t?gentaFor(t):'55A1'; }
+  if(t) t.genta=code;
+  bell(code); log('🔔 Genta '+code+' dibunyikan — '+GENTA_ARTI[code]+(t?' (KA '+t.no+')':''),''); }
+function gentaHint(t,cancel){ if(!t||t.shunt||t.toP==='DIPO'||(cancel&&!t.genta)) return; const c=cancel?'55B':gentaFor(t);
+  log('💡 Saran: bunyikan genta '+c+' ('+(cancel?'4 seri':(c==='55A1'?'1 seri':'2 seri'))+') — '+GENTA_ARTI[c]+', KA '+t.no,''); }
 function ringBel(){ const ts=S.trains.filter(t=>t.belNeed&&!t.belDone); bell('jingle');
   if(!ts.length){ log('🔔 Bel dibunyikan',''); return; } ts.forEach(t=>t.belDone=true); log('🔔 Bel kedatangan KA '+ts.map(t=>t.no).join(', '),'g'); }
 function claim(t,r){ t.undo={path:t.path,s:t.s,stage:t.stage,dep:false,v:t.v,same:true}; r.claimed=t.id; t.path=extendPath(t.path,r.def.nodes); (t.claims=t.claims||[]).push(r.id); }
@@ -691,7 +702,7 @@ function step(dt){
       if(t.stage==='platform' && S.now>t.dep && !(t.term&&!t.shunt)) t.waited+=dt;
     }
     if(t.stage==='in' && !t.flags.depClaimed && t.s>=t.stopAt-1e-6){ arrive(t); }
-    if(t.stage==='in' && t.flags.depClaimed && t.s>=nodePos(t.path,t.depStart)){ t.stage='out'; t.departT=S.now; t.flags.passed=true; }
+    if(t.stage==='in' && t.flags.depClaimed && t.s>=nodePos(t.path,t.depStart)){ t.stage='out'; t.departT=S.now; t.flags.passed=true; gentaHint(t); }
     if(t.stage==='out' && t.s-TLEN>=t.path.len-1e-6){ finish(t); }
     // kepala KA melewati sinyal masuk -> bel kedatangan
     if(!t.belNeed && t.stage==='in' && !t.ls && !t.origin && t.kat!=='brg'){ const pp=nodePos(t.path,t.fromP);
@@ -740,7 +751,7 @@ function tryDepart(t,running){
   }
   t.flags.depClaimed=true;
   const bk=blkOf(t.toP); if(bk && bk.out.st==='aman'){ bk.out={st:'occ',train:t,clr:1e12,wb:bk.out.wb}; }
-  if(!running){ t.stage='out'; t.departT=S.now; t.v=t.shunt?V_SH:(t.ls?V_LS:V_IN);
+  if(!running){ t.stage='out'; t.departT=S.now; t.v=t.shunt?V_SH:(t.ls?V_LS:V_IN); gentaHint(t);
     if(t.lsHeld) log('KA '+t.no+' (Ls) melanjutkan perjalanan','');
     else if(t.shunt) log('KA '+t.no+' ditarik ke Dipo','');
     else log((t.s35T?'📯 Masinis KA '+t.no+': S.35 — ':'')+'KA '+t.no+' berangkat ke '+t.nextN+(S.now-t.dep>60?' (terlambat '+Math.round((S.now-t.dep)/60)+' mnt)':''),S.now-t.dep>60?'w':'g'); }
@@ -793,15 +804,19 @@ const X=x=>view.ox+x*view.sx, Y=y=>view.oy+y*view.sy;
 const THEMES={
  vdu:{real:1,bg:'#000000',grid:null,free:'#e9e9e9',stub:'#6d6d6d',lock:'#ffe600',occ:'#ff1a1a',chev:'#000',txt:'#ffffff',mut:'#a8a8a8',pf:'#1f2a35',pfTxt:'#55606d',
    box:'#000',boxLine:'#e9e9e9',sigBg:'#1a1a1a',sigRing:'#bdbdbd',sw:'#2a6bf0',swTxt:'#e0e0e0',out:'#ffffff',warn:'#ffe600',jpl:'#ffffff00'},
- terang:{bg:'#f3f0e8',grid:'#e4dfd2',free:'#262626',stub:'#9a948a',lock:'#e08a00',occ:'#d62828',chev:'#fff7e6',txt:'#1d1d1d',mut:'#6b665c',pf:'#d9d3c4',pfTxt:'#7a7466',
-   box:'#f3f0e8',boxLine:'#262626',sigBg:'#1d1d1d',sigRing:'#555',sw:'#3a3a3a',swTxt:'#3a3a3a',out:'#1f5fbf',warn:'#b26a00',jpl:'#0000001a'}};
+ // "terang" = Panel mimik CBI (papan fisik berkisi ubin, rel hitam, LED seksi, tombol bulat putih)
+ terang:{panel:1,bg:'#dcdedb',grid:'#b3b7b3',free:'#121212',stub:'#3a3a3a',lock:'#ffc21a',occ:'#ff2a1a',chev:'#fff',txt:'#111111',mut:'#505456',pf:'#717477',pfTxt:'#717477',
+   box:'#f4f4ef',boxLine:'#111',sigBg:'#1a1a1a',sigRing:'#111',sw:'#111',swTxt:'#222',out:'#111',warn:'#9a5200',jpl:'#0000'}};
+const LED_OFF='#5c5d5a', PNL_HI='#e07b00';
 function applyTheme(){ const P=THEMES[S&&S.theme]||THEMES.vdu; $('#boardwrap').style.background=P.bg; }
 function draw(){
   const g=ctx; if(!G||!S){ g.clearRect(0,0,view.W,view.H); return; }
   const P=THEMES[S.theme]||THEMES.vdu, occ=occMap(), L=G.L, now=performance.now(), blink=(now/400|0)%2;
   g.fillStyle=P.bg; g.fillRect(0,0,view.W,view.H);
-  if(P.grid){ g.strokeStyle=P.grid; g.lineWidth=1; g.beginPath(); for(let x=0;x<view.W;x+=24){ g.moveTo(x+.5,0); g.lineTo(x+.5,view.H); } for(let y=0;y<view.H;y+=24){ g.moveTo(0,y+.5); g.lineTo(view.W,y+.5); } g.stroke(); }
+  if(P.grid){ const ts=P.panel?view.sy/2:24, gx=P.panel?((view.ox%ts)+ts)%ts:0, gy=P.panel?((view.oy%ts)+ts)%ts-ts/2:0;
+    g.strokeStyle=P.grid; g.lineWidth=1; g.beginPath(); for(let x=gx;x<view.W;x+=ts){ g.moveTo((x|0)+.5,0); g.lineTo((x|0)+.5,view.H); } for(let y=gy;y<view.H;y+=ts){ g.moveTo(0,(y|0)+.5); g.lineTo(view.W,(y|0)+.5); } g.stroke(); }
   const yTop=Y(L.ymin)-view.sy*0.6, yBot=Y(L.ymax)+view.sy*0.2;
+  if(P.panel){ g.fillStyle='#111'; g.font='700 16px Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(LAYOUTS[S.code].name.toUpperCase(),view.W/2,15); }
   if(P.real){ g.fillStyle='#fff'; g.font='700 17px Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(LAYOUTS[S.code].name.toUpperCase()+' ('+S.code+')',view.W/2,16); }
   // perlintasan sebidang (JPL)
   g.font='600 10px system-ui'; g.textAlign='center'; g.textBaseline='middle';
@@ -809,15 +824,24 @@ function draw(){
       g.beginPath(); g.moveTo(x0-4,yTop+22); g.lineTo(x0-4,yBot); g.moveTo(x0+4,yTop+22); g.lineTo(x0+4,yBot); g.stroke(); g.setLineDash([]);
       g.fillStyle='#e01515'; g.fillRect(x0-14,yTop-6,28,26); g.strokeStyle='#fff'; g.lineWidth=1; g.strokeRect(x0-14+.5,yTop-6+.5,27,25);
       g.fillStyle='#fff'; g.font='700 8.5px Arial'; g.textAlign='center'; g.fillText('JPL',x0,yTop+2); g.fillText(String((S.code==='SLO'?110:130)+i*2),x0,yTop+12); });
+  else if(P.panel) (L.jpl||[]).forEach((x,i)=>{ const x0=X(x);
+      const busy=Object.keys(occ).some(k=>{ const e=G.E[k]; if(!e) return false; const a=G.N[e.a].x, b=G.N[e.b].x; return Math.min(a,b)-2<=x && x<=Math.max(a,b)+2; });
+      g.strokeStyle='#8c8f8c'; g.lineWidth=3; g.beginPath(); g.moveTo(x0,yTop+16); g.lineTo(x0,yBot); g.stroke();
+      g.fillStyle='#1a1a1a'; g.beginPath(); g.roundRect(x0-6,yTop+3,12,12,3); g.fill();
+      g.fillStyle=busy?(blink?'#ff2a1a':'#7a1010'):LED_OFF; g.beginPath(); g.arc(x0,yTop+9,3.2,0,7); g.fill();
+      g.fillStyle='#333'; g.font='700 8px Arial'; g.textAlign='center'; g.fillText('JPL '+((S.code==='SLO'?110:130)+i*2),x0,yBot+9); });
   else for(const x of (L.jpl||[])){ const x0=X(x); g.fillStyle=P.jpl; g.fillRect(x0-5,yTop,10,yBot-yTop);
     g.strokeStyle=P.mut; g.lineWidth=1; g.beginPath(); for(let y=yTop;y<yBot;y+=10){ g.moveTo(x0-5,y); g.lineTo(x0+5,y+6); } g.stroke();
     g.fillStyle=P.mut; g.fillText('JPL',x0,yBot+10); }
   // peron
-  if(!P.real) for(const [k,y] of L.tracks){ if(L.noPf.includes(k)) continue;
+  if(P.panel) for(const [k,y] of L.tracks){ if(L.noPf.includes(k)) continue;   // peron = blok abu-abu gelap
+    const x0=X(TX0+3), w=X(TX1-3)-x0, h=Math.max(7,view.sy*0.2), y0=Y(y)-view.sy*0.5-h/2;
+    g.fillStyle=P.pf; g.fillRect(x0,y0,w,h); g.fillStyle='#ffffff22'; g.fillRect(x0,y0,w,1.5); }
+  else if(!P.real) for(const [k,y] of L.tracks){ if(L.noPf.includes(k)) continue;
     const x0=X(TX0+2.5), w=X(TX1-2.5)-x0, h=view.sy*(P.grid?0.3:0.16), y0=Y(y)-view.sy*(P.grid?0.5:0.42);
     g.fillStyle=P.pf; g.fillRect(x0,y0,w,h); if(P.grid){ g.strokeStyle=P.stub; g.strokeRect(x0+.5,y0+.5,w,h); g.fillStyle=P.pfTxt; g.font='600 9px system-ui'; g.fillText('PERON',x0+w/2,y0+h/2); } }
   // seksi rel
-  const chev=[];
+  const chev=[], leds=[], joints=[];
   for(const k in G.E){ const e=G.E[k], a=G.N[e.a], b=G.N[e.b];
     let col=P.free, w=P.real?4.5:4;
     if(e.stub){ col=P.stub; w=3; }
@@ -829,6 +853,14 @@ function draw(){
     const cut=()=>{ const l=Math.hypot(bx-ax,by-ay); return Math.min(0.45,9/l); };
     if(gap(e.a,e.b)){ const f=cut(); ax+=(bx-ax)*f; ay+=(by-ay)*f; }
     if(gap(e.b,e.a)){ const f=cut(); bx+=(ax-bx)*f; by+=(ay-by)*f; }
+    if(P.panel){   // rel hitam tetap; status lewat deretan LED seksi
+      g.strokeStyle=P.free; g.lineWidth=e.stub?5.5:6.5; g.lineCap='butt';
+      g.beginPath(); g.moveTo(ax,ay); g.lineTo(bx,by); g.stroke();
+      const l=Math.hypot(bx-ax,by-ay)||1, ux=(bx-ax)/l, uy=(by-ay)/l;
+      if(!e.stub){ if(!G.SW[e.a]) joints.push([ax,ay,ux,uy]); if(!G.SW[e.b]) joints.push([bx,by,ux,uy]); }
+      const stt=occ[k]?2:(S.lock[k]?1:0), sp=Math.max(view.sx*2.6,22), nL=Math.max(1,Math.floor((l-8)/sp));
+      for(let i=0;i<nL;i++){ const f=(i+0.5)/nL; leds.push([ax+(bx-ax)*f,ay+(by-ay)*f,stt]); }
+      continue; }
     if(P.real && !e.stub){ const l=Math.hypot(bx-ax,by-ay)||1, j=Math.min(1.6,l/6); if(!G.SW[e.a]){ ax+=(bx-ax)/l*j; ay+=(by-ay)/l*j; } if(!G.SW[e.b]){ bx+=(ax-bx)/l*j; by+=(ay-by)/l*j; } }
     if(e.stub) g.setLineDash([6,5]);
     g.beginPath(); g.moveTo(ax,ay); g.lineTo(bx,by); g.stroke(); g.setLineDash([]);
@@ -836,13 +868,29 @@ function draw(){
     if(S.lock[k] && !occ[k]){ const r=S.routes.find(x=>x.id===S.lock[k]); if(r){ const ia=r.def.nodes.indexOf(e.a), ib=r.def.nodes.indexOf(e.b);
       chev.push(ia<=ib?[ax,ay,bx,by]:[bx,by,ax,ay]); } }
   }
+  if(P.panel){   // sambungan isolasi + LED seksi (redup bebas / kuning terkunci / merah terisi)
+    g.strokeStyle=P.bg; g.lineWidth=1.8; g.lineCap='butt';
+    for(const [x,y,ux,uy] of joints){ g.beginPath(); g.moveTo(x-uy*5,y+ux*5); g.lineTo(x+uy*5,y-ux*5); g.stroke(); }
+    for(const [x,y,s] of leds){ const on=s&&!S.panelOff, c=!on?LED_OFF:(s===2?'#ff2a1a':'#ffc21a');
+      if(on){ g.fillStyle=s===2?'#ff2a1a55':'#ffc21a55'; g.beginPath(); g.arc(x,y,5.4,0,7); g.fill(); }
+      g.fillStyle=c; g.beginPath(); g.arc(x,y,2.9,0,7); g.fill();
+      if(on){ g.fillStyle='#ffffffaa'; g.beginPath(); g.arc(x-0.9,y-0.9,1,0,7); g.fill(); } } }
   // panah arah rute terkunci
   g.strokeStyle=P.chev; g.lineWidth=1.6;
-  if(!P.real) for(const [x1,y1,x2,y2] of chev){ const l=Math.hypot(x2-x1,y2-y1); if(l<10) continue; const ux=(x2-x1)/l, uy=(y2-y1)/l;
+  if(!P.real&&!P.panel) for(const [x1,y1,x2,y2] of chev){ const l=Math.hypot(x2-x1,y2-y1); if(l<10) continue; const ux=(x2-x1)/l, uy=(y2-y1)/l;
     for(let d=8; d<l-4; d+=14){ const cx=x1+ux*d, cy=y1+uy*d; g.beginPath(); g.moveTo(cx-ux*3-uy*2.6,cy-uy*3+ux*2.6); g.lineTo(cx,cy); g.lineTo(cx-ux*3+uy*2.6,cy-uy*3-ux*2.6); g.stroke(); } }
   // tombol wesel
   g.font='600 9px system-ui';
   for(const id in G.SW){ const sw=G.SW[id], n=G.N[id], x=S.swx[id]||{}; const dy=(G.N[sw.n].y+G.N[sw.r].y)/2-n.y; const cx=X(n.x), cy=Y(n.y)+(dy>0?-13:13);
+    if(P.panel){ const nx=X(n.x), ny=Y(n.y), side=dy>0?-1:1;   // lampu kedudukan wesel (hijau normal / kuning balik) + tombol putih
+      for(const [br,on,oc] of [[sw.n,sw.pos==='n','#2fe05a'],[sw.r,sw.pos!=='n','#ffc21a']]){ const b=G.N[br];
+        const l=Math.hypot(X(b.x)-nx,Y(b.y)-ny)||1, d=Math.min(17,l*0.4), lx=nx+(X(b.x)-nx)/l*d, ly=ny+(Y(b.y)-ny)/l*d+side*8;
+        let c=on&&!S.panelOff?oc:LED_OFF; if(x.ganjal) c=blink?'#ff8c00':LED_OFF; if(x.langgar) c=blink?'#d946ef':LED_OFF;
+        g.fillStyle='#1a1a1a'; g.beginPath(); g.arc(lx,ly,3.9,0,7); g.fill(); g.fillStyle=c; g.beginPath(); g.arc(lx,ly,2.5,0,7); g.fill(); }
+      const tl=S.tool&&['TKW','TKGW','TBKW','TBW','TWT'].includes(S.tool);
+      g.fillStyle=x.tbwT?'#ffd34d':'#f4f4ef'; g.beginPath(); g.arc(cx,cy,5.6,0,7); g.fill();
+      g.strokeStyle=hoverIs('W',id)||tl?PNL_HI:(x.kancing?'#d11':'#111'); g.lineWidth=x.kancing?2.6:2; g.stroke();
+      g.fillStyle=P.swTxt; g.textAlign='left'; g.font='700 8px Arial'; g.fillText(sw.no,cx+8,cy); sw._b=[cx,cy]; continue; }
     if(!P.real){ g.fillStyle=P.mut; g.beginPath(); g.arc(X(n.x),Y(n.y),2.2,0,7); g.fill(); }
     let fill=P.sw; if(x.ganjal) fill=blink?'#ff8c00':P.sw; if(x.langgar) fill=blink?'#d946ef':P.sw; if(x.tbwT) fill='#e3b341';
     g.fillStyle=fill; g.fillRect(cx-4.5,cy-4.5,9,9);
@@ -854,6 +902,8 @@ function draw(){
   if(P.real) for(const [k,y] of L.tracks){ const cx=X((TX0+TX1)/2), cy=Y(y);
     g.fillStyle='#fff'; g.font='700 12px "Times New Roman",serif'; g.fillText(ROM[k]||k,cx,cy-view.sy*0.24);
     if(L.noPf.includes(k)){ g.fillStyle='#7a7a7a'; g.font='8px Arial'; g.fillText('tanpa peron',cx+view.sx*4.5,cy-view.sy*0.24); } }
+  else if(P.panel) for(const [k,y] of L.tracks){ const cx=X((TX0+TX1)/2), cy=Y(y)+view.sy*0.27;
+    g.fillStyle='#222'; g.font='700 9px Arial'; g.fillText((ROM[k]||k)+' · '+k+'T'+(L.noPf.includes(k)?' · tanpa peron':''),cx,cy); }
   else for(const [k,y] of L.tracks){ const cx=X((TX0+TX1)/2), cy=Y(y);
     g.fillStyle=P.box; g.fillRect(cx-17,cy-9,34,18); g.strokeStyle=P.boxLine; g.lineWidth=1.5; g.strokeRect(cx-17,cy-9,34,18);
     g.fillStyle=P.txt; g.font='700 12px ui-monospace,Consolas,monospace'; g.fillText(ROM[k]||k,cx,cy+1);
@@ -861,6 +911,27 @@ function draw(){
   // portal, arah blok, sinyal muka
   g.font='600 11px system-ui';
   for(const pid in L.portals){ const n=G.N[pid], st=G.N[G.STUBS[pid]]; const nb=nbName(n.nb);
+    if(P.panel){   // tombol ujung lintas: bulat besar + segitiga arah, nama tetangga kecil, lampu panah arah blok
+      const y=Y(st.y), s=n.side==='w'?-1:1, bxc=X(st.x)+s*14, hv=hoverIs('P',pid)||selDest('P',pid), tx=bxc+s*16;
+      g.fillStyle='#f4f4ef'; g.beginPath(); g.arc(bxc,y,11,0,7); g.fill(); g.strokeStyle=hv?PNL_HI:'#111'; g.lineWidth=3.2; g.stroke();
+      g.fillStyle='#111'; g.beginPath(); g.moveTo(bxc+s*5.5,y); g.lineTo(bxc-s*3.5,y-5.5); g.lineTo(bxc-s*3.5,y+5.5); g.closePath(); g.fill();
+      n._box=n.role!=='in'?[bxc-13,y-13,26,26]:null;
+      g.textAlign=s<0?'right':'left'; g.fillStyle='#111'; g.font='700 9px Arial'; g.fillText((n.role==='in'?'DARI ':n.role==='out'?'KE ':'⇄ ')+nb.toUpperCase(),tx,y-8);
+      const bk=blkOf(pid);
+      if(bk){ const stt=n.role==='in'?bk.in.st:(n.role==='out'?bk.out.st:(bk.out.st!=='free'?bk.out.st:bk.in.st));
+        const lab=bk.putus?'BLOK PUTUS':({free:'blok bebas',req:'minta aman…',aman:'AMAN',occ:'petak terisi',wm:'kirim warta masuk'}[stt]||stt);
+        const lc=S.panelOff?LED_OFF:bk.putus?(blink?'#ff2a1a':LED_OFF):({free:LED_OFF,req:blink?'#ffc21a':LED_OFF,aman:'#2fe05a',occ:'#ff2a1a',wm:blink?'#ffc21a':LED_OFF}[stt]||LED_OFF);
+        const outward=n.role==='out'||(n.role==='both'&&bk.out.st!=='free'), d=outward?s:-s, ay=y+20;
+        g.fillStyle='#1a1a1a'; g.beginPath(); g.roundRect(bxc-10,ay-5.5,20,11,3); g.fill();
+        g.fillStyle=lc; g.beginPath(); g.moveTo(bxc+d*6.5,ay); g.lineTo(bxc-d*4.5,ay-3.8); g.lineTo(bxc-d*4.5,ay+3.8); g.closePath(); g.fill();
+        g.fillStyle=bk.putus||stt==='occ'?'#b01010':(stt==='aman'?'#11782f':(stt==='free'?'#444':P.warn)); g.font='600 8.5px Arial'; g.fillText(lab,tx,ay); }
+      if(n.role!=='out' && pid!=='DIPO'){ const mx=X((n.x+st.x)/2+(n.side==='w'?-0.6:0.6)), my=y+view.sy*0.3, r=routeFrom(pid);
+        const ok=r&&!r.tl&&sigOK(pid)&&routeFrom(r.def.end);
+        g.fillStyle='#1a1a1a'; g.beginPath(); g.roundRect(mx-8,my-4.5,16,9,4.5); g.fill();
+        g.fillStyle=S.panelOff?LED_OFF:(ok?LED_OFF:'#ffc21a'); g.beginPath(); g.arc(mx-3.6,my,2.4,0,7); g.fill();
+        g.fillStyle=S.panelOff?LED_OFF:(ok?'#2fe05a':LED_OFF); g.beginPath(); g.arc(mx+3.6,my,2.4,0,7); g.fill();
+        g.fillStyle='#333'; g.font='700 7.5px Arial'; g.textAlign='center'; g.fillText('MA',mx,my+11); }
+      continue; }
     const txt=P.real?(n.role==='in'?'':n.role==='out'?'KE ':'⇄ ')+nb.toUpperCase():(n.role==='in'?'dari ':n.role==='out'?'ke ':'⇄ ')+nb;
     if(P.real) g.font='700 10.5px Arial,sans-serif';
     const x=X(st.x)+(n.side==='w'?-4:4), y=Y(st.y), dirOut=n.side==='w'?-1:1;
@@ -887,13 +958,28 @@ function draw(){
     const bk=blkOf(pid);
     const nxt=S.trains.filter(t=>t.fromP===pid && t.stage==='wait' && (bk?((bk.in.train===t&&bk.in.st==='occ')||t.preDep):S.now>=t.spawnT-600)).sort((a,b)=>a.spawnT-b.spawnT)[0];
     if(nxt){ const st=G.N[G.STUBS[pid]]; g.fillStyle=P.warn; g.textAlign=n.side==='w'?'right':'left';
-      const m=Math.max(0,Math.ceil((nxt.spawnT-S.now)/60)); g.fillText('▶ KA '+nxt.no+(nxt.ls?' Ls':'')+' · '+m+' mnt',X(st.x)+(n.side==='w'?-4:4),Y(st.y)+(n.role==='both'?15:-14)); }
+      const m=Math.max(0,Math.ceil((nxt.spawnT-S.now)/60));
+      if(P.panel){ const s=n.side==='w'?-1:1; g.font='700 9px Arial'; g.fillText('KA '+nxt.no+(nxt.ls?' Ls':'')+' · '+m+' mnt',X(st.x)+s*30,Y(st.y)+4); g.font='11px system-ui'; continue; }
+      g.fillText('▶ KA '+nxt.no+(nxt.ls?' Ls':'')+' · '+m+' mnt',X(st.x)+(n.side==='w'?-4:4),Y(st.y)+(n.role==='both'?15:-14)); }
   }
   // kereta (rangkaian bersegmen)
   for(const t of S.trains){ if(!t.path||t.stage==='wait'||t.stage==='done') continue;
     const head=t.s, tail=Math.max(0,t.s-TLEN); const pts=[posAt(t.path,tail)];
     for(let i=0;i<t.path.cum.length;i++) if(t.path.cum[i]>tail && t.path.cum[i]<head) pts.push(t.path.pts[i]);
     pts.push(posAt(t.path,head));
+    if(P.panel){   // rangkaian cukup LED merah; nomor KA di jendela putih dekat kepala
+      const hd=posAt(t.path,head), md=posAt(t.path,(head+tail)/2), txt=String(t.no)+(t.ls?' Ls':'');
+      const dir=Math.sign(hd.x-posAt(t.path,tail).x)||1;
+      g.font='700 10.5px Consolas,monospace'; const w=g.measureText(txt).width+10, by=Y(hd.y)-view.sy*0.5-7;
+      let bx=X(hd.x)-(dir>0?w:0);   // di sepur stasiun: jauhkan dari tombol sinyal ujung sepur
+      if(hd.x>TX0-1 && hd.x<TX1+1) bx=Math.max(X(TX0)+50,Math.min(X(TX1)-50-w,bx));
+      g.fillStyle='#fff'; g.fillRect(bx,by,w,14); g.strokeStyle='#111'; g.lineWidth=1.5; g.strokeRect(bx+.5,by+.5,w-1,13);
+      g.fillStyle='#111'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(txt,bx+w/2,by+7.5);
+      const ax=bx+(dir>0?w+2:-2); g.beginPath(); g.moveTo(ax+dir*5,by+7); g.lineTo(ax,by+3); g.lineTo(ax,by+11); g.closePath(); g.fill();
+      t._xy=[X(md.x),Y(md.y)];
+      if(t.stage==='in' && t.belNeed && !t.belDone){ g.fillStyle=blink?'#b07800':'#6a4a00'; g.font='12px system-ui'; g.fillText('🔔',dir>0?bx-11:bx+w+11,by+7); }
+      if(t.stage==='platform' && canS40(t)===null){ g.fillStyle=(now/350|0)%2?'#18c040':'#0d7a28'; g.beginPath(); g.arc(bx+w/2,by-9,7,0,7); g.fill(); g.strokeStyle='#111'; g.lineWidth=1; g.stroke(); g.fillStyle='#fff'; g.font='700 8px system-ui'; g.fillText('40',bx+w/2,by-8.5); }
+      continue; }
     if(P.real){ const md=posAt(t.path,(head+tail)/2); const txt=String(t.no);
       g.font='700 11px Consolas,monospace'; const w=g.measureText(txt).width+10, bx=X(md.x)-w/2, by=Y(md.y)-view.sy*0.5-6;
       g.fillStyle='#000'; g.fillRect(bx,by,w,13); g.strokeStyle='#d0d0d0'; g.lineWidth=1; g.strokeRect(bx+.5,by+.5,w-1,12);
@@ -921,6 +1007,25 @@ function draw(){
     else if(r && !r.tl && sigOK(sig.id)){ if(sig.kind==='entry'){ const fwd=routeFrom(r.def.end); col=fwd&&!fwd.tl&&sigOK(fwd.def.start)?'#3fb950':'#e3b341'; } else col='#3fb950'; }
     const bad=(S.fail[sig.id]>S.now)||S.needTrks[sig.id]; if(bad && !(S.emg[sig.id]>S.now)) col='#30363d'; if(S.panelOff) col='#30363d';
     const p=sigXY(sig);
+    if(P.panel){   // kelompok lampu sinyal + tombol sinyal bulat putih (titik klik)
+      const d=sig.dir, two=sig.kind==='entry', lc=two?['#ff2a1a','#ffc21a','#2fe05a']:['#ff2a1a','#2fe05a'];
+      const lit=col==='#ff5964'?0:col==='#e3b341'?1:col==='#3fb950'?(two?2:1):-1;
+      const hw=lc.length*7+4, hx=p.x-d*(11+hw/2);
+      g.fillStyle='#1a1a1a'; g.beginPath(); g.roundRect(hx-hw/2,p.y-4.5,hw,9,4.5); g.fill();
+      lc.forEach((c,i)=>{ const lx=hx-d*(hw/2-5.5-i*7); const on=i===lit; if(on){ g.fillStyle=c+'55'; g.beginPath(); g.arc(lx,p.y,4.6,0,7); g.fill(); }
+        g.fillStyle=on?c:LED_OFF; g.beginPath(); g.arc(lx,p.y,2.5,0,7); g.fill(); });
+      const hv=S.sel===sig.id||hoverIs('S',sig.id);
+      g.fillStyle='#f4f4ef'; g.beginPath(); g.arc(p.x,p.y,7.5,0,7); g.fill(); g.strokeStyle=hv?PNL_HI:'#111'; g.lineWidth=2.6; g.stroke();
+      g.strokeStyle='#b8b8b2'; g.lineWidth=1; g.beginPath(); g.arc(p.x,p.y,3.2,0,7); g.stroke();
+      g.fillStyle='#222'; g.font='700 7.5px Arial'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(sigLabel(sig.id),p.x,p.y+14);
+      if(S.sel===sig.id && (now/300|0)%2){ g.strokeStyle=PNL_HI; g.lineWidth=2; g.beginPath(); g.arc(p.x,p.y,11,0,7); g.stroke(); }
+      if(bad && blink){ g.strokeStyle='#ff5a00'; g.lineWidth=2; g.beginPath(); g.arc(p.x,p.y,11,0,7); g.stroke(); }
+      if(S.emg[sig.id]>S.now || S.bms[sig.id]>S.now){ const tx=p.x+d*16; g.fillStyle=blink?'#ffffff':'#9da5ae'; g.beginPath(); g.moveTo(tx,p.y-5.5); g.lineTo(tx-5.5,p.y+4.5); g.lineTo(tx+5.5,p.y+4.5); g.closePath(); g.fill(); g.strokeStyle='#111'; g.lineWidth=1.2; g.stroke(); }
+      g.font='700 8.5px Arial';
+      if(r && r.tl){ g.fillStyle=P.warn; g.fillText('TL '+Math.ceil(r.tl-S.now)+'s',p.x,p.y+23); }
+      else if(S.tks[sig.id]){ g.fillStyle='#c01010'; g.fillText('TKS',p.x,p.y+23); }
+      if(S.tur[sig.id]){ g.fillStyle='#0a6fa0'; g.fillText('U',p.x+d*12,p.y-10); }
+      continue; }
     if(P.real){ const d=sig.dir, two=sig.kind==='entry', R0=4.2;
       g.strokeStyle='#cfcfcf'; g.lineWidth=1.2; g.beginPath(); g.moveTo(p.x+d*(R0+1),p.y); g.lineTo(p.x-d*(two?20:13),p.y); g.moveTo(p.x-d*(two?20:13),p.y-4); g.lineTo(p.x-d*(two?20:13),p.y+4); g.stroke();
       const bxx=p.x-d*(two?16:9.5); g.fillStyle='#1b1b1b'; g.fillRect(bxx-3.5,p.y-3.5,7,7); g.strokeStyle=S.sel===sig.id||hoverIs('S',sig.id)?'#ffe600':'#e0e0e0'; g.lineWidth=1; g.strokeRect(bxx-3.5,p.y-3.5,7,7);
@@ -1125,7 +1230,8 @@ $('#cons').addEventListener('click',e=>{ const b=e.target.closest('button'); if(
   if(b.id==='c_log'){ if(!S.logger.ok){ S.logger={ok:true}; S.alarms.filter(a=>a.type==='logger').forEach(a=>a.ack=true); log('💾 Data logger dijalankan ulang','g'); } else log('Data logger berjalan normal',''); }
   if(b.id==='c_gen'){ const P=S.pw; if(P.pln) log('Listrik PLN normal, genset tidak diperlukan',''); else if(P.gen||P.genT) log('Genset sudah menyala / sedang dihidupkan',''); else { P.genT=S.now+10; log('⚡ Genset dihidupkan manual (±10 dtk)','w'); } }
   if(b.id==='c_bel') ringBel();
-  if(b.id==='c_genta'){ bell('genta'); log('🔔 Genta dibunyikan',''); }
+  if(b.id==='c_55a') ringGenta('55A');
+  if(b.id==='c_55b') ringGenta('55B');
   if(b.id==='z_in'||b.id==='z_out'){ zoom=Math.max(0.7,Math.min(2,zoom*(b.id==='z_in'?1.2:1/1.2))); resize(); }
   updConsole(true); });
 let lastConsT=0;
@@ -1196,7 +1302,7 @@ function updDrawer(force){
       ck('autoBel',S.opt.autoBel,'Bel kedatangan otomatis','bel berbunyi sendiri saat KA melewati sinyal masuk')+
       ck('fault',S.fault,'Gangguan acak','sinyal, wesel, listrik, blok, PC dan logger bisa gangguan sewaktu-waktu')+
       '<div style="margin-top:8px"><b>Tampilan panel</b><div style="display:flex;gap:12px;margin-top:4px">'+
-      ['vdu','terang'].map(v=>'<label class="opt" style="margin:0"><input type="radio" name="dth" data-opt="theme" value="'+v+'"'+(S.theme===v?' checked':'')+'> '+(v==='vdu'?'Layar VDU gelap':'Skema terang')+'</label>').join('')+'</div></div>'; }
+      ['vdu','terang'].map(v=>'<label class="opt" style="margin:0"><input type="radio" name="dth" data-opt="theme" value="'+v+'"'+(S.theme===v?' checked':'')+'> '+(v==='vdu'?'Layar VDU gelap':'Panel mimik CBI')+'</label>').join('')+'</div></div>'; }
   B.innerHTML=h; }
 // --- skenario
 $('#skn').onclick=()=>{ if(!S) return; $('#k_rand').checked=S.fault;
@@ -1207,7 +1313,31 @@ $('#k_close').onclick=()=>{ $('#sknm').style.display='none'; };
 let soundOn=localStorage.getItem('ppka_sound')!=='0', AC=null;
 function renderSnd(){ $('#snd').textContent=soundOn?'🔊':'🔇'; } renderSnd();
 $('#snd').onclick=()=>{ soundOn=!soundOn; localStorage.setItem('ppka_sound',soundOn?'1':'0'); renderSnd(); if(soundOn) bell('ding'); };
-function bell(kind){ if(!soundOn || !playing) return; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+// Bunyi logam sintetis: beberapa parsial sinus inharmonik dengan peluruhan eksponensial (parsial tinggi lebih cepat padam).
+function bellStrike(t0,f,amp,dur,parts){ const out=AC.destination;
+  (parts||[[1,1],[2.76,.5],[5.4,.26],[8.93,.12]]).forEach(([r,a],i)=>{ const o=AC.createOscillator(), g=AC.createGain(), d=dur/(1+i*0.7);
+    o.type='sine'; o.frequency.value=f*r; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002,amp*a),t0+0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+d); o.connect(g).connect(out); o.start(t0); o.stop(t0+d+0.05); }); }
+// Semboyan genta (Reglemen/PD 3): satu seri = 5 pukulan rangkap, tiap pukulan rangkap = dua bunyi berlainan.
+// 55A1 = 1 seri (KA ke arah hilir) · 55A2 = 2 seri (KA ke arah udik) · 55B = 4 seri (pembatalan).
+const GENTA_SERI={'55A1':1,'55A2':2,'55B':4,genta:0};
+function gentaSeq(t,series){ const DBL=0.24, STEP=0.62, GAP=1.5;
+  for(let s=0;s<series;s++){ for(let i=0;i<5;i++){ const t1=t+i*STEP; bellStrike(t1,880,0.2,1.3); bellStrike(t1+DBL,698,0.2,1.4); } t+=5*STEP+GAP; } return t; }
+// rekaman suara dari pemilik game (folder suara/); bila gagal dimuat, kembali ke suara sintesis
+const SFX={bel:'suara/bel-stasiun.mp3', toka:'suara/tone-toka.mp3'}, SFXA={}, SFXBAD={};
+function sfx(k){ if(SFXBAD[k]) return false; try{ let a=SFXA[k]; if(!a){ a=SFXA[k]=new Audio(SFX[k]); a.preload='auto'; a.onerror=()=>{ SFXBAD[k]=true; }; }
+  if(a.error){ SFXBAD[k]=true; return false; } if(!a.paused&&!a.ended) return true; a.currentTime=0; const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>{}); return true; }catch(e){ return false; } }
+function bell(kind){ if(!soundOn || !playing) return;
+  if((kind==='jingle'||kind==='bel') && sfx('bel')) return;
+  if((kind==='ring'||kind==='toka') && sfx('toka')) return;
+  try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  if(kind==='55A') kind='55A1';
+  const T=AC.currentTime+0.03;
+  if(kind in GENTA_SERI){ const n=GENTA_SERI[kind]; if(n) gentaSeq(T,n); else { bellStrike(T,880,0.2,1.3); bellStrike(T+0.24,698,0.2,1.4); } return; }
+  if(kind==='jingle'||kind==='bel'){   // bel listrik kedatangan: palu memukul mangkuk logam ±16×/dtk, dua dering
+    const P2=[[1,1],[2.32,.45],[4.25,.2]];
+    for(const [a,b] of [[0,1.6],[2.0,3.4]]) for(let t=a;t<b;t+=1/16) bellStrike(T+t,1480,0.06,0.35,P2);
+    return; }
   const seq=kind==='alarm'?[[880,0,.18],[660,.22,.18],[880,.44,.18],[660,.66,.18]]:kind==='ring'?[[620,0,.12],[620,.18,.12]]:kind==='jingle'?[[784,0,.28],[988,.28,.28],[1175,.56,.28],[1568,.84,.5]]:kind==='genta'?[[523,0,.7],[523,.8,.7],[523,1.6,.7]]:[[1320,0,.5]];
   for(const [f,t0,d] of seq){ const o=AC.createOscillator(), g=AC.createGain(); o.type=kind==='ding'||kind==='jingle'?'sine':kind==='genta'?'triangle':'square'; o.frequency.value=f;
     g.gain.setValueAtTime(0.0001,AC.currentTime+t0); g.gain.exponentialRampToValueAtTime(kind==='ding'||kind==='jingle'||kind==='genta'?0.22:0.08,AC.currentTime+t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+t0+d);
