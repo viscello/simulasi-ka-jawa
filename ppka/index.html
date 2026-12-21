@@ -1324,12 +1324,19 @@ const GENTA_SERI={'55A1':1,'55A2':2,'55B':4,genta:0};
 function gentaSeq(t,series){ const DBL=0.24, STEP=0.62, GAP=1.5;
   for(let s=0;s<series;s++){ for(let i=0;i<5;i++){ const t1=t+i*STEP; bellStrike(t1,880,0.2,1.3); bellStrike(t1+DBL,698,0.2,1.4); } t+=5*STEP+GAP; } return t; }
 // rekaman suara dari pemilik game (folder suara/); bila gagal dimuat, kembali ke suara sintesis
-const SFX={bel:'suara/bel-stasiun.mp3', toka:'suara/tone-toka.mp3'}, SFXA={}, SFXBAD={};
+const SFX={bel:'suara/bel-stasiun.mp3', toka:'suara/tone-toka.mp3', genta:'suara/genta.mp3'}, SFXA={}, SFXBAD={};
 function sfx(k){ if(SFXBAD[k]) return false; try{ let a=SFXA[k]; if(!a){ a=SFXA[k]=new Audio(SFX[k]); a.preload='auto'; a.onerror=()=>{ SFXBAD[k]=true; }; }
   if(a.error){ SFXBAD[k]=true; return false; } if(!a.paused&&!a.ended) return true; a.currentTime=0; const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>{}); return true; }catch(e){ return false; } }
+// genta rekaman: 55A1 = 1x, 55A2 = 2x, 55B = 4x diputar berurutan
+function gentaRec(n){ if(SFXBAD.genta) return false; let a=SFXA.genta; if(!a){ a=SFXA.genta=new Audio(SFX.genta); a.preload='auto'; a.onerror=()=>{ SFXBAD.genta=true; }; }
+  if(a.error){ SFXBAD.genta=true; return false; }
+  a._left=n-1; a.onended=()=>{ if(a._left>0){ a._left--; a.currentTime=0; const q=a.play(); if(q&&q.catch) q.catch(()=>{}); } };
+  a.currentTime=0; const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>{}); return true; }
 function bell(kind){ if(!soundOn || !playing) return;
   if((kind==='jingle'||kind==='bel') && sfx('bel')) return;
   if((kind==='ring'||kind==='toka') && sfx('toka')) return;
+  if(kind==='55A') kind='55A1';
+  if(kind in GENTA_SERI && gentaRec(GENTA_SERI[kind]||1)) return;
   try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)();
   if(kind==='55A') kind='55A1';
   const T=AC.currentTime+0.03;
