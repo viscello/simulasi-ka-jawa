@@ -102,6 +102,8 @@
   #slider{flex:1;accent-color:var(--acc);cursor:pointer}
   select.sp{width:auto;padding:7px 8px}
   #runcount{position:absolute;top:10px;right:10px;background:rgba(13,17,23,.9);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:12px;z-index:4}
+  #satBtn{position:absolute;top:48px;right:10px;z-index:4;padding:5px 10px;font-size:12px;background:rgba(13,17,23,.9)}
+  #satBtn.on{border-color:var(--acc);color:var(--acc)}
   #runcount b{color:var(--acc);font-size:15px}
   .train-mk{display:flex;align-items:center;gap:3px;transform:translate(-50%,-50%);cursor:pointer;white-space:nowrap}
   .train-dot{width:9px;height:9px;border-radius:50%;border:1.5px solid #0d1117;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
@@ -142,6 +144,7 @@
     <div id="body"></div>
   </div>
   <div id="map">
+    <button class="btn" id="satBtn" title="Ganti peta dasar: gelap atau citra satelit">🛰 Satelit</button>
     <div id="runcount"><b id="rc">0</b> kereta berjalan</div>
     <div id="clockbar">
       <div id="clock">--:--:--<small id="speedlbl">jeda</small></div>
@@ -208,6 +211,17 @@ dataSrc.then(([st,tr,rp,sa,cx,tf])=>{ STATIONS=st; TRAINS=tr; RAIL=rp||{}; SARAN
 
 // ambil polyline rel antar-stasiun (A->B), balik urutannya bila tersimpan sebagai B->A
 function railPoly(a,b){ const p=RAIL[a+'|'+b]; if(p) return p; const q=RAIL[b+'|'+a]; return q?q.slice().reverse():null; }
+// lintasan rel A→B yang juga melalui semua stasiun di antaranya (termasuk yang jamnya kosong di GAPEKA)
+const SEGC={};
+function segFor(t,A,B){
+  const via=[]; for(let i=A.idx;i<=B.idx;i++){ const s=t.stops[i]; if(s.la!=null && (!via.length||via[via.length-1].k!==s.k)) via.push(s); }
+  const key=via.map(s=>s.k).join('|'); let g=SEGC[key];
+  if(!g){ let pts=[]; for(let i=0;i<via.length-1;i++){ const p=railPoly(via[i].k,via[i+1].k)||[[via[i].lo,via[i].la],[via[i+1].lo,via[i+1].la]]; pts=pts.concat(i?p.slice(1):p); }
+    g=SEGC[key]=Object.assign({pts,tf:{}},segCum(pts)); }
+  if(!(g.L>0)) return null;
+  const e=(A.stop?1:0)+(B.stop?2:0); if(!g.tf[e]) g.tf[e]=easeTimes(g.cum,g.L,!!A.stop,!!B.stop);
+  return {pts:g.pts,tf:g.tf[e]};
+}
 function segCum(poly){ let L=0; const cum=[0]; for(let i=1;i<poly.length;i++){ const dx=(poly[i][0]-poly[i-1][0])*111.32*Math.cos(poly[i][1]*Math.PI/180), dy=(poly[i][1]-poly[i-1][1])*110.57; L+=Math.hypot(dx,dy); cum.push(L);} return {L,cum}; }
 // Profil kecepatan: melambat mendekati stasiun pemberhentian & mempercepat saat berangkat.
 // Mengubah distribusi waktu tiap titik rel tanpa menggeser jam tiba/berangkat di stasiun.
@@ -239,19 +253,11 @@ function init(){
       if(s.dep!=null && s.dep!==s.arr) base.push({t:s.dep,la:s.la,lo:s.lo,idx:i,k:s.k,stop:!s.ls});
     }
     base.sort((a,b)=>a.t-b.t);
-    const tl=[];
-    for(let j=0;j<base.length;j++){
-      tl.push(base[j]);
-      const A=base[j], B=base[j+1];
-      if(B && A.k!==B.k && B.t>A.t){
-        const poly=railPoly(A.k,B.k);
-        if(poly && poly.length>2){
-          const {L,cum}=segCum(poly);
-          if(L>0){ const tf=easeTimes(cum,L,!!A.stop,!!B.stop);
-            for(let m=1;m<poly.length-1;m++)
-              tl.push({t:A.t+(B.t-A.t)*tf[m], la:poly[m][1], lo:poly[m][0], idx:A.idx}); }
-        }
-      }
+    // lintasan rel antarwaktu disimpan bersama (cache) dan dilewatkan stasiun antara yang tidak bertanda waktu
+    const tl=base;
+    for(let j=0;j<tl.length-1;j++){
+      const A=tl[j], B=tl[j+1];
+      if(A.k!==B.k && B.t>A.t) A.seg=segFor(t,A,B);
     }
     t.timeline=tl;
     t.t0=tl.length?tl[0].t:null;
@@ -298,10 +304,12 @@ function buildMap(){
       sources:{
         base:{type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'],
           tileSize:256, attribution:'Tiles © Esri · Jadwal: GAPEKA 2026 (KP DJKA 116/2026) · Koordinat: © OpenStreetMap'},
+        sat:{type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Citra © Esri, Maxar, Earthstar Geographics'},
         ref:{type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'],tileSize:256}
       },
       layers:[{id:'bg',type:'background',paint:{'background-color':'#0d1117'}},
               {id:'base',type:'raster',source:'base'},
+              {id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}},
               {id:'ref',type:'raster',source:'ref'}]
     },
     center:[110.0,-7.4], zoom:6.4, attributionControl:true
@@ -326,7 +334,7 @@ function buildMap(){
       }
     }
     map.addSource('net',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
-    map.addLayer({id:'net',type:'line',source:'net',paint:{'line-color':'#3a4e5f','line-width':['interpolate',['linear'],['zoom'],6,0.9,11,2.2]}});
+    map.addLayer({id:'net',type:'line',source:'net',paint:{'line-color':'#3a4e5f','line-width':['interpolate',['linear'],['zoom'],6,0.9,11,2.2,17,3]}});
     // stations
     const sf=Object.entries(STATIONS).filter(([k,v])=>v.la!=null).map(([k,v])=>({type:'Feature',properties:{k,n:v.n},geometry:{type:'Point',coordinates:[v.lo,v.la]}}));
     map.addSource('st',{type:'geojson',data:{type:'FeatureCollection',features:sf}});
@@ -363,24 +371,26 @@ function positionAt(t,sec){
   const tl=t.timeline; if(tl.length<2) return null;
   for(const cand of [sec,sec+86400]){
     if(cand<tl[0].t||cand>tl[tl.length-1].t) continue;
-    for(let i=0;i<tl.length-1;i++){
-      if(cand>=tl[i].t&&cand<=tl[i+1].t){
-        const sp=tl[i+1].t-tl[i].t, f=sp>0?(cand-tl[i].t)/sp:0;
-        const la=tl[i].la+(tl[i+1].la-tl[i].la)*f, lo=tl[i].lo+(tl[i+1].lo-tl[i].lo)*f;
-        return {la, lo, fromIdx:tl[i].idx, toIdx:tl[i+1].idx, cand, brg:headingAt(tl,i,la,lo)};
-      }
-    }
+    let lo_=0, hi=tl.length-1; while(hi-lo_>1){ const m=(lo_+hi)>>1; if(tl[m].t<=cand) lo_=m; else hi=m; }
+    const A=tl[lo_], B=tl[lo_+1], sp=B.t-A.t, f=sp>0?(cand-A.t)/sp:0, R={fromIdx:A.idx,toIdx:B.idx,cand};
+    if(A.seg){ const {pts,tf}=A.seg; let i=0, j=tf.length-1; while(j-i>1){ const m=(i+j)>>1; if(tf[m]<=f) i=m; else j=m; }
+      const w=tf[j]-tf[i], u=w>0?(f-tf[i])/w:0, p=pts[i], q=pts[j];
+      R.lo=p[0]+(q[0]-p[0])*u; R.la=p[1]+(q[1]-p[1])*u; R.brg=headingOn(pts,i,R.la,R.lo); return R; }
+    R.la=A.la+(B.la-A.la)*f; R.lo=A.lo+(B.lo-A.lo)*f;
+    // sedang berhenti: menghadap ke lintasan berikutnya, atau arah kedatangan bila sudah di ujung perjalanan
+    let g=null; for(let k=lo_;k<tl.length&&!g;k++) g=tl[k].seg;
+    if(g) R.brg=headingOn(g.pts,0,g.pts[0][1],g.pts[0][0]);
+    else { for(let k=lo_;k>=0&&!g;k--) g=tl[k].seg; const n=g?g.pts.length:0; R.brg=n>1?bearing(g.pts[n-2][1],g.pts[n-2][0],g.pts[n-1][1],g.pts[n-1][0]):0; }
+    return R;
   }
   return null;
 }
-// arah gerak (derajat dari utara) — saat berhenti, menunjuk ke titik rel berikutnya yang dituju
+// arah gerak (derajat dari utara) menuju titik rel berikutnya
 function bearing(la1,lo1,la2,lo2){ const dx=(lo2-lo1)*Math.cos(la1*Math.PI/180), dy=la2-la1;
   return (Math.atan2(dx,dy)*180/Math.PI+360)%360; }
-function headingAt(tl,i,la,lo){
-  const far=p=>Math.abs(p.la-la)>1e-6||Math.abs(p.lo-lo)>1e-6;
-  for(let j=i+1;j<tl.length;j++) if(far(tl[j])) return bearing(la,lo,tl[j].la,tl[j].lo);
-  for(let j=i;j>=0;j--) if(far(tl[j])) return bearing(tl[j].la,tl[j].lo,la,lo);   // di ujung perjalanan
-  return 0;
+function headingOn(pts,i,la,lo){
+  for(let j=i+1;j<pts.length;j++) if(Math.abs(pts[j][1]-la)>5e-5||Math.abs(pts[j][0]-lo)>5e-5) return bearing(la,lo,pts[j][1],pts[j][0]);
+  const n=pts.length; return n>1?bearing(pts[n-2][1],pts[n-2][0],pts[n-1][1],pts[n-1][0]):0;
 }
 function nextStop(t,idx,cand){
   for(let i=idx;i<t.stops.length;i++){ const s=t.stops[i];
@@ -441,6 +451,10 @@ function bindUI(){
     document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
     el.classList.add('on'); curTab=el.dataset.tab; renderTab();
   });
+  $('#satBtn').onclick=()=>{ const on=$('#satBtn').classList.toggle('on');
+    map.setLayoutProperty('sat','visibility',on?'visible':'none'); map.setLayoutProperty('base','visibility',on?'none':'visible');
+    map.setLayoutProperty('ref','visibility',on?'none':'visible');
+    if(map.getLayer('net')) map.setPaintProperty('net','line-color',on?'#ffd34d':'#3a4e5f'); };
   $('#play').onclick=()=>{ playing=!playing; $('#play').textContent=playing?'❚❚':'▶'; updSpeedLbl(); };
   $('#now').onclick=()=>{ simSec=nowSec(); };
   $('#speed').onchange=e=>{ speed=+e.target.value; updSpeedLbl(); };
