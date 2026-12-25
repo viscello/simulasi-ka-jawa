@@ -178,7 +178,7 @@
 <div class="modal" id="startm" style="display:none"><div class="box">
   <h2>🚦 Dinasan PPKA baru</h2>
   <div class="hint" style="color:var(--mut);font-size:12px">Atur wesel & sinyal di emplasemen sesuai jadwal GAPEKA 2026. Sambungan wesel, panjang sepur, peron, dan arah lengkung mengikuti geometri rel sebenarnya (OpenStreetMap).</div>
-  <label>Stasiun</label><select id="f_st"><option value="SLO">Solo Balapan (SLO) · Daop 6</option><option value="MN">Madiun (MN) · Daop 7</option><option value="YK">Yogyakarta dan Lempuyangan (YK, LPN) · Daop 6</option><option value="SGU">Surabaya Gubeng (SGU) · Daop 8</option></select>
+  <label>Stasiun</label><select id="f_st"><option value="SLO">Solo Balapan (SLO) · Daop 6</option><option value="MN">Madiun (MN) · Daop 7</option><option value="YK">Yogyakarta dan Lempuyangan (YK, LPN) · Daop 6</option><option value="SGU">Surabaya Gubeng (SGU) · Daop 8</option><option value="SBI">Surabaya Pasarturi (SBI) · Daop 8</option></select>
   <label>Waktu dinas</label>
   <div class="shifts" id="f_shift">
     <button data-t="06:00" data-d="28800" class="on"><b>Pagi</b>06:00–14:00</button>
@@ -236,6 +236,7 @@
     <li><b>Sambungan sepur mengikuti keadaan nyata</b>, jadi tidak semua sepur bisa ke semua arah. Solo Balapan: Kadipiro hanya tersambung ke sepur V–X, sedangkan Dipo ke sepur IV–X (sepur IV lewat W25). Sepur gudang semen tergambar dengan weselnya, tetapi belum dilayani rute. KA langsung Kadipiro ⇄ Solojebres tidak masuk sepur, tetapi lewat <b>segitiga pembalik</b>: klik sinyal masuk (J14 atau J24), lalu kotak arah tujuannya, setelah petak tujuan <b>AMAN</b>. Madiun: KA dari/ke Babadan hanya lewat sepur I–V, sedangkan VI–VIII hanya ke arah barat dan INKA. KA ketel ke/dari Terminal BBM masuk sepur langsir di barat dulu, lalu berbalik arah lewat wesel W4. Sepur gudang, sepur uji INKA, dan rel depo kedua tergambar dengan weselnya, tetapi belum dilayani rute. Arahkan kursor ke sepur untuk melihat panjang dan arah keluarnya.</li>
     <li><b>Yogyakarta dan Lempuyangan (satu PPKA):</b> denah dua tingkat, Yogyakarta di atas dan Lempuyangan di bawah, dihubungkan petak <b>utara</b> dan <b>selatan</b>. Rute dibentuk bertahap: sepur Yogyakarta → petak utara/selatan → sepur Lempuyangan → Maguwo, dan sebaliknya. Sinyal JA… di ujung petak adalah sinyal masuk stasiun berikutnya. Kedua petak dapat dipakai dua arah, jadi jangan memasukkan KA berlawanan arah ke petak yang sama. Tidak perlu warta untuk petak ini karena Anda memegang kedua stasiunnya. <b>Langsir ke Dipo Yogyakarta:</b> dari sepur I–VII bentuk rute ke petak utara atau selatan, tunggu rangkaian berhenti, lalu klik sinyal JA1A atau JA2A dan kotak Dipo. Di Lempuyangan, sepur V–VIII langsung ke Balai Yasa, sedangkan I–IV lewat jalur keluar Maguwo.</li>
     <li><b>Surabaya Gubeng:</b> utara di sebelah kanan. KA yang berakhir minta <b>dilangsir ke arah Surabaya Kota</b> ±10 menit setelah tiba: minta aman ke Surabaya Kota, lalu bentuk rute dari sepurnya ke kotak Surabaya Kota. Rangkaian KA berangkat awal juga datang dari arah itu ±25 menit sebelum berangkat, jadi siapkan rute masuknya. KA dari Ngagel tidak dapat masuk sepur I. Sidotopo hanya tersambung ke sepur III–VI.</li>
+    <li><b>Surabaya Pasarturi:</b> selatan (Tandes) di sebelah kiri. Sepur I, II, VII, dan VIII buntu di sisi utara, jadi KA dari dan ke Surabaya Kota atau Mesigit memakai sepur <b>III–VI</b>. KA penumpang memakai sepur I–IV karena sepur V–VIII tanpa peron. Rangkaian yang berakhir dilangsir ke Dipo lewat jalur keluar Tandes, lalu mundur ke dipo kereta, jadi jalur keluar itu tertutup sementara bagi KA berangkat.</li>
     <li><b>Kunci waktu:</b> membatalkan rute saat sudah ada KA di depan sinyal membuat sinyal langsung merah, tetapi rute (dan weselnya) baru lepas setelah 60 detik.</li>
     <li><b>Gangguan</b> (opsional): tekan THB ALM, lalu tangani sesuai jenisnya — lihat penjelasan tiap gangguan di menu ⚠ Skenario.</li>
     <li>Lajur: Indonesia memakai <b>jalan kanan</b> di jalur ganda.</li>
@@ -1721,7 +1722,7 @@ window.addEventListener('resize',()=>{ if(G) resize(); });
 
 // ===================== MUAT DATA =====================
 Promise.all([fetch('../app_stations.json').then(r=>r.json()),fetch('../app_trains.json').then(r=>r.json()),fetch('../app_sarana.json').then(r=>r.json()).catch(()=>({})),fetch('emplasemen.json').then(r=>r.json())])
-  .then(([st,tr,sa,em])=>{ LAYOUTS=em; STATIONS=st; for(const [k,n] of [['SB','Surabaya Kota'],['SGU','Surabaya Gubeng'],['SBI','Surabaya Pasarturi']]) if(st[k]) st[k].n=n; TRAINS_ALL=tr; SARANA=sa||{}; $('#hint').textContent='Siap.'; G=buildGraph(LAYOUTS.SLO); resize(); openStart(); requestAnimationFrame(loop); })
+  .then(([st,tr,sa,em])=>{ LAYOUTS=em; STATIONS=st; for(const [k,n] of [['SB','Surabaya Kota'],['SGU','Surabaya Gubeng'],['SBI','Surabaya Pasarturi'],['STM','Surabaya Kota']]) if(st[k]) st[k].n=n; TRAINS_ALL=tr; SARANA=sa||{}; $('#hint').textContent='Siap.'; G=buildGraph(LAYOUTS.SLO); resize(); openStart(); requestAnimationFrame(loop); })
   .catch(e=>{ $('#hint').innerHTML='<span style="color:#ff5964">Gagal memuat data jadwal: '+e+'</span>'; });
 </script>
 </body>
