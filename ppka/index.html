@@ -222,7 +222,7 @@
     <li>KA <b>berangkat awal</b> datang dari <b>Dipo</b> ±25 menit sebelumnya; KA <b>berakhir</b> minta ditarik ke Dipo ±10 menit setelah tiba.</li>
     <li><b>Blok & warta:</b> sebelum memberangkatkan KA, tekan <b>Minta aman</b> ke stasiun tujuan dan tunggu jawaban <b>AMAN</b>; tanpa itu sinyal keluar tidak bisa dibuka. Begitu S.40 diberikan, <b>Warta berangkat</b> dapat langsung dikirim (paling lambat 3 menit setelah KA meninggalkan emplasemen, −2 bila lupa). Petak kembali bebas setelah stasiun sebelah melapor KA sudah masuk.</li>
     <li>Stasiun sebelah akan <b>minta aman</b> sebelum mengirim KA ke Anda — tekan <b>Beri aman</b>, kalau tidak KA tertahan di sana. Setelah KA masuk seluruhnya, kirim <b>Warta masuk</b> agar petak bebas untuk KA berikutnya.</li>
-    <li><b>Prosedur berangkat (warta manual):</b> buka sinyal keluar → tunggu kondektur memberi <b>S.41</b> (siap) → klik KA atau tombol <b>🟢 S.40</b> untuk izin berangkat → masinis membalas <b>S.35</b> lalu KA berjalan. KA barang tanpa kondektur: S.40 langsung ke masinis.</li>
+    <li><b>Prosedur berangkat (warta manual):</b> buka sinyal keluar → klik KA atau tombol <b>🟢 S.40</b> untuk izin berangkat → kondektur meniup suling mulut (<b>S.41</b>) → masinis membunyikan klakson panjang (<b>S.35</b>) → KA bergerak. KA barang tanpa kondektur: setelah S.40 masinis langsung membunyikan S.35. Bunyi S.35 mengikuti lokomotif atau jenis kereta penggeraknya.</li>
     <li><b>Konsol tombol</b> (di bawah judul): tekan tombol perintah dulu, lalu klik sinyal atau tombol wesel (W…).
       <b>TPR</b> menghapus rute · <b>TPR B</b> melepas rute yang sedang kunci waktu · <b>TUR</b> rute otomatis tiap ada KA · <b>TKS</b> memerahkan sinyal tanpa menghapus rute ·
       <b>TSD</b> sinyal darurat · <b>TBMS</b> berangkat saat blok putus · <b>TRKS</b> menormalkan sinyal yang sudah diperbaiki ·
@@ -276,6 +276,15 @@ const ACC=0.35/20, BRK=0.5/20;   // percepatan ±0,35 m/s², pengereman layanan 
 // Panjang KA dihitung dari susunan rangkaian (app_sarana.json): kereta/gerbong ±20,9 m, KRL/KRD ±20 m, lokomotif ±15 m.
 const MPU=20, MAXU=15;   // rangkaian paling panjang yang disimulasikan 300 m (sepur terpendek di Madiun ±255 m)
 function carLenM(c){ c=String(c); if(/^GK|^GT|^GD|^PPCW|^GB/.test(c)) return 14.5; if(/JR|CLI|KDI|KRD|KMP|MP|TS/.test(c)) return 20; return 20.9; }
+const saranaOf=no=>{ for(const x of [String(no),...String(no).split('/')]) for(const y of [x,x.replace(/F$/,'')]) if(SARANA[y]) return SARANA[y]; return null; };
+// Lokomotif atau jenis kereta penggerak. est = tidak tercatat di data sarana, diperkirakan dari jenis KA.
+function penggerak(t){ if(t.pg) return t.pg; const d=saranaOf(t.no), c=d&&d.c?d.c.map(x=>x[0]).join(' '):'', lok=d&&d.lok?d.lok.replace(/^CC\s*/,'CC ').trim():'';
+  const cc=(lok.match(/CC \d+/)||[])[0], P=(k,nm,est)=>t.pg={k,nm,est:!!est};
+  if(cc) return P(cc==='CC 206'?'cc206':'cc203',cc);
+  if(/KDI|KRD/.test(lok+c)) return P('krd','KRD '+(lok||'KDI3'));
+  if(/205JR/.test(c)) return P('krl','KRL seri 205'); if(/CLI/.test(c)) return P('krl','KRL CLI-'+c.match(/(\d+)CLI/)[1]);
+  if(t.kat==='krl') return P('krl','KRL',true); if(/bandara|batara/i.test(t.nama)) return P('krd','KRD',true);
+  return P('cc206','CC 206',true); }
 function trainLenU(t,kat,jenis){ const d=SARANA[t.no]||SARANA[String(t.no).replace(/F$/,'')]; let m;
   if(d&&d.c&&d.c.length){ m=d.c.reduce((a,[c,n])=>a+carLenM(c)*(+n||1),0); if(d.lok && !/KDI|KRD|KRL|JR|CLI/.test(d.lok)) m+=15; }
   else m=kat==='krl'?8*20:kat==='brg'?15+20*14.5:kat==='kom'?15+6*20.9:15+9*20.9;   // perkiraan bila data rangkaian tidak ada
@@ -824,7 +833,7 @@ function step(dt){
     }
     if(t.stage==='in' && t.ls && !t.flags.depClaimed){ tryDepart(t,true); }
     if(t.stage==='platform'){ moveCheck(t);
-      if(!t.s41 && !t.term && !t.lsHeld && t.kat!=='brg' && S.now>=t.dep-40 && !(t.hold>S.now)){ t.s41=true; if(!S.auto) log('🔔 Kondektur KA '+t.no+': S.41 — rangkaian siap diberangkatkan','r'); }
+      semboyanStep(t);
       if(t.term && !t.shunt && S.now>=t.arrT+600){ t.shunt=true; t.toP='DIPO'; t.dep=S.now; t.v=V_SH; log('KA '+t.no+' minta ditarik ke Dipo dari sepur '+R(t.track),'w'); }
       if((!t.term||t.shunt) && S.now>=t.dep && !(t.hold>S.now)) tryDepart(t,false);
     }
@@ -893,7 +902,7 @@ function tryDepart(t,running){
   t.flags.wrong=false;
   const lgs=viaLgs(t), goP=destOf(t); const msg=lineBusy(goP,lgs); if(msg) return;
   if(!sigOK(end)) return;
-  if(!running && needS40(t)){ if(!(t.s35T && S.now>=t.s35T)) return; }
+  if(!running && !t.shunt && !t.lsHeld){ if(!t.s40 && !needS40(t)) mulaiS40(t); if(!t.s35 || S.now<t.s35+JEDA_JALAN) return; }
   const sameDir=t.path.nodes[t.path.nodes.length-1]===end;
   t.undo={path:t.path,s:t.s,stage:t.stage,dep:true,v:t.v,same:true};
   useEmg(t,end);
@@ -911,7 +920,7 @@ function tryDepart(t,running){
   if(!running){ t.stage='out'; t.departT=S.now; t.v=t.shunt?V_SH:(t.ls?V_LS:V_IN); gentaHint(t); siapWb(t);
     if(t.lsHeld) log('KA '+t.no+' (Ls) melanjutkan perjalanan','');
     else if(t.shunt) log('KA '+t.no+(lgs?' dilangsir lewat jalur keluar sampai batas emplasemen, lalu mundur ke Dipo':' ditarik ke Dipo'),'');
-    else log((t.s35T?'📯 Masinis KA '+t.no+': S.35 — ':'')+'KA '+t.no+' berangkat ke '+t.nextN+(S.now-t.dep>60?' (terlambat '+Math.round((S.now-t.dep)/60)+' mnt)':''),S.now-t.dep>60?'w':'g'); }
+    else log('KA '+t.no+' berangkat ke '+t.nextN+(S.now-t.dep>60?' (terlambat '+Math.round((S.now-t.dep)/60)+' mnt)':''),S.now-t.dep>60?'w':'g'); }
   else log('KA '+t.no+' (Ls) mendapat sinyal keluar ke '+t.nextN,'');
 }
 function needS40(t){ return !S.auto && !S.opt.autoS40 && !t.shunt && !t.lsHeld; }
@@ -926,11 +935,22 @@ function canS40(t){   // null = boleh memberi S.40, selain itu alasannya
   const m=lineBusy(t.toP); if(m) return m;
   if(!sigOK(end)) return 'Sinyal keluar belum aman ('+(blokPutusFor(end)?'blok putus — pakai TBMS':S.tks[end]?'ditutup TKS':S.needTrks[end]?'perlu TRKS':'gangguan — pakai TSD')+')';
   if(S.now<t.dep-20) return 'Belum jam berangkat ('+hhmm(t.dep)+')';
-  if(t.kat!=='brg' && !t.s41) return 'Tunggu S.41 dari kondektur';
   return null; }
 function giveS40(t){ const m=canS40(t); if(m){ if(m!=='x') flash(m,'e'); return; }
-  t.s40=S.now; t.s35T=S.now+6;
-  log('🟢 PPKA: S.40 — izin berangkat kepada '+(t.kat==='brg'?'masinis':'kondektur')+' KA '+t.no,'g'); siapWb(t); updList(true); }
+  mulaiS40(t); updList(true); }
+// Urutan pemberangkatan: S.40 (PPKA) → S.41 (kondektur, suling mulut) → S.35 (masinis, klakson panjang) → KA bergerak. KA barang tanpa kondektur: S.40 → S.35.
+const JEDA_S41=4, JEDA_S35=5, JEDA_JALAN=4;
+const tanpaKdr=t=>t.kat==='brg';
+function mulaiS40(t){ t.s40=S.now; t.s41=t.s35=null;
+  log('🟢 PPKA: S.40, izin berangkat kepada '+(tanpaKdr(t)?'masinis':'kondektur')+' KA '+t.no,'g'); siapWb(t); }
+function semboyanStep(t){ if(!t.s40) return;
+  const end='T'+t.track+G.N[t.toP].side, r=routeFrom(end);
+  if(!r || r.tl || t.hold>S.now || !sigOK(end)){   // sinyal keluar kembali merah: S.40 gugur dan harus diberikan ulang
+    t.s40=t.s41=t.s35=null; const b=blkOf(t.toP); if(b&&b.out.wb&&b.out.wb.t===t) b.out.wb=null;
+    log('S.40 KA '+t.no+' gugur karena sinyal keluar tidak lagi aman','w'); if(t.wbKirim){ t.wbKirim=false; radio(LAYOUTS[S.code].name,'Kepada PPKA '+t.nextN+', warta berangkat KA '+t.no+' dibatalkan.','w'); } updList(true); return; }
+  if(t.s35) return;
+  if(!tanpaKdr(t) && !t.s41){ if(S.now>=Math.max(t.s40+JEDA_S41,t.dep-JEDA_S35)){ t.s41=S.now; log('🔔 Kondektur KA '+t.no+': S.41, KA boleh diberangkatkan','r'); bunyiS41(); } return; }
+  if(S.now>=Math.max((t.s41||t.s40)+JEDA_S35,t.dep)){ t.s35=S.now; log('📯 Masinis KA '+t.no+' ('+penggerak(t).nm+'): S.35','r'); bunyiS35(t); } }
 
 function finish(t){
   t.stage='done';
@@ -1328,8 +1348,8 @@ function trainStatus(t){
     if(t.hold>S.now&&S.now>=t.dep-300) return ['⏳ '+t.holdR,'act'];
     if(t.flags.wrong) return ['Rute keluar salah!','need'];
     if(t.term&&!t.shunt) return ['Di Sp '+R(t.track)+' (berakhir)','act'];
-    if(t.s40 && !t.flags.depClaimed) return ['S.40 diberikan · menunggu S.35','act'];
-    if(needS40(t) && canS40(t)===null) return ['<button class="s40" data-id="'+t.id+'">🟢 S.40</button> '+(t.kat==='brg'?'siap':'S.41 diterima'),'need'];
+    if(t.s40 && !t.flags.depClaimed) return [t.s35?'S.35 · KA mulai bergerak':t.s41?'S.41 · menunggu S.35':'S.40 diberikan · menunggu '+(tanpaKdr(t)?'S.35':'S.41'),'act'];
+    if(needS40(t) && canS40(t)===null) return ['<button class="s40" data-id="'+t.id+'">🟢 S.40</button> '+'siap','need'];
     if(S.now>=t.dep-120) return [(t.shunt?(viaLgs(t)?'Minta langsir ke Dipo (rute ke '+nbName(G.N.W_OUT.nb)+')':'Minta ke Dipo'):'Siap berangkat')+' · Sp '+R(t.track),'need'];
     return ['Di Sp '+R(t.track),'act'];
   }
@@ -1492,7 +1512,8 @@ function updDrawer(force){
       '<div>Jadwal di '+LAYOUTS[S.code].name+'</div><div>tiba '+(t.arr!=null?hhmm(t.arr):'–')+' · berangkat '+(t.ls?'langsung':(t.depS!=null&&!t.term?hhmm(t.depS):'–'))+'</div>'+
       '<div>Sepur</div><div>'+(t.track!=null?R(t.track):'belum ditentukan')+'</div><div>Status</div><div>'+trainStatus(t)[0].replace(/<button[^>]*>(.*?)<\/button>/,'$1 ·')+'</div>'+
       '<div>Bel kedatangan</div><div>'+(t.belNeed?(t.belDone?'sudah':'<b style="color:var(--yel)">belum dibunyikan</b>'):'–')+'</div>'+
-      '<div>S.41 / S.40</div><div>'+(t.s41?'S.41 diterima':'–')+' / '+(t.s40?'diberikan '+hhmm(t.s40):'–')+'</div>'+
+      '<div>Penggerak</div><div>'+penggerak(t).nm+(penggerak(t).est?' (perkiraan)':'')+'</div>'+
+      '<div>S.40 → S.41 → S.35</div><div>'+[t.s40,tanpaKdr(t)?0:t.s41,t.s35].map((x,i)=>i===1&&tanpaKdr(t)?'tanpa kondektur':x?hhmmss(x):'–').join(' → ')+'</div>'+
       '<div>Kelambatan bawaan</div><div>'+(t.dly?mnt(t.dly)+' mnt ('+t.why+')'+(t.pulih!=null?', pulih '+mnt(Math.max(0,t.pulih))+' mnt':''):'–')+'</div><div>Kelambatan akibat PPKA</div><div>'+late+'</div><div>Poin</div><div>'+(t.score!=null?t.score:'–')+'</div></div>'+
       '<div style="margin-top:8px;display:flex;gap:6px">'+(canS40(t)===null?'<button class="s40" data-act="s40">🟢 Beri S.40</button>':'')+(t.belNeed&&!t.belDone?'<button class="s40" data-act="bel" style="background:#9e7b1f">🔔 Bunyikan bel</button>':'')+'</div>'; } }
   if(dTab==='buku'){ h='<table><thead><tr><th>Waktu</th><th>Dari</th><th>Isi warta</th></tr></thead><tbody>'+S.book.slice().reverse().map(w=>'<tr><td class="tm">'+hhmmss(w.t)+'</td><td>'+w.from+'</td><td>'+w.msg+'</td></tr>').join('')+'</tbody></table>'; if(!S.book.length) h='<div style="color:var(--mut)">Belum ada warta.</div>'; }
@@ -1534,13 +1555,34 @@ function gentaSeq(t,series){ const DBL=0.24, STEP=0.62, GAP=1.5;
   for(let s=0;s<series;s++){ for(let i=0;i<5;i++){ const t1=t+i*STEP; bellStrike(t1,880,0.2,1.3); bellStrike(t1+DBL,698,0.2,1.4); } t+=5*STEP+GAP; } return t; }
 // rekaman suara dari pemilik game (folder suara/); bila gagal dimuat, kembali ke suara sintesis
 const SFX={bel:'suara/bel-stasiun.mp3', toka:'suara/tone-toka.mp3', genta:'suara/genta.mp3'}, SFXA={}, SFXBAD={};
-function sfx(k){ if(SFXBAD[k]) return false; try{ let a=SFXA[k]; if(!a){ a=SFXA[k]=new Audio(SFX[k]); a.preload='auto'; a.onerror=()=>{ SFXBAD[k]=true; }; }
+function sfx(k){ if(!SFX[k]||SFXBAD[k]) return false; try{ let a=SFXA[k]; if(!a){ a=SFXA[k]=new Audio(SFX[k]); a.preload='auto'; a.onerror=()=>{ SFXBAD[k]=true; }; }
   if(a.error){ SFXBAD[k]=true; return false; } if(!a.paused&&!a.ended) return true; a.currentTime=0; const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>{}); return true; }catch(e){ return false; } }
 // genta rekaman: 55A1 = 1x, 55A2 = 2x, 55B = 4x diputar berurutan
 function gentaRec(n){ if(SFXBAD.genta) return false; let a=SFXA.genta; if(!a){ a=SFXA.genta=new Audio(SFX.genta); a.preload='auto'; a.onerror=()=>{ SFXBAD.genta=true; }; }
   if(a.error){ SFXBAD.genta=true; return false; }
   a._left=n-1; a.onended=()=>{ if(a._left>0){ a._left--; a.currentTime=0; const q=a.play(); if(q&&q.catch) q.catch(()=>{}); } };
   a.currentTime=0; const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>{}); return true; }
+// --- S.41 dan S.35. Bunyi diantre agar berurutan juga pada kecepatan permainan tinggi; antrean lebih dari 9 detik dilewati.
+let bunyiNext=0; const bunyiLog=[];
+function antreBunyi(nama,dur,fn){ if(!soundOn||!playing) return; const n=performance.now(), t0=Math.max(n,bunyiNext); if(t0-n>9000) return; bunyiNext=t0+dur*1000+250;
+  setTimeout(()=>{ if(!soundOn||!S) return; bunyiLog.push(nama); if(bunyiLog.length>50) bunyiLog.shift(); try{ fn(); }catch(e){} },t0-n); }
+const acOn=()=>{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); return AC.currentTime+0.03; };
+// suling mulut kondektur: nada tinggi yang bergetar karena bola di dalam peluit, disertai desis udara
+function suling(){ const T=acOn(), D=1.5, g=AC.createGain(), trem=AC.createGain(), lfo=AC.createOscillator(), lg=AC.createGain(), fm=AC.createGain();
+  g.gain.setValueAtTime(0.0001,T); g.gain.exponentialRampToValueAtTime(0.16,T+0.04); g.gain.setValueAtTime(0.16,T+D-0.12); g.gain.exponentialRampToValueAtTime(0.0001,T+D);
+  trem.gain.value=0.62; lfo.type='sine'; lfo.frequency.setValueAtTime(24,T); lfo.frequency.linearRampToValueAtTime(34,T+0.35); lg.gain.value=0.38; lfo.connect(lg).connect(trem.gain); fm.gain.value=95; lfo.connect(fm);
+  for(const [f,a] of [[2780,.6],[2960,.45],[5620,.1]]){ const o=AC.createOscillator(), q=AC.createGain(); o.frequency.setValueAtTime(f*0.93,T); o.frequency.exponentialRampToValueAtTime(f,T+0.07); fm.connect(o.frequency); q.gain.value=a; o.connect(q).connect(trem); o.start(T); o.stop(T+D+0.05); }
+  const nb=AC.createBuffer(1,Math.ceil(AC.sampleRate*D),AC.sampleRate), nd=nb.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
+  const ns=AC.createBufferSource(), bp=AC.createBiquadFilter(), ng=AC.createGain(); ns.buffer=nb; bp.type='bandpass'; bp.frequency.value=3000; bp.Q.value=3; ng.gain.value=0.35; ns.connect(bp).connect(ng).connect(trem); ns.start(T);
+  trem.connect(g).connect(AC.destination); lfo.start(T); lfo.stop(T+D+0.05); }
+// klakson angin sintetis untuk sarana yang belum memiliki rekaman: tiap corong satu nada kaya harmonik, nada naik sedikit saat tekanan udara terbentuk
+function klakson(nada,D,lp){ const T=acOn(), g=AC.createGain(), f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=lp; f.Q.value=0.8;
+  g.gain.setValueAtTime(0.0001,T); g.gain.exponentialRampToValueAtTime(0.2,T+0.09); g.gain.setValueAtTime(0.2,T+D-0.22); g.gain.exponentialRampToValueAtTime(0.0001,T+D);
+  for(const h of nada) for(const d of [-3,3]){ const o=AC.createOscillator(), q=AC.createGain(); o.type='sawtooth'; o.detune.value=d; o.frequency.setValueAtTime(h*0.965,T); o.frequency.exponentialRampToValueAtTime(h,T+0.14); o.frequency.setValueAtTime(h,T+D-0.2); o.frequency.exponentialRampToValueAtTime(h*0.96,T+D); q.gain.value=0.5/nada.length; o.connect(q).connect(f); o.start(T); o.stop(T+D+0.05); }
+  f.connect(g).connect(AC.destination); }
+const S35={cc206:{f:'s35cc206',d:4.9,n:[277,370],lp:2600}, cc203:{f:'s35cc203',d:4.1,n:[311,415,494],lp:2800}, krl:{d:2.2,n:[330,392],lp:3400}, krd:{d:2.4,n:[294,370],lp:2400}};
+function bunyiS41(){ antreBunyi('S41',1.5,suling); }
+function bunyiS35(t){ const p=penggerak(t), q=S35[p.k]; antreBunyi('S35 '+p.k,q.d,()=>{ if(!(q.f&&sfx(q.f))) klakson(q.n,Math.min(q.d,3),q.lp); }); }
 function bell(kind){ if(!soundOn || !playing) return;
   if((kind==='jingle'||kind==='bel') && sfx('bel')) return;
   if((kind==='ring'||kind==='toka') && sfx('toka')) return;
