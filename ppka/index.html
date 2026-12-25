@@ -235,7 +235,7 @@
     <li><b>📋 Laci</b> berisi jadwal lengkap (asal–tujuan akhir), info KA terpilih, buku warta, status sistem, dan pengaturan. <b>⚠ Skenario</b> untuk latihan gangguan.</li>
     <li><b>Kelambatan KA:</b> jam asli dicoret dan jam perkiraan tampil merah. Tekan <b>📢 Umumkan</b> sebelum KA penumpang tiba (+2, −3 bila lupa). Waktu berhenti KA terlambat dipersingkat otomatis, dan Anda mendapat +3 bila kelambatannya berkurang ≥3 menit. Pilih tingkatnya saat memulai dinas atau jalankan kejadiannya dari menu <b>⚠ Skenario</b>.</li>
     <li><b>Sambungan sepur mengikuti keadaan nyata</b>, jadi tidak semua sepur bisa ke semua arah. Solo Balapan: Kadipiro hanya tersambung ke sepur V–X, sedangkan Dipo ke sepur IV–X (sepur IV lewat W25). Sepur gudang semen tergambar dengan weselnya, tetapi belum dilayani rute. KA langsung Kadipiro ⇄ Solojebres tidak masuk sepur, tetapi lewat <b>segitiga pembalik</b>: klik sinyal masuk (J14 atau J24), lalu kotak arah tujuannya, setelah petak tujuan <b>AMAN</b>. Madiun: KA dari/ke Babadan hanya lewat sepur I–V, sedangkan VI–VIII hanya ke arah barat dan INKA. KA ketel ke/dari Terminal BBM masuk sepur langsir di barat dulu, lalu berbalik arah lewat wesel W4. Sepur gudang, sepur uji INKA, dan rel depo kedua tergambar dengan weselnya, tetapi belum dilayani rute. Arahkan kursor ke sepur untuk melihat panjang dan arah keluarnya.</li>
-    <li><b>Yogyakarta dan Lempuyangan (satu PPKA):</b> denah dua tingkat, Yogyakarta di atas dan Lempuyangan di bawah, dihubungkan petak <b>utara</b> dan <b>selatan</b>. Rute dibentuk bertahap: sepur Yogyakarta → petak utara/selatan → sepur Lempuyangan → Maguwo, dan sebaliknya. Sinyal JA… di ujung petak adalah sinyal masuk stasiun berikutnya. Kedua petak dapat dipakai dua arah, jadi jangan memasukkan KA berlawanan arah ke petak yang sama. Tidak perlu warta untuk petak ini karena Anda memegang kedua stasiunnya. <b>Langsir ke Dipo Yogyakarta:</b> dari sepur I–VII bentuk rute ke petak utara atau selatan, tunggu rangkaian berhenti, lalu klik sinyal JA1A atau JA2A dan kotak Dipo. Di Lempuyangan, sepur V–VIII langsung ke Balai Yasa, sedangkan I–IV lewat jalur keluar Maguwo.</li>
+    <li><b>Yogyakarta dan Lempuyangan:</b> pilih melayani dua stasiun sekaligus atau salah satunya. Bila hanya satu, stasiun satunya menjadi stasiun sebelah dengan warta seperti biasa, dan kedua rel di antaranya dipakai searah. Pada meja dua stasiun, denah dua tingkat, Yogyakarta di atas dan Lempuyangan di bawah, dihubungkan petak <b>utara</b> dan <b>selatan</b>. Rute dibentuk bertahap: sepur Yogyakarta → petak utara/selatan → sepur Lempuyangan → Maguwo, dan sebaliknya. Sinyal JA… di ujung petak adalah sinyal masuk stasiun berikutnya. Kedua petak dapat dipakai dua arah, jadi jangan memasukkan KA berlawanan arah ke petak yang sama. Tidak perlu warta untuk petak ini karena Anda memegang kedua stasiunnya. <b>Langsir ke Dipo Yogyakarta:</b> dari sepur I–VII bentuk rute ke petak utara atau selatan, tunggu rangkaian berhenti, lalu klik sinyal JA1A atau JA2A dan kotak Dipo. Di Lempuyangan, sepur V–VIII langsung ke Balai Yasa, sedangkan I–IV lewat jalur keluar Maguwo.</li>
     <li><b>Surabaya Gubeng:</b> utara di sebelah kanan. KA yang berakhir minta <b>dilangsir ke arah Surabaya Kota</b> ±10 menit setelah tiba: minta aman ke Surabaya Kota, lalu bentuk rute dari sepurnya ke kotak Surabaya Kota. Rangkaian KA berangkat awal juga datang dari arah itu ±25 menit sebelum berangkat, jadi siapkan rute masuknya. KA dari Ngagel tidak dapat masuk sepur I. Sidotopo hanya tersambung ke sepur III–VI.</li>
     <li><b>Surabaya Pasarturi:</b> selatan (Tandes) di sebelah kiri. Sepur I, II, VII, dan VIII buntu di sisi utara, jadi KA dari dan ke Surabaya Kota atau Mesigit memakai sepur <b>III–VI</b>. KA penumpang memakai sepur I–IV karena sepur V–VIII tanpa peron. Rangkaian yang berakhir dilangsir ke Dipo lewat jalur keluar Tandes, lalu mundur ke dipo kereta, jadi jalur keluar itu tertutup sementara bagi KA berangkat.</li>
     <li><b>Kertosono:</b> KA dari dan ke Kediri memakai petak Purwoasri. Di timur jembatan Kali Brantas, dua rel arah Kediri menyatu menjadi jalur tunggal, jadi hanya satu KA yang boleh berada di petak itu. Dari sepur V–VII ada dua lintasan ke Purwoasri, dan weselnya dapat diklik dulu untuk memilih. Commuter Line Dhoho dan Penataran berganti nomor di sini, lalu berangkat kembali. Rangkaian yang dilangsir ke Dipo ditarik ke jalur keluar Sembung, lalu mundur ke dipo.</li>
@@ -380,7 +380,7 @@ function enumRoutes(g){ const L=g.L;
         if(fromTrack && isMid(L,trk(start))===isMid(L,n.k)) continue;   // tidak boleh menembus sepur lain, kecuali dari/ke petak antarstasiun
         const partner='T'+n.k+(n.end==='w'?'e':'w');
         add(start,[...nodes,nx,partner],nsw,partner,'in'); continue; }
-      if(n.kind==='portal'){ if(n.role!=='in') add(start,[...nodes,nx],nsw,nx,fromTrack?'out':'thru'); continue; }   // thru: antarlintas tanpa masuk sepur (segitiga pembalik)
+      if(n.kind==='portal'){ if(n.role!=='in'&&(fromTrack||L.segitiga!==false)) add(start,[...nodes,nx],nsw,nx,fromTrack?'out':'thru'); continue; }   // thru: antarlintas tanpa masuk sepur (segitiga pembalik)
       seen.add(nx); dfs(start,fromTrack,cur,nx,[...nodes,nx],nsw,seen); seen.delete(nx);
     }
   };
@@ -422,7 +422,7 @@ function buildTrains(code,T0,dur){
   const L=LAYOUTS[code], out=L.area?buildLegs(L,T0,dur):[];
   for(const t of TRAINS_ALL){
     if(L.area) break;
-    const s=t.s; for(let i=0;i<s.length;i++){ if(s[i][0]!==code) continue;
+    const s=t.s; for(let i=0;i<s.length;i++){ if(s[i][0]!==(L.st||code)) continue;
       const st=s[i], prev=i>0?s[i-1]:null, next=i+1<s.length?s[i+1]:null;
       let arr=st[1], dep=st[2]; const ls=!!st[3];
       if(arr==null && dep==null) continue;
@@ -1716,7 +1716,8 @@ setInterval(()=>{ const n=wibNow(); $('#f_nowt').textContent=pad(Math.floor(n/36
 function openStart(){ playing=false; renderSpeeds(); { const n=wibNow(); $('#f_nowt').textContent=pad(Math.floor(n/3600))+':'+pad(Math.floor(n/60)%60); }
   const d=new Date(); $('#f_t0').value=pad(d.getHours())+':'+pad(d.getMinutes()); showBest(); $('#startm').style.display='flex'; }
 // Meja yang dapat melayani dua stasiun sekaligus atau salah satunya saja
-const LAYAN={CN2:[['CN2','Dua stasiun: Cirebon dan Cirebon Prujakan'],['CN','Cirebon saja'],['CNP','Cirebon Prujakan saja']]};
+const LAYAN={YK:[['YK','Dua stasiun: Yogyakarta dan Lempuyangan'],['YK1','Yogyakarta saja'],['LPN','Lempuyangan saja']],
+  CN2:[['CN2','Dua stasiun: Cirebon dan Cirebon Prujakan'],['CN','Cirebon saja'],['CNP','Cirebon Prujakan saja']]};
 const stDipilih=()=>LAYAN[$('#f_st').value]?$('#f_layan').value:$('#f_st').value;
 function setLayan(){ const o=LAYAN[$('#f_st').value]; $('#f_layan_w').style.display=o?'':'none'; if(o) $('#f_layan').innerHTML=o.map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join(''); }
 function showBest(){ const k='ppka_best_'+stDipilih()+'_'+(typeof shiftSel!=='undefined'&&shiftSel?shiftSel.t+shiftSel.d:$('#f_dur').value); const b=localStorage.getItem(k); $('#f_best').textContent=b!=null?'Rekor untuk pilihan ini: '+b+' poin':''; }
