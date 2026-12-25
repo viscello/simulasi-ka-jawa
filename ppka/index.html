@@ -178,7 +178,7 @@
 <div class="modal" id="startm" style="display:none"><div class="box">
   <h2>🚦 Dinasan PPKA baru</h2>
   <div class="hint" style="color:var(--mut);font-size:12px">Atur wesel & sinyal di emplasemen sesuai jadwal GAPEKA 2026. Sambungan wesel, panjang sepur, peron, dan arah lengkung mengikuti geometri rel sebenarnya (OpenStreetMap).</div>
-  <label>Stasiun</label><select id="f_st"><option value="SLO">Solo Balapan (SLO) · Daop 6</option><option value="MN">Madiun (MN) · Daop 7</option><option value="YK">Yogyakarta dan Lempuyangan (YK, LPN) · Daop 6</option><option value="SGU">Surabaya Gubeng (SGU) · Daop 8</option><option value="SBI">Surabaya Pasarturi (SBI) · Daop 8</option></select>
+  <label>Stasiun</label><select id="f_st"><option value="SLO">Solo Balapan (SLO) · Daop 6</option><option value="MN">Madiun (MN) · Daop 7</option><option value="YK">Yogyakarta dan Lempuyangan (YK, LPN) · Daop 6</option><option value="SGU">Surabaya Gubeng (SGU) · Daop 8</option><option value="SBI">Surabaya Pasarturi (SBI) · Daop 8</option><option value="KTS">Kertosono (KTS) · Daop 7</option></select>
   <label>Waktu dinas</label>
   <div class="shifts" id="f_shift">
     <button data-t="06:00" data-d="28800" class="on"><b>Pagi</b>06:00–14:00</button>
@@ -237,6 +237,7 @@
     <li><b>Yogyakarta dan Lempuyangan (satu PPKA):</b> denah dua tingkat, Yogyakarta di atas dan Lempuyangan di bawah, dihubungkan petak <b>utara</b> dan <b>selatan</b>. Rute dibentuk bertahap: sepur Yogyakarta → petak utara/selatan → sepur Lempuyangan → Maguwo, dan sebaliknya. Sinyal JA… di ujung petak adalah sinyal masuk stasiun berikutnya. Kedua petak dapat dipakai dua arah, jadi jangan memasukkan KA berlawanan arah ke petak yang sama. Tidak perlu warta untuk petak ini karena Anda memegang kedua stasiunnya. <b>Langsir ke Dipo Yogyakarta:</b> dari sepur I–VII bentuk rute ke petak utara atau selatan, tunggu rangkaian berhenti, lalu klik sinyal JA1A atau JA2A dan kotak Dipo. Di Lempuyangan, sepur V–VIII langsung ke Balai Yasa, sedangkan I–IV lewat jalur keluar Maguwo.</li>
     <li><b>Surabaya Gubeng:</b> utara di sebelah kanan. KA yang berakhir minta <b>dilangsir ke arah Surabaya Kota</b> ±10 menit setelah tiba: minta aman ke Surabaya Kota, lalu bentuk rute dari sepurnya ke kotak Surabaya Kota. Rangkaian KA berangkat awal juga datang dari arah itu ±25 menit sebelum berangkat, jadi siapkan rute masuknya. KA dari Ngagel tidak dapat masuk sepur I. Sidotopo hanya tersambung ke sepur III–VI.</li>
     <li><b>Surabaya Pasarturi:</b> selatan (Tandes) di sebelah kiri. Sepur I, II, VII, dan VIII buntu di sisi utara, jadi KA dari dan ke Surabaya Kota atau Mesigit memakai sepur <b>III–VI</b>. KA penumpang memakai sepur I–IV karena sepur V–VIII tanpa peron. Rangkaian yang berakhir dilangsir ke Dipo lewat jalur keluar Tandes, lalu mundur ke dipo kereta, jadi jalur keluar itu tertutup sementara bagi KA berangkat.</li>
+    <li><b>Kertosono:</b> KA dari dan ke Kediri memakai petak Purwoasri. Di timur jembatan Kali Brantas, dua rel arah Kediri menyatu menjadi jalur tunggal, jadi hanya satu KA yang boleh berada di petak itu. Dari sepur V–VII ada dua lintasan ke Purwoasri, dan weselnya dapat diklik dulu untuk memilih. Commuter Line Dhoho dan Penataran berganti nomor di sini, lalu berangkat kembali. Rangkaian yang dilangsir ke Dipo ditarik ke jalur keluar Sembung, lalu mundur ke dipo.</li>
     <li><b>Kunci waktu:</b> membatalkan rute saat sudah ada KA di depan sinyal membuat sinyal langsung merah, tetapi rute (dan weselnya) baru lepas setelah 60 detik.</li>
     <li><b>Gangguan</b> (opsional): tekan THB ALM, lalu tangani sesuai jenisnya — lihat penjelasan tiap gangguan di menu ⚠ Skenario.</li>
     <li>Lajur: Indonesia memakai <b>jalan kanan</b> di jalur ganda.</li>
@@ -1364,7 +1365,7 @@ function doSet(a,b){ const cb=cmdBlock(), m=cb||trySetRoute(a,b,S.via); if(m){ f
   if(n.kind==='ts'){ const t=nextFrom(a);
     if(t && isThru(t)) flash('Perhatian: KA '+t.no+' berjalan langsung ke '+t.nextN+'. Rutenya lewat segitiga pembalik (tujuan: kotak arah '+t.nextN+'), bukan sepur '+R(n.k),'w');
     else if(t && !t.term && !hasWay(n.k,t.toP)) flash('Perhatian: sepur '+R(n.k)+' tidak tersambung ke '+t.nextN+' (tujuan KA '+t.no+'). Hapus rute dengan TPR bila keliru','w');
-    else if(t && t.term && !hasWay(n.k,yardOf(t))) log('Sepur '+R(n.k)+' tidak tersambung langsung ke '+nbName(yardOf(t))+': KA '+t.no+' nanti dilangsir lewat '+(G.L.lgs?tujuanLgs(yardOf(t)):'jalur keluar barat'),''); }
+    else if(t && t.term && !hasWay(n.k,yardOf(t))) log('Sepur '+R(n.k)+' tidak tersambung langsung ke '+nbName(yardOf(t))+': KA '+t.no+' nanti dilangsir lewat '+(G.L.lgs?tujuanLgs(yardOf(t)):'jalur keluar '+nbName(G.N.W_OUT.nb)),''); }
   setHint(); }
 const tujuanLgs=y=>{ const d=(G.L.lgs||{})[y]||'W_OUT', n=G.N[d]; return n.kind==='area'?'petak antarstasiun':'jalur keluar '+nbName(n.nb); };
 const nextFrom=p=>S.trains.filter(t=>t.fromP===p&&(t.stage==='approach'||(t.stage==='wait'&&(t.inGo||t.preDep)))).sort((x,y)=>(x.stage==='approach'?0:1)-(y.stage==='approach'?0:1)||x.spawnT-y.spawnT)[0];
@@ -1473,8 +1474,9 @@ async function toggleGeo(on){ if(!S) return; if(on){ try{ await loadGL(); }catch
   geoOn=on; $('#sat').classList.toggle('on',on); $('#boardwrap').style.display=on?'none':''; $('#geo').style.display=on?'':'none';
   if(!on){ resize(); return; }
   if(!GM){ GM=new maplibregl.Map({container:'geo',center:G.L.center,zoom:G.L.zoom||16.6,maxZoom:20,attributionControl:{compact:true},style:{version:8,
-      sources:{sat:{type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Citra © Esri, Maxar, Earthstar Geographics · Rel © OpenStreetMap'}},
-      layers:[{id:'bg',type:'background',paint:{'background-color':'#0b0f14'}},{id:'sat',type:'raster',source:'sat',paint:{'raster-brightness-max':.85}}]}});
+      sources:{sat:{type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Citra © Esri, Maxar, Earthstar Geographics · Rel © OpenStreetMap'},
+        sat18:{type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:18}},   // daerah tanpa citra zoom 19 (L.satMax)
+      layers:[{id:'bg',type:'background',paint:{'background-color':'#0b0f14'}},{id:'sat',type:'raster',source:'sat',paint:{'raster-brightness-max':.85}},{id:'sat18',type:'raster',source:'sat18',layout:{visibility:'none'},paint:{'raster-brightness-max':.85}}]}});
     window._GM=GM; GM.addControl(new maplibregl.NavigationControl(),'bottom-right'); GM.addControl(new maplibregl.ScaleControl(),'bottom-right');
     GM.on('load',()=>{ for(const k of ['p','d','e','t','n']) GM.addSource(k,{type:'geojson',data:FC([])});
       const w=(a,b)=>['interpolate',['exponential',1.6],['zoom'],14,a,19,b];
@@ -1497,7 +1499,7 @@ function geoMark(id,c,txt,cls,fn){ let m=geoMk[id]; if(!m){ const el=document.cr
 function geoSig(sig){ const n=G.N[sig.id], ent=sig.kind==='entry', k=ent?G.ek(sig.id,G.STUBS[sig.id]):G.ek('T'+n.k+'w','T'+n.k+'e'), fl=G.E[k].a===sig.id, a=gpos(k,fl?.12:.88), b=gpos(k,fl?0:1), c=Math.cos(b[1]*Math.PI/180);
   let dx=(b[0]-a[0])*c, dy=b[1]-a[1]; const l=Math.hypot(dx,dy)||1; dx/=l; dy/=l; return [b[0]+dy*3.5/111320/c,b[1]-dx*3.5/110570]; }
 function geoDraw(force){ if(!geoOn||!GM||!GM._ok||!S) return; if(!force&&performance.now()-geoT<200) return; geoT=performance.now();
-  if(geoSt!==S){ geoSt=S; for(const k in geoMk) geoMk[k].remove(); geoMk={}; GM.jumpTo({center:G.L.center,zoom:G.L.zoom||16.6});
+  if(geoSt!==S){ geoSt=S; for(const k in geoMk) geoMk[k].remove(); geoMk={}; for(const [k,on] of [['sat',!G.L.satMax],['sat18',!!G.L.satMax]]) GM.setLayoutProperty(k,'visibility',on?'visible':'none'); GM.jumpTo({center:G.L.center,zoom:G.L.zoom||16.6});
     GM.getSource('p').setData(FC(G.L.peronG.map(c=>({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[c]}})))); GM.getSource('d').setData(FC(G.L.decoG.map(c=>LS(c)))); }
   for(const k in geoMk) geoMk[k]._seen=false;
   GM.getSource('e').setData(FC(Object.keys(G.E).map(k=>{ const e=G.E[k], a=G.N[e.a], tk=a.kind==='ts'&&G.N[e.b].kind==='ts'; const dst=tk&&S.sel&&(pickRoute(S.sel,'T'+a.k+'w',S.via)||pickRoute(S.sel,'T'+a.k+'e',S.via));
