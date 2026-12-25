@@ -7,5 +7,6 @@
 | `s35-cc201.mp3` | S.35 CC 201 95 01 YK | Paket Trainz "S35 CC 201 95 01 YK", Dhanny Sobarna | "Free" menurut metadata paket | diratakan kekerasannya, diubah ke MP3 |
 | `s35-cc203.mp3` | S.35 CC 203 95 03, dipakai juga untuk CC 204 | Paket Trainz "S35 CC 203 95 03", albertus (kataksaka40) | Tidak dinyatakan; metadata paket hanya memuat kontak pembuat. Akan dihapus bila pembuat berkeberatan | dipotong, diratakan kekerasannya, diubah ke MP3 |
 | `s35-krl.mp3` | Klakson kereta Jepang, dipakai untuk KRL | [JP-Train horn.wav](https://commons.wikimedia.org/wiki/File:JP-Train_horn.wav), JIRCTRAINZ, Wikimedia Commons | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | diratakan kekerasannya, diubah ke MP3; hasilnya tetap berlisensi CC BY-SA 4.0 |
+| `s35-krd.mp3` | S.35 KRD | Video TikTok akun [@argowilis_](https://www.tiktok.com/@argowilis_) | Dipakai dengan izin pembuat | dipotong, diratakan kekerasannya, diubah ke MP3 |
 
-S.35 KRD masih bunyi sintetis yang dibuat di `ppka/index.html`.
+Bunyi sintetis di `ppka/index.html` hanya dipakai sebagai cadangan bila rekaman gagal dimuat.
