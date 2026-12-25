@@ -178,7 +178,8 @@
 <div class="modal" id="startm" style="display:none"><div class="box">
   <h2>🚦 Dinasan PPKA baru</h2>
   <div class="hint" style="color:var(--mut);font-size:12px">Atur wesel & sinyal di emplasemen sesuai jadwal GAPEKA 2026. Sambungan wesel, panjang sepur, peron, dan arah lengkung mengikuti geometri rel sebenarnya (OpenStreetMap).</div>
-  <label>Stasiun</label><select id="f_st"><option value="SLO">Solo Balapan (SLO) · Daop 6</option><option value="MN">Madiun (MN) · Daop 7</option><option value="YK">Yogyakarta dan Lempuyangan (YK, LPN) · Daop 6</option><option value="SGU">Surabaya Gubeng (SGU) · Daop 8</option><option value="SBI">Surabaya Pasarturi (SBI) · Daop 8</option><option value="KTS">Kertosono (KTS) · Daop 7</option></select>
+  <label>Stasiun</label><select id="f_st"><option value="SLO">Solo Balapan (SLO) · Daop 6</option><option value="MN">Madiun (MN) · Daop 7</option><option value="YK">Yogyakarta dan Lempuyangan (YK, LPN) · Daop 6</option><option value="SGU">Surabaya Gubeng (SGU) · Daop 8</option><option value="SBI">Surabaya Pasarturi (SBI) · Daop 8</option><option value="KTS">Kertosono (KTS) · Daop 7</option><option value="CN2">Cirebon dan Cirebon Prujakan (CN, CNP) · Daop 3</option></select>
+  <div id="f_layan_w" style="display:none"><label>Stasiun yang dilayani</label><select id="f_layan"></select></div>
   <label>Waktu dinas</label>
   <div class="shifts" id="f_shift">
     <button data-t="06:00" data-d="28800" class="on"><b>Pagi</b>06:00–14:00</button>
@@ -238,6 +239,7 @@
     <li><b>Surabaya Gubeng:</b> utara di sebelah kanan. KA yang berakhir minta <b>dilangsir ke arah Surabaya Kota</b> ±10 menit setelah tiba: minta aman ke Surabaya Kota, lalu bentuk rute dari sepurnya ke kotak Surabaya Kota. Rangkaian KA berangkat awal juga datang dari arah itu ±25 menit sebelum berangkat, jadi siapkan rute masuknya. KA dari Ngagel tidak dapat masuk sepur I. Sidotopo hanya tersambung ke sepur III–VI.</li>
     <li><b>Surabaya Pasarturi:</b> selatan (Tandes) di sebelah kiri. Sepur I, II, VII, dan VIII buntu di sisi utara, jadi KA dari dan ke Surabaya Kota atau Mesigit memakai sepur <b>III–VI</b>. KA penumpang memakai sepur I–IV karena sepur V–VIII tanpa peron. Rangkaian yang berakhir dilangsir ke Dipo lewat jalur keluar Tandes, lalu mundur ke dipo kereta, jadi jalur keluar itu tertutup sementara bagi KA berangkat.</li>
     <li><b>Kertosono:</b> KA dari dan ke Kediri memakai petak Purwoasri. Di timur jembatan Kali Brantas, dua rel arah Kediri menyatu menjadi jalur tunggal, jadi hanya satu KA yang boleh berada di petak itu. Dari sepur V–VII ada dua lintasan ke Purwoasri, dan weselnya dapat diklik dulu untuk memilih. Commuter Line Dhoho dan Penataran berganti nomor di sini, lalu berangkat kembali. Rangkaian yang dilangsir ke Dipo ditarik ke jalur keluar Sembung, lalu mundur ke dipo.</li>
+    <li><b>Cirebon dan Cirebon Prujakan:</b> pilih melayani dua stasiun sekaligus atau salah satunya. Percabangan lintas utara (Waruduwur) dan selatan (Luwung) ada di Prujakan. Sepur I–V tersambung ke Waruduwur, sepur VI–IX ke Luwung, jadi pilih sepur sesuai tujuan KA. Pada meja dua stasiun, kedua rel di antara stasiun adalah sepur kembar yang dapat dipakai dua arah tanpa warta. Bila hanya satu stasiun yang dilayani, stasiun satunya menjadi stasiun sebelah dengan warta seperti biasa, dan kedua rel itu dipakai searah. Di Cirebon, rangkaian di sepur IV–VI dapat langsung dilangsir ke Dipo ke arah utara. Dari sepur I–III, rangkaian ditarik dulu ke arah Prujakan, lalu mundur.</li>
     <li><b>Kunci waktu:</b> membatalkan rute saat sudah ada KA di depan sinyal membuat sinyal langsung merah, tetapi rute (dan weselnya) baru lepas setelah 60 detik.</li>
     <li><b>Gangguan</b> (opsional): tekan THB ALM, lalu tangani sesuai jenisnya — lihat penjelasan tiap gangguan di menu ⚠ Skenario.</li>
     <li>Lajur: Indonesia memakai <b>jalan kanan</b> di jalur ganda.</li>
@@ -347,6 +349,8 @@ function buildGraph(L){
     g.VLIM[k]=(A.kind==='stub'||B.kind==='stub')?V_IN:((SW[a]&&SW[a].r===b)||(SW[b]&&SW[b].r===a))?V_WESEL:kmh(L.vEmp||60); }
   // potongan rel sama panjang untuk gambar; tiap potongan mencatat seksi rel yang diwakilinya
   g.PC={}; for(const k in E){ g.PC[k]=pieces(E[k].line); const sl=g.SEC[k].list; for(const p of g.PC[k]) p.sec=sl.map((x,i)=>Math.min(x.f1,p.f1)-Math.max(x.f0,p.f0)>.1*(p.f1-p.f0)?i:-1).filter(i=>i>=0); }
+  // rel yang bersilangan tanpa simpul bersama (wesel gunting): dua rute yang melewatinya saling mengunci
+  g.XS={}; for(const [a,b,c,d] of L.silang||[]){ g.XS[ek(a,b)]=ek(c,d); g.XS[ek(c,d)]=ek(a,b); }
   g.alts={}; g.routes=enumRoutes(g);   // routes: lintasan utama; alts: semua lintasan 'asal|tujuan', yang utama lebih dulu
   return g;
 }
@@ -412,6 +416,8 @@ function gsub(k,f0,f1){ gpos(k,0); const e=G.E[k], c=e.gc, L=c[c.length-1]||1, o
 function nodePos(p,id){ const i=p.nodes.lastIndexOf(id); return i<0?null:p.cum[i]; }
 
 // ===================== DATA JADWAL → KERETA SESI =====================
+// sisi tetangga (L.side) → portal: pasangan X_IN/X_OUT bila jalur ganda, atau satu portal dua arah
+const pIn=(L,x)=>L.portals[x+'_IN']?x+'_IN':x, pOut=(L,x)=>L.portals[x+'_OUT']?x+'_OUT':x;
 function buildTrains(code,T0,dur){
   const L=LAYOUTS[code], out=L.area?buildLegs(L,T0,dur):[];
   for(const t of TRAINS_ALL){
@@ -425,7 +431,7 @@ function buildTrains(code,T0,dur){
       if(fromBBM && dep!=null) arr=dep-900; if(toBBM && arr!=null) dep=arr+900;
       const fromS=prev?L.side[prev[0]]:(fromBBM?'BBM':'DIPO'), toS=next?L.side[next[0]]:(toBBM?'BBM':'DIPO');
       if(!fromS||!toS) continue;
-      const fromP=fromS==='W'?'W_IN':fromS==='E'?'E_IN':fromS, toP=toS==='W'?'W_OUT':toS==='E'?'E_OUT':toS;
+      const fromP=pIn(L,fromS), toP=pOut(L,toS);
       const nm=t.nama, kat=isFreight(nm)?'brg':(t.jb?'krl':(/commuter line/i.test(nm)?'krl':(t.jenis==='Komuter'?'kom':'jj')));
       let warta=prev?(prev[2]!=null?prev[2]:prev[1]):null;
       let nextT=next?(next[1]!=null?next[1]:next[2]):null;
@@ -477,14 +483,14 @@ function buildLegs(L,T0,dur){ const out=[], sts=Object.keys(L.area).filter(x=>x!
     if(key+sf<T0-60||key+sf>T0+dur) continue;
     let last=key+sf; const tm=v=>{ if(v==null) return null; v+=sf; while(v<last-43200) v+=86400; return last=Math.max(last,v); };   // jam selalu maju, termasuk lewat tengah malam
     const legs=[]; for(let q=i;q<=j;q++){ const x=s[q], st=x[0], e=q<j?(st===wst?'e':'w'):null, ls=!!x[3];
-      const a=tm(x[1]), d=tm(x[2]), P=next&&(L.side[next[0]]==='W'?'W_OUT':'E_OUT');
+      const a=tm(x[1]), d=tm(x[2]), P=next&&pOut(L,L.side[next[0]]);
       legs.push({st,arr:ls?(a??d):a,dep:ls?(a??d):d,ls,term:q===j&&!next,toP:q<j?(e==='e'?'MID_E':'MID_W'):next?P:L.yard[st],prevN:q>i?nm(s[q-1][0]):prev?nm(prev[0]):'Berangkat awal',nextN:q<j?nm(s[q+1][0]):next?nm(next[0]):nbName(L.yard[st])});
       if(q<j) legs.push({st:'MID',ls:true,arr:null,dep:null,term:false,toP:'ST_'+s[q+1][0],prevN:nm(st),nextN:nm(s[q+1][0])}); }
     legs.forEach((g,q)=>{ if(g.st==='MID') g.arr=g.dep=legs[q+1].arr??legs[q-1].dep; });
     const kat=isFreight(t.nama)?'brg':(t.jb||/commuter line/i.test(t.nama)?'krl':(t.jenis==='Komuter'?'kom':'jj')), A=legs[0], Z=legs[legs.length-1], cross=v=>v==null?null:(v=v+sf,v);
     let warta=prev?cross(prev[2]!=null?prev[2]:prev[1]):null; if(warta!=null&&A.arr!=null&&warta>A.arr) warta-=86400;
     out.push({id:t.no+'@'+i+'#'+out.length,no:t.no,nama:t.nama,kat,warta,nextT:next?tm(next[1]!=null?next[1]:next[2]):null,lastT:Z.ls?Z.arr:Z.dep,orgN:nm(s[0][0]),dstN:nm(s[s.length-1][0]),
-      fromP:prev?(L.side[prev[0]]==='W'?'W_IN':'E_IN'):null,len:trainLenU(t,kat,t.jenis),origin:!prev,legs,li:0,stage:'wait',s:0,path:null,track:null,waited:0,score:null,flags:{},...A}); } 
+      fromP:prev?pIn(L,L.side[prev[0]]):null,len:trainLenU(t,kat,t.jenis),origin:!prev,legs,li:0,stage:'wait',s:0,path:null,track:null,waited:0,score:null,flags:{},...A}); } 
   // satu rangkaian dua nomor: berakhir lalu berangkat lagi dari stasiun yang sama
   const end=t=>t.legs[t.legs.length-1];
   for(const tr of out.slice().sort((x,y)=>(end(x).arr??0)-(end(y).arr??0))){ const z=end(tr); if(!z.term||z.arr==null) continue;
@@ -608,7 +614,7 @@ function routeFrom(start){ return S.routes.find(r=>r.def.start===start && !route
 const isYard=p=>p==='DIPO'||p==='BBM'||p==='BY';   // sepur simpang setempat (Dipo, Terminal BBM, Balai Yasa): tanpa warta petak
 // tempat langsir rangkaian yang berakhir: Dipo (bawaan), sepur simpang tiap stasiun, atau portal keluar (Gubeng: ke Surabaya Kota)
 const yardOf=t=>{ const y=G.L.yard; return !y?'DIPO':typeof y==='string'?y:y[t.st]; };
-const nbName=nb=>G&&G.L.portals[nb]&&!isYard(nb)&&G.L.portals[nb][4]!==nb?nbName(G.L.portals[nb][4]):nb==='DIPO'?'Dipo':nb==='BBM'?'Terminal BBM':nb==='INKA'?'INKA':nb==='BY'?'Balai Yasa':(STATIONS[nb]?.n||nb);
+const nbName=nb=>(G&&G.L.nama&&G.L.nama[nb])||(G&&G.L.portals[nb]&&!isYard(nb)&&G.L.portals[nb][4]!==nb?nbName(G.L.portals[nb][4]):nb==='DIPO'?'Dipo':nb==='BBM'?'Terminal BBM':nb==='INKA'?'INKA':nb==='BY'?'Balai Yasa':(STATIONS[nb]?.n||nb));
 function blkOf(portal){ const n=G.N[portal]; return n&&!isYard(n.nb)?S.blk[n.nb]:null; }
 function lineBusy(portal,lgs){   // petak jalan: rute keluar hanya boleh bila sudah ada warta AMAN dari stasiun sebelah
   const b=blkOf(portal); if(!b) return null;
@@ -674,7 +680,7 @@ function checkRoute(def){ const {start,end}=def;
   if(routeFrom(start)) return 'Sinyal ini sudah punya rute';
   const occ=occMap();
   const dariSp=G.N[start].kind==='ts', own=dariSp&&trainAtSignal(start);   // ekor KA panjang masih menahan kunci rute masuknya sendiri
-  for(const k of def.edges){ if(S.lock[k] && !(own&&(own.claims||[]).includes(S.lock[k]))) return 'Bertabrakan dengan rute lain'; }
+  for(const k of def.edges){ if(S.lock[k] && !(own&&(own.claims||[]).includes(S.lock[k]))) return 'Bertabrakan dengan rute lain'; const x=G.XS[k]; if(x&&(S.lock[x]||occ[x])) return 'Bertabrakan dengan rute lain di persilangan wesel'; }
   if(def.type==='in'){ const tk=G.ek('T'+G.N[end].k+'w','T'+G.N[end].k+'e'); if(occ[tk]) return 'Sepur '+R(G.N[end].k)+' masih terisi'; }
   for(const k of def.edges){ if(occ[k] && !(dariSp && occ[k].track===trackOf(start))) return 'Ada kereta di jalur rute'; }
   if(def.type!=='in'){ const lt=trainAtSignal(start), msg=lineBusy(end,lt&&viaLgs(lt)&&end===destOf(lt)); if(msg) return msg; const sk=G.ek(end,G.STUBS[end]); if(occ[sk]) return 'Ujung jalur masih terisi kereta'; }
@@ -701,7 +707,8 @@ function hasWay(k,p){ const n=G.N[p]; if(n&&n.kind==='area') return Object.keys(
 const keArea=(e,p)=>{ const n=G.N[p]; return e===p||!!(n&&n.kind==='area'&&G.N[e].kind==='ts'&&stOf(G.N[e].k)===n.ar); };
 // KA berakhir di sepur tanpa sambungan ke Dipo dilangsir lewat jalur keluar (bawaan: arah barat) sampai batas emplasemen, lalu mundur ke Dipo.
 const viaLgs=t=>!!(t.shunt&&isYard(t.toP)&&t.track!=null&&!hasWay(t.track,t.toP));
-const destOf=t=>viaLgs(t)?((G.L.lgs||{})[t.toP]||'W_OUT'):t.toP;
+// Dari petak antarstasiun yang tidak tersambung langsung ke tujuan, langsiran mundur dulu ke sepur stasiun pemilik sepur simpang itu.
+const destOf=t=>!viaLgs(t)?t.toP:isMid(G.L,t.track)?'ST_'+Object.keys(G.L.yard).find(s=>G.L.yard[s]===t.toP):(G.L.lgs||{})[t.toP]||'W_OUT';
 const exitOf=t=>'T'+t.track+G.N[destOf(t)].side;   // sinyal keluar yang dihadapi KA
 function trackOf(nodeId){ const n=G.N[nodeId]; return n&&n.kind==='ts'?n.k:null; }
 function trainAtSignal(id){ const n=G.N[id];
@@ -748,14 +755,14 @@ function placeStanding(t){
   log('Rangkaian KA '+t.no+' '+t.nama+' sudah siap di sepur '+R(k)+' (berangkat awal '+hhmm(t.dep)+' ke '+t.nextN+')','g');
   return true; }
 // KA berada di sepur yang tidak punya jalur ke tujuannya: harus dilangsir pindah sepur
-function moveCheck(t){ if(t.stage!=='platform'||t.term||t.shunt||t.track==null||t.flags.depClaimed||hasWay(t.track,t.toP)) return;
-  if(!t.mvT){ t.mvT=S.now+480; S.score-=5; log('Sepur '+R(t.track)+' tidak tersambung ke '+t.nextN+' — KA '+t.no+' harus dilangsir pindah sepur, ±8 menit (−5)','e'); return; }
+function moveCheck(t){ if(t.stage!=='platform'||(t.term&&!t.shunt)||t.track==null||(t.shunt&&isMid(G.L,t.track))||t.flags.depClaimed||hasWay(t.track,destOf(t))) return;
+  if(!t.mvT){ t.mvT=S.now+480; S.score-=5; log('Sepur '+R(t.track)+' tidak tersambung ke '+(t.shunt?nbName(t.toP):t.nextN)+' — KA '+t.no+' harus dilangsir pindah sepur, ±8 menit (−5)','e'); return; }
   if(S.now<t.mvT) return;
   const occ=occMap(), L=G.L, pf=k=>t.kat!=='brg'&&L.noPf.includes(k)?1:0;
-  const c=L.tracks.map(a=>a[0]).filter(k=>{ const e=G.ek('T'+k+'w','T'+k+'e'); return k!==t.track&&stOf(k)===stOf(t.track)&&hasWay(k,t.toP)&&!occ[e]&&!S.lock[e]; }).sort((a,b)=>pf(a)-pf(b))[0];
+  const c=L.tracks.map(a=>a[0]).filter(k=>{ const e=G.ek('T'+k+'w','T'+k+'e'); return k!==t.track&&stOf(k)===stOf(t.track)&&(hasWay(k,t.toP)||(t.shunt&&hasWay(k,(L.lgs||{})[t.toP]||'W_OUT')))&&!occ[e]&&!S.lock[e]; }).sort((a,b)=>pf(a)-pf(b))[0];
   if(!c){ t.mvT=S.now+60; return; }
-  const side=G.N[t.toP].side, far=side==='w'?'e':'w', old=t.track; for(const k in S.lock) if((t.claims||[]).includes(S.lock[k])) delete S.lock[k];
-  t.track=c; t.path=mkPath(['T'+c+far,'T'+c+side]); t.stopAt=t.path.len-MARGIN; t.s=t.stopAt; t.claims=[]; t.mvT=null; log('KA '+t.no+' selesai dilangsir dari sepur '+R(old)+' ke sepur '+R(c),'g'); }
+  const old=t.track; for(const k in S.lock) if((t.claims||[]).includes(S.lock[k])) delete S.lock[k];
+  t.track=c; const side=G.N[destOf(t)].side, far=side==='w'?'e':'w'; t.path=mkPath(['T'+c+far,'T'+c+side]); t.stopAt=t.path.len-MARGIN; t.s=t.stopAt; t.claims=[]; t.mvT=null; log('KA '+t.no+' selesai dilangsir dari sepur '+R(old)+' ke sepur '+R(c),'g'); }
 function spawn(t){
   const stub=G.STUBS[t.fromP];
   t.path=mkPath([stub,t.fromP]); t.s=0; t.stage='approach'; t.spawned=S.now; t.cv=Math.min(t.v,kmh(45));
@@ -945,7 +952,7 @@ function moveTrain(t,dt,limit){ let mv=0, left=dt;
   t.s-=mv; return mv; }
 function arrive(t){
   t.stage='platform'; t.arrT=S.now; t.s=t.stopAt;
-  if(t.shunt){ t.dep=S.now; log('Langsiran KA '+t.no+' berhenti di petak '+R(t.track)+', siap mundur ke '+nbName(t.toP),'w'); return; }
+  if(t.shunt){ t.dep=S.now; log('Langsiran KA '+t.no+' berhenti di '+(isMid(G.L,t.track)?'petak ':'sepur ')+R(t.track)+', siap '+(viaLgs(t)&&isMid(G.L,t.track)?'mundur ke '+tujuanTxt(t):'ditarik ke '+nbName(t.toP)),'w'); return; }
   if(t.ls){ log('KA '+t.no+' (Ls) tertahan di sepur '+R(t.track)+' — sinyal keluar belum aman','e'); t.stage='platform'; t.lsHeld=true; t.dep=S.now; return; }
   const lateA=Math.max(0,S.now-t.target);
   if(t.annNeed && !S.auto){ t.annNeed=false; S.score-=3; log('Kelambatan KA '+t.no+' tidak diumumkan kepada penumpang (−3)','e'); }
@@ -1001,7 +1008,7 @@ function masukBabak(t,r,end,running){ if(!sigOK(end)||(running&&!sudahLewat(t)))
   if(same) t.path=extendPath(t.path,r.def.nodes);
   else { const other='T'+t.track+(G.N[end].end==='w'?'e':'w'), tail=t.s-t.len.u, far=nodePos(t.path,other); t.path=mkPath([other,...r.def.nodes]); t.s=far-tail; t.undo.s0new=t.s; }
   const from=t.track, k=G.N[r.def.end].k; t.track=k; t.stopAt=t.path.len-MARGIN; t.stage='in';
-  if(t.shunt){ t.belP=end; log('KA '+t.no+' dilangsir dari sepur '+R(from)+' ke petak '+R(k)+', lalu mundur ke '+nbName(t.toP),''); return; }
+  if(t.shunt){ t.belP=end; log('KA '+t.no+' dilangsir dari sepur '+R(from)+' ke '+tujuan(r.def.end)+', lalu mundur ke '+nbName(t.toP),''); return; }
   if(darat){ const l=S.now-t.dep; t.lateMax=Math.max(t.lateMax||0,t.lateA||0,l); t.departT=null; log('KA '+t.no+' berangkat dari sepur '+R(from)+' ke '+t.nextN+(l>60?' (terlambat '+Math.round(l/60)+' mnt)':''),l>60?'w':'g'); }
   setLeg(t,end); if(!isMid(G.L,k)) log('KA '+t.no+(t.ls?' (Ls)':'')+' diterima masuk sepur '+R(k),''); }
 function needS40(t){ return !S.auto && !S.opt.autoS40 && !t.shunt && !t.lsHeld; }
@@ -1367,6 +1374,7 @@ function doSet(a,b){ const cb=cmdBlock(), m=cb||trySetRoute(a,b,S.via); if(m){ f
     else if(t && !t.term && !hasWay(n.k,t.toP)) flash('Perhatian: sepur '+R(n.k)+' tidak tersambung ke '+t.nextN+' (tujuan KA '+t.no+'). Hapus rute dengan TPR bila keliru','w');
     else if(t && t.term && !hasWay(n.k,yardOf(t))) log('Sepur '+R(n.k)+' tidak tersambung langsung ke '+nbName(yardOf(t))+': KA '+t.no+' nanti dilangsir lewat '+(G.L.lgs?tujuanLgs(yardOf(t)):'jalur keluar '+nbName(G.N.W_OUT.nb)),''); }
   setHint(); }
+const tujuanTxt=t=>'sepur '+nbName(destOf(t).slice(3))+' yang tersambung ke '+nbName(t.toP);
 const tujuanLgs=y=>{ const d=(G.L.lgs||{})[y]||'W_OUT', n=G.N[d]; return n.kind==='area'?'petak antarstasiun':'jalur keluar '+nbName(n.nb); };
 const nextFrom=p=>S.trains.filter(t=>t.fromP===p&&(t.stage==='approach'||(t.stage==='wait'&&(t.inGo||t.preDep)))).sort((x,y)=>(x.stage==='approach'?0:1)-(y.stage==='approach'?0:1)||x.spawnT-y.spawnT)[0];
 function setToolUI(x){ document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===x)); }
@@ -1385,7 +1393,7 @@ function setHint(){ const el=$('#hint'); if(!S){ return; }
   else if(hover&&hover.t==='W'){ const sw=G.SW[hover.id], x=S.swx[hover.id]; t='Wesel <b>'+sw.no+'</b> · '+(sw.pos==='n'?'normal':'belok')+(x.kancing?' · dikancing':'')+(x.ganjal?' · TERGANJAL':'')+(x.langgar?' · TERLANGGAR':'')+' · pakai TKW untuk membalik'; }
   else if(hover&&hover.t==='K'){ const k=S.trains.find(x=>x.id===hover.id); const m=k&&canS40(k); t='KA '+k.no+' di Sp '+R(k.track)+(m===null?' · <b>klik untuk memberi S.40 (izin berangkat)</b>':(m&&m!=='x'?' · '+m:'')); }
   else if(S.sel) t='Sinyal <b>'+sigName(S.sel)+'</b> dipilih'+(S.via.length?', lewat <b>'+S.via.map(w=>G.SW[w].no).join(', ')+'</b>':'')+' — klik sepur atau kotak arah tujuan.'+(!S.via.length&&punyaAlt(S.sel)?' Untuk lintasan lain, klik dulu wesel yang harus dilewati.':'')+' (Esc batal)';
-  else if(hover&&hover.t==='T'){ const k=hover.k, L=G.L, ex=[]; for(const p in L.portals) if(['T'+k+'w','T'+k+'e'].some(x=>G.routes[x]&&G.routes[x][p])) ex.push(nbName(G.N[p].nb)); for(const p of ['MID_W','MID_E','ST_YK','ST_LPN']) if(G.N[p]&&hasWay(k,p)) ex.push(nbName(G.N[p].nb));
+  else if(hover&&hover.t==='T'){ const k=hover.k, L=G.L, ex=[]; for(const p in L.portals) if(['T'+k+'w','T'+k+'e'].some(x=>G.routes[x]&&G.routes[x][p])) ex.push(nbName(G.N[p].nb)); for(const p in G.N) if(G.N[p].kind==='area'&&hasWay(k,p)) ex.push(nbName(G.N[p].nb));
     t=(isMid(L,k)?'Petak <b>':'Sepur <b>')+R(k)+'</b> · panjang efektif ±'+G.TR[k].len+' m · '+(isMid(L,k)?'antarstasiun':L.noPf.includes(k)?'tanpa peron':'ada peron')+' · bisa keluar ke: '+(ex.join(', ')||'–'); }
   else if(hover&&hover.t==='S'){ const r=routeFrom(hover.id); t='Sinyal '+sigName(hover.id)+(r?' · rute aktif (hapus dengan TPR)':' · klik untuk memilih')+(S.tur[hover.id]?' · TUR aktif':'')+(S.tks[hover.id]?' · TKS':''); }
   else t='Klik sinyal awal, lalu klik tujuan. Spasi = jeda.';
@@ -1441,7 +1449,7 @@ function trainStatus(t){
     if(t.term&&!t.shunt) return ['Di Sp '+R(t.track)+' (berakhir)','act'];
     if(t.s40 && !t.flags.depClaimed) return [t.s35?'S.35 · KA mulai bergerak':t.s41?'S.41 · menunggu S.35':'S.40 diberikan · menunggu '+(tanpaKdr(t)?'S.35':'S.41'),'act'];
     if(needS40(t) && canS40(t)===null) return ['<button class="s40" data-id="'+t.id+'">🟢 S.40</button> '+'siap','need'];
-    if(S.now>=t.dep-120) return [(t.shunt?(viaLgs(t)?'Minta langsir ke '+nbName(t.toP)+' (rute ke '+tujuanLgs(t.toP)+')':'Minta ke '+nbName(t.toP)):'Siap berangkat')+' · Sp '+R(t.track),'need'];
+    if(S.now>=t.dep-120) return [(t.shunt?(viaLgs(t)?'Minta langsir ke '+nbName(t.toP)+' (rute ke '+(isMid(G.L,t.track)?tujuanTxt(t):tujuanLgs(t.toP))+')':'Minta ke '+nbName(t.toP)):'Siap berangkat')+' · Sp '+R(t.track),'need'];
     return ['Di Sp '+R(t.track),'act'];
   }
   if(t.stage==='out') return [t.shunt?'Ke '+nbName(t.toP):'Berangkat','act'];
@@ -1707,8 +1715,12 @@ function wibNow(){ const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakar
 setInterval(()=>{ const n=wibNow(); $('#f_nowt').textContent=pad(Math.floor(n/3600))+':'+pad(Math.floor(n/60)%60); },1000);
 function openStart(){ playing=false; renderSpeeds(); { const n=wibNow(); $('#f_nowt').textContent=pad(Math.floor(n/3600))+':'+pad(Math.floor(n/60)%60); }
   const d=new Date(); $('#f_t0').value=pad(d.getHours())+':'+pad(d.getMinutes()); showBest(); $('#startm').style.display='flex'; }
-function showBest(){ const k='ppka_best_'+$('#f_st').value+'_'+(typeof shiftSel!=='undefined'&&shiftSel?shiftSel.t+shiftSel.d:$('#f_dur').value); const b=localStorage.getItem(k); $('#f_best').textContent=b!=null?'Rekor untuk pilihan ini: '+b+' poin':''; }
-$('#f_st').onchange=$('#f_dur').onchange=showBest;
+// Meja yang dapat melayani dua stasiun sekaligus atau salah satunya saja
+const LAYAN={CN2:[['CN2','Dua stasiun: Cirebon dan Cirebon Prujakan'],['CN','Cirebon saja'],['CNP','Cirebon Prujakan saja']]};
+const stDipilih=()=>LAYAN[$('#f_st').value]?$('#f_layan').value:$('#f_st').value;
+function setLayan(){ const o=LAYAN[$('#f_st').value]; $('#f_layan_w').style.display=o?'':'none'; if(o) $('#f_layan').innerHTML=o.map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join(''); }
+function showBest(){ const k='ppka_best_'+stDipilih()+'_'+(typeof shiftSel!=='undefined'&&shiftSel?shiftSel.t+shiftSel.d:$('#f_dur').value); const b=localStorage.getItem(k); $('#f_best').textContent=b!=null?'Rekor untuk pilihan ini: '+b+' poin':''; }
+$('#f_st').onchange=()=>{ setLayan(); showBest(); }; $('#f_layan').onchange=$('#f_dur').onchange=showBest; setLayan();
 let shiftSel={t:'06:00',d:28800};
 $('#f_shift').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
   document.querySelectorAll('#f_shift button').forEach(x=>x.classList.toggle('on',x===b));
@@ -1718,7 +1730,7 @@ $('#f_theme').addEventListener('change',()=>{ document.querySelectorAll('#f_them
 $('#f_mode').addEventListener('change',()=>{ document.querySelectorAll('#f_mode label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked)); });
 $('#f_go').onclick=()=>{ const tt=shiftSel?shiftSel.t:$('#f_t0').value, dur=shiftSel?shiftSel.d:+$('#f_dur').value;
   const t0=tt==='now'?wibNow():(()=>{ const [h,m]=tt.split(':').map(Number); return h*3600+m*60; })(); $('#startm').style.display='none';
-  newSession($('#f_st').value,t0,dur,+$('#f_sp').value,{auto:document.querySelector('#f_mode input:checked').value==='auto',fault:$('#f_fault').checked,telat:$('#f_telat').value,theme:document.querySelector('#f_theme input:checked').value});
+  newSession(stDipilih(),t0,dur,+$('#f_sp').value,{auto:document.querySelector('#f_mode input:checked').value==='auto',fault:$('#f_fault').checked,telat:$('#f_telat').value,theme:document.querySelector('#f_theme input:checked').value});
   if(!localStorage.getItem('ppka_help_seen')){ localStorage.setItem('ppka_help_seen','1'); $('#helpm').style.display='flex'; } };
 window.addEventListener('resize',()=>{ if(G) resize(); });
 
