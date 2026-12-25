@@ -535,6 +535,13 @@ function secOcc(){ const o={}, swOcc={};
       sec.list.forEach((x,i)=>{ if(x.u1>u0+1e-6 && x.u0<u1-1e-6){ (o[e.k]=o[e.k]||{})[i]=1; if(x.sw) swOcc[x.sw]=1; } }); } }
   for(const k in G.SEC) G.SEC[k].list.forEach((x,i)=>{ if(x.sw&&swOcc[x.sw]) (o[k]=o[k]||{})[i]=1; });
   return o; }
+// Okupansi per potongan rel untuk gambar: 2 = ditempati KA, 3 = sudah ditinggalkan ekor KA. t._pc = titik tengah potongan yang ditempati, dari ekor ke kepala.
+function pcOcc(){ const o={};
+  for(const t of S.trains){ t._pc=[]; if(!t.path||t.stage==='wait'||t.stage==='done') continue; const head=t.s, tail=t.s-t.len.u;
+    for(const e of t.path.edges){ if(e.s1<=tail||e.s0>=head) continue; const L=e.s1-e.s0, fw=G.E[e.k].a===e.a, pc=G.PC[e.k]||[], m=o[e.k]=o[e.k]||{};
+      for(let j=0;j<pc.length;j++){ const i=fw?j:pc.length-1-j, p=pc[i], a=e.s0+L*(fw?p.f0:1-p.f1), b=e.s0+L*(fw?p.f1:1-p.f0);
+        if(Math.min(head,b)-Math.max(tail,a)>.03*(b-a)){ m[i]=2; t._pc.push({x:(p.a[0]+p.b[0])/2,y:(p.a[1]+p.b[1])/2}); } else if(b<=tail+.03*(b-a)&&!m[i]) m[i]=3; } } }
+  return o; }
 function swMovable(id,occ){ const s=G.SW[id]; for(const x of [s.toe,s.n,s.r]){ const k=G.ek(id,x); if(S.lock[k]||occ[k]) return false; } return true; }
 function routeFrom(start){ return S.routes.find(r=>r.def.start===start && !routePassed(r)); }   // rute yang belum dilewati
 const isYard=p=>p==='DIPO'||p==='BBM';   // sepur simpang setempat (Dipo, Terminal BBM): tanpa warta petak
@@ -960,7 +967,7 @@ const LED_OFF='#5c5d5a', PNL_HI='#e07b00';
 function applyTheme(){ const P=THEMES[S&&S.theme]||THEMES.vdu; $('#boardwrap').style.background=P.bg; }
 function draw(){
   const g=ctx; if(!G||!S){ g.clearRect(0,0,view.W,view.H); return; }
-  const P=THEMES[S.theme]||THEMES.vdu, occ=occMap(), socc=secOcc(), L=G.L, now=performance.now(), blink=(now/400|0)%2;
+  const P=THEMES[S.theme]||THEMES.vdu, occ=occMap(), pocc=pcOcc(), L=G.L, now=performance.now(), blink=(now/400|0)%2;
   g.fillStyle=P.bg; g.fillRect(0,0,view.W,view.H);
   if(P.grid){ const ts=P.panel?view.sy/2:24, gx=P.panel?((view.ox%ts)+ts)%ts:0, gy=P.panel?((view.oy%ts)+ts)%ts-ts/2:0;
     g.strokeStyle=P.grid; g.lineWidth=1; g.beginPath(); for(let x=gx;x<view.W;x+=ts){ g.moveTo((x|0)+.5,0); g.lineTo((x|0)+.5,view.H); } for(let y=gy;y<view.H;y+=ts){ g.moveTo(0,(y|0)+.5); g.lineTo(view.W,(y|0)+.5); } g.stroke(); }
@@ -994,7 +1001,7 @@ function draw(){
   const leds=[], node=[];
   const off=(sid,other)=>{ const s=G.SW[sid]; return !!s&&other===(s.pos==='n'?s.r:s.n); };
   for(const k in G.E){ const e=G.E[k], a=G.N[e.a], b=G.N[e.b], pc=G.PC[k], oa=off(e.a,e.b), ob=off(e.b,e.a);
-    pc.forEach((p,i)=>{ const oc=(socc[k]&&p.sec.some(j=>socc[k][j]))||(e.stub&&occ[k]), of=(oa&&i===0)||(ob&&i===pc.length-1), st=oc?2:(S.lock[k]?1:0);
+    pc.forEach((p,i)=>{ const q=pocc[k]&&pocc[k][i], oc=q===2, of=(oa&&i===0)||(ob&&i===pc.length-1), st=oc?2:(S.lock[k]&&q!==3?1:0);   // KA merambat dari potongan ke potongan
       if(P.panel){ seg(p,P.free,e.stub?5:6.5,0); node.push(p.a,p.b); leds.push([X((p.a[0]+p.b[0])/2),Y((p.a[1]+p.b[1])/2),of?0:st]); }
       else seg(p,of?(oc?'#7a1414':'#33383d'):oc?P.occ:st?P.lock:e.stub?P.stub:P.free,4.5,1.4); });
     if(P.real && a.kind==='ts' && b.kind==='ts'){ g.fillStyle='#9a9a9a'; g.font='8px Arial'; g.textAlign='center'; g.fillText(a.k+'2T · '+G.TR[a.k].len+' m',X((a.x+b.x)/2),Y(a.y)+9); }
@@ -1092,7 +1099,7 @@ g.fillStyle=P.swTxt; g.textAlign='center'; g.font='8px Arial'; g.fillText(sw.no,
     for(let i=0;i<t.path.cum.length;i++) if(t.path.cum[i]>tail && t.path.cum[i]<head) pts.push(t.path.pts[i]);
     pts.push(posAt(t.path,head));
     if(P.panel){   // rangkaian cukup LED merah; nomor KA di jendela putih dekat kepala
-      const hd=posAt(t.path,head), md=posAt(t.path,(head+tail)/2), txt=String(t.no)+(t.ls?' Ls':'');
+      const pq=t._pc, hd=pq[pq.length-1]||posAt(t.path,head), md=pq[pq.length>>1]||posAt(t.path,(head+tail)/2), txt=String(t.no)+(t.ls?' Ls':'');
       const dir=Math.sign(hd.x-posAt(t.path,tail).x)||1;
       g.font='700 10.5px Consolas,monospace'; const w=g.measureText(txt).width+10, by=Y(hd.y)-view.sy*0.5-7;
       let bx=X(hd.x)-(dir>0?w:0);   // di sepur stasiun: jauhkan dari tombol sinyal ujung sepur
@@ -1104,7 +1111,7 @@ g.fillStyle=P.swTxt; g.textAlign='center'; g.font='8px Arial'; g.fillText(sw.no,
       if(t.stage==='in' && t.belNeed && !t.belDone){ g.fillStyle=blink?'#b07800':'#6a4a00'; g.font='12px system-ui'; g.fillText('🔔',dir>0?bx-11:bx+w+11,by+7); }
       if(t.stage==='platform' && canS40(t)===null){ g.fillStyle=(now/350|0)%2?'#18c040':'#0d7a28'; g.beginPath(); g.arc(bx+w/2,by-9,7,0,7); g.fill(); g.strokeStyle='#111'; g.lineWidth=1; g.stroke(); g.fillStyle='#fff'; g.font='700 8px system-ui'; g.fillText('40',bx+w/2,by-8.5); }
       continue; }
-    if(P.real){ const md=posAt(t.path,(head+tail)/2); const txt=String(t.no);
+    if(P.real){ const md=t._pc[t._pc.length>>1]||posAt(t.path,(head+tail)/2); const txt=String(t.no);
       g.font='700 11px Consolas,monospace'; const w=g.measureText(txt).width+10, bx=X(md.x)-w/2, by=Y(md.y)-view.sy*0.5-6;
       g.fillStyle='#000'; g.fillRect(bx,by,w,13); g.strokeStyle='#d0d0d0'; g.lineWidth=1; g.strokeRect(bx+.5,by+.5,w-1,12);
       g.fillStyle='#ff3a3a'; g.textAlign='center'; g.fillText(txt,X(md.x),by+7);
