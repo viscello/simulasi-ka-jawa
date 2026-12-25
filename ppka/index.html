@@ -258,6 +258,7 @@ const hhmmss=s=>hhmm(s)+':'+pad(Math.floor(((s%60)+60)%60));
 
 // ===================== DENAH STASIUN (emplasemen.json) =====================
 // Topologi wesel, panjang ruas, letak peron & JPL diturunkan dari geometri rel per jalur (OpenStreetMap/Overture, Des 2026).
+// Pengecualian: wesel sisi barat jalur 1–3 Solo Balapan mengikuti peta rujukan pengguna (Google Maps, Des 2026).
 // Denah skema memakai kisi seragam seperti layar VDU: 1 kolom = 1 potongan rel, tinggi baris = √3 × lebar kolom, dan garis serong
 // selalu 1 kolom per baris (60°). Akibatnya satu baris serong = tepat 2 potongan, sehingga semua potongan rel sama panjang.
 //  nodes  : titik wesel → koordinat kisi [kolom,baris] (utara di atas)    tracks : [sepur, baris, kolom ujung barat, kolom ujung timur, panjang efektif m]
