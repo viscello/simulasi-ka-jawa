@@ -220,7 +220,7 @@
     <li>KA yang <b>berhenti</b>: buat rute masuk ke sepur ber-peron. KA berangkat pada jam berangkatnya bila rute keluar sudah dibentuk.</li>
     <li>KA <b>langsung (Ls)</b>: bentuk rute masuk <i>dan</i> rute keluar sebelum KA tiba supaya tidak tertahan.</li>
     <li>KA <b>berangkat awal</b> datang dari <b>Dipo</b> ±25 menit sebelumnya; KA <b>berakhir</b> minta ditarik ke Dipo ±10 menit setelah tiba.</li>
-    <li><b>Blok & warta:</b> sebelum memberangkatkan KA, tekan <b>Minta aman</b> ke stasiun tujuan dan tunggu jawaban <b>AMAN</b>; tanpa itu sinyal keluar tidak bisa dibuka. Setelah KA berangkat, kirim <b>Warta berangkat</b> (maks. 3 menit, −2 bila lupa). Petak kembali bebas setelah stasiun sebelah melapor KA sudah masuk.</li>
+    <li><b>Blok & warta:</b> sebelum memberangkatkan KA, tekan <b>Minta aman</b> ke stasiun tujuan dan tunggu jawaban <b>AMAN</b>; tanpa itu sinyal keluar tidak bisa dibuka. Begitu S.40 diberikan, <b>Warta berangkat</b> dapat langsung dikirim (paling lambat 3 menit setelah KA meninggalkan emplasemen, −2 bila lupa). Petak kembali bebas setelah stasiun sebelah melapor KA sudah masuk.</li>
     <li>Stasiun sebelah akan <b>minta aman</b> sebelum mengirim KA ke Anda — tekan <b>Beri aman</b>, kalau tidak KA tertahan di sana. Setelah KA masuk seluruhnya, kirim <b>Warta masuk</b> agar petak bebas untuk KA berikutnya.</li>
     <li><b>Prosedur berangkat (warta manual):</b> buka sinyal keluar → tunggu kondektur memberi <b>S.41</b> (siap) → klik KA atau tombol <b>🟢 S.40</b> untuk izin berangkat → masinis membalas <b>S.35</b> lalu KA berjalan. KA barang tanpa kondektur: S.40 langsung ke masinis.</li>
     <li><b>Konsol tombol</b> (di bawah judul): tekan tombol perintah dulu, lalu klik sinyal atau tombol wesel (W…).
@@ -569,10 +569,15 @@ function wartaAct(act,nb){ const b=S.blk[nb]; if(!b) return; bell('toka');
     if(b.single && b.out.st!=='free') return flash('Jalur tunggal masih terisi/dipakai arah keluar','e');
     b.in.st='aman'; b.in.t=S.now; radio(me,'Kepada '+him+', petak aman untuk KA '+b.in.train.no+'.','');
   }
-  if(act==='wb'){ if(!b.out.wb) return; radio(me,'Kepada '+him+', KA '+b.out.wb.no+' berangkat pukul '+hhmm(b.out.wb.at)+'.',''); b.out.wb=null; }
+  if(act==='wb'){ if(!b.out.wb) return; radio(me,'Kepada '+him+', KA '+b.out.wb.no+' berangkat pukul '+hhmm(b.out.wb.at)+'.',''); b.out.wb.t.wbKirim=true; b.out.wb=null; }
   if(act==='wm'){ if(b.in.st!=='wm') return; radio(me,'Kepada '+him+', KA '+b.in.train.no+' sudah masuk '+LAYOUTS[S.code].name+' pukul '+hhmm(b.in.t2)+', petak aman.',''); b.in={st:'free'}; }
   updBlk(true);
 }
+// Warta berangkat siap dikirim sejak S.40 diberikan (KA langsung/otomatis: sejak berangkat). Batas 3 menit baru dihitung setelah KA meninggalkan emplasemen.
+function siapWb(t,habis){ if(t.shunt||t.lgs||t.wbKirim) return; const b=blkOf(t.toP); if(!b) return; const w=b.out.wb, at=t.departT||S.now;
+  if(w&&w.t===t){ w.at=at; if(habis) w.dl=S.now+180; return; }
+  if(w&&!habis) return;   // warta KA sebelumnya belum dikirim
+  b.out.wb={t,no:t.no,at,dl:habis?S.now+180:Infinity}; updBlk(true); }
 function blkStep(){
   for(const nb in S.blk){ const b=S.blk[nb], him='PPKA '+nbName(nb);
     // jawaban permintaan aman
@@ -841,7 +846,7 @@ function step(dt){
       if(t.stage==='platform' && S.now>t.dep && !(t.term&&!t.shunt)) t.waited+=dt;
     }
     if(t.stage==='in' && !t.flags.depClaimed && t.s>=t.stopAt-1e-6){ arrive(t); }
-    if(t.stage==='in' && t.flags.depClaimed && t.s>=nodePos(t.path,t.depStart)){ t.stage='out'; t.departT=S.now; t.flags.passed=true; gentaHint(t); }
+    if(t.stage==='in' && t.flags.depClaimed && t.s>=nodePos(t.path,t.depStart)){ t.stage='out'; t.departT=S.now; t.flags.passed=true; gentaHint(t); siapWb(t); }
     if(t.stage==='out' && t.s-t.len.u>=t.path.len-1e-6){ finish(t); }
     // kepala KA melewati sinyal masuk -> bel kedatangan
     if(!t.belNeed && t.stage==='in' && !t.ls && !t.origin && t.kat!=='brg'){ const pp=nodePos(t.path,t.fromP);
@@ -903,7 +908,7 @@ function tryDepart(t,running){
   }
   t.flags.depClaimed=true;
   const bk=blkOf(goP); if(bk && (bk.out.st==='aman'||lgs)){ bk.out={st:'occ',train:t,clr:1e12,wb:bk.out.wb,lgs}; if(lgs) t.lgs=true; }
-  if(!running){ t.stage='out'; t.departT=S.now; t.v=t.shunt?V_SH:(t.ls?V_LS:V_IN); gentaHint(t);
+  if(!running){ t.stage='out'; t.departT=S.now; t.v=t.shunt?V_SH:(t.ls?V_LS:V_IN); gentaHint(t); siapWb(t);
     if(t.lsHeld) log('KA '+t.no+' (Ls) melanjutkan perjalanan','');
     else if(t.shunt) log('KA '+t.no+(lgs?' dilangsir lewat jalur keluar sampai batas emplasemen, lalu mundur ke Dipo':' ditarik ke Dipo'),'');
     else log((t.s35T?'📯 Masinis KA '+t.no+': S.35 — ':'')+'KA '+t.no+' berangkat ke '+t.nextN+(S.now-t.dep>60?' (terlambat '+Math.round((S.now-t.dep)/60)+' mnt)':''),S.now-t.dep>60?'w':'g'); }
@@ -925,14 +930,14 @@ function canS40(t){   // null = boleh memberi S.40, selain itu alasannya
   return null; }
 function giveS40(t){ const m=canS40(t); if(m){ if(m!=='x') flash(m,'e'); return; }
   t.s40=S.now; t.s35T=S.now+6;
-  log('🟢 PPKA: S.40 — izin berangkat kepada '+(t.kat==='brg'?'masinis':'kondektur')+' KA '+t.no,'g'); updList(true); }
+  log('🟢 PPKA: S.40 — izin berangkat kepada '+(t.kat==='brg'?'masinis':'kondektur')+' KA '+t.no,'g'); siapWb(t); updList(true); }
 
 function finish(t){
   t.stage='done';
   const bk=blkOf(t.lgs?'W_OUT':t.toP);
   if(t.lgs && bk && bk.out.st==='occ' && bk.out.train===t){ bk.out.clr=S.now+240; }
   else if(bk && bk.out.st==='occ' && bk.out.train===t){ const travel=t.trv*(bk.slow?1.8:1);
-    bk.out.clr=S.now+travel; bk.out.wb={no:t.no,at:t.departT,dl:S.now+180}; }
+    bk.out.clr=S.now+travel; siapWb(t,true); }
   if(t.shunt){ if(!t.lgs) log('KA '+t.no+' masuk Dipo',''); return; }
   if(t.dly>=300 && !t.origin && !t.ls && t.depS!=null){ const out=Math.max(0,t.departT-t.depS), pul=t.dly-out; t.pulih=pul; if(pul>=180){ S.score+=3; log('Kelambatan KA '+t.no+' berkurang '+mnt(pul)+' menit di '+LAYOUTS[S.code].name+' (+3)','g'); } }
   if(t.ls) scoreTrain(t,t.waited);
@@ -1290,7 +1295,7 @@ function updBlk(force){
     if(o.st==='req') os=dot('#e3b341')+'Menunggu jawaban PPKA '+nbName(nb)+'…';
     if(o.st==='aman') os=dot('#3fb950')+'<b style="color:var(--ok)">AMAN</b> — boleh buka sinyal keluar';
     if(o.st==='occ') os=dot('#ff5964')+'Terisi KA '+o.train.no+(o.clr<1e11?' · bebas ±'+Math.max(1,Math.ceil((o.clr-S.now)/60))+' mnt':'');
-    if(o.wb) ob+='<button class="hot" data-a="wb" data-nb="'+nb+'">📨 Warta berangkat KA '+o.wb.no+' ('+Math.max(0,Math.ceil((o.wb.dl-S.now)/60))+'m)</button>';
+    if(o.wb) ob+='<button class="hot" data-a="wb" data-nb="'+nb+'">📨 Warta berangkat KA '+o.wb.no+(o.wb.dl<Infinity?' ('+Math.max(0,Math.ceil((o.wb.dl-S.now)/60))+'m)':'')+'</button>';
     let is='', ib='';
     if(i.st==='free') is=dot('#6e7681')+'Bebas';
     if(i.st==='req'){ is='<span class="need">'+dot('#e3b341')+'PPKA '+nbName(nb)+' minta aman KA '+i.train.no+'</span>'; ib='<button class="hot" data-a="beri" data-nb="'+nb+'">✅ Beri aman</button>'; }
