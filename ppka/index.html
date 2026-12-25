@@ -222,7 +222,7 @@
     <li>KA <b>berangkat awal</b> datang dari <b>Dipo</b> ±25 menit sebelumnya; KA <b>berakhir</b> minta ditarik ke Dipo ±10 menit setelah tiba.</li>
     <li><b>Blok & warta:</b> sebelum memberangkatkan KA, tekan <b>Minta aman</b> ke stasiun tujuan dan tunggu jawaban <b>AMAN</b>; tanpa itu sinyal keluar tidak bisa dibuka. Begitu S.40 diberikan, <b>Warta berangkat</b> dapat langsung dikirim (paling lambat 3 menit setelah KA meninggalkan emplasemen, −2 bila lupa). Petak kembali bebas setelah stasiun sebelah melapor KA sudah masuk.</li>
     <li>Stasiun sebelah akan <b>minta aman</b> sebelum mengirim KA ke Anda — tekan <b>Beri aman</b>, kalau tidak KA tertahan di sana. Setelah KA masuk seluruhnya, kirim <b>Warta masuk</b> agar petak bebas untuk KA berikutnya.</li>
-    <li><b>Prosedur berangkat (warta manual):</b> buka sinyal keluar → klik KA atau tombol <b>🟢 S.40</b> untuk izin berangkat → kondektur meniup suling mulut (<b>S.41</b>) → masinis membunyikan klakson panjang (<b>S.35</b>) → KA bergerak. KA barang tanpa kondektur: setelah S.40 masinis langsung membunyikan S.35. Bunyi S.35 mengikuti lokomotif atau jenis kereta penggeraknya (rekaman CC 201 dan CC 206: Dhanny Sobarna; CC 203: albertus, kataksaka40; KRL: JIRCTRAINZ, Wikimedia Commons, CC BY-SA 4.0; <a href="suara/SUMBER.md" target="_blank" style="color:inherit">rincian sumber</a>).</li>
+    <li><b>Prosedur berangkat (warta manual):</b> buka sinyal keluar → klik KA atau tombol <b>🟢 S.40</b> untuk izin berangkat, PPKA meniup peluit → kondektur meniup suling mulut (<b>S.41</b>) → masinis membunyikan klakson panjang (<b>S.35</b>) → KA bergerak. KA barang tanpa kondektur: setelah S.40 masinis langsung membunyikan S.35. Bunyi S.35 mengikuti lokomotif atau jenis kereta penggeraknya (rekaman CC 201 dan CC 206: Dhanny Sobarna; CC 203: albertus, kataksaka40; KRL: JIRCTRAINZ, Wikimedia Commons, CC BY-SA 4.0; <a href="suara/SUMBER.md" target="_blank" style="color:inherit">rincian sumber</a>).</li>
     <li><b>Konsol tombol</b> (di bawah judul): tekan tombol perintah dulu, lalu klik sinyal atau tombol wesel (W…).
       <b>TPR</b> menghapus rute · <b>TPR B</b> melepas rute yang sedang kunci waktu · <b>TUR</b> rute otomatis tiap ada KA · <b>TKS</b> memerahkan sinyal tanpa menghapus rute ·
       <b>TSD</b> sinyal darurat · <b>TBMS</b> berangkat saat blok putus · <b>TRKS</b> menormalkan sinyal yang sudah diperbaiki ·
@@ -941,8 +941,8 @@ function giveS40(t){ const m=canS40(t); if(m){ if(m!=='x') flash(m,'e'); return;
 // Urutan pemberangkatan: S.40 (PPKA) → S.41 (kondektur, suling mulut) → S.35 (masinis, klakson panjang) → KA bergerak. KA barang tanpa kondektur: S.40 → S.35.
 const JEDA_S41=4, JEDA_S35=5, JEDA_JALAN=4;
 const tanpaKdr=t=>t.kat==='brg';
-function mulaiS40(t){ t.s40=S.now; t.s41=t.s35=null;
-  log('🟢 PPKA: S.40, izin berangkat kepada '+(tanpaKdr(t)?'masinis':'kondektur')+' KA '+t.no,'g'); siapWb(t); }
+function mulaiS40(t){ t.s40=S.now; t.s41=t.s35=null; bunyiS40();
+  log('🟢 PPKA meniup peluit S.40, izin berangkat kepada '+(tanpaKdr(t)?'masinis':'kondektur')+' KA '+t.no,'g'); siapWb(t); }
 function semboyanStep(t){ if(!t.s40) return;
   const end='T'+t.track+G.N[t.toP].side, r=routeFrom(end);
   if(!r || r.tl || t.hold>S.now || !sigOK(end)){   // sinyal keluar kembali merah: S.40 gugur dan harus diberikan ulang
@@ -1567,13 +1567,13 @@ let bunyiNext=0; const bunyiLog=[];
 function antreBunyi(nama,dur,fn){ if(!soundOn||!playing) return; const n=performance.now(), t0=Math.max(n,bunyiNext); if(t0-n>12000) return; bunyiNext=t0+dur*1000+250;
   setTimeout(()=>{ if(!soundOn||!S) return; bunyiLog.push(nama); if(bunyiLog.length>50) bunyiLog.shift(); try{ fn(); }catch(e){} },t0-n); }
 const acOn=()=>{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); return AC.currentTime+0.03; };
-// suling mulut kondektur: nada tinggi yang bergetar karena bola di dalam peluit, disertai desis udara
-function suling(){ const T=acOn(), D=1.5, g=AC.createGain(), trem=AC.createGain(), lfo=AC.createOscillator(), lg=AC.createGain(), fm=AC.createGain();
+// suling mulut PPKA (S.40, lebih rendah dan lebih pendek) dan kondektur (S.41): nada tinggi yang bergetar karena bola di dalam peluit, disertai desis udara
+function suling(D=1.5,nf=1,getar=1){ const T=acOn(), g=AC.createGain(), trem=AC.createGain(), lfo=AC.createOscillator(), lg=AC.createGain(), fm=AC.createGain();
   g.gain.setValueAtTime(0.0001,T); g.gain.exponentialRampToValueAtTime(0.16,T+0.04); g.gain.setValueAtTime(0.16,T+D-0.12); g.gain.exponentialRampToValueAtTime(0.0001,T+D);
-  trem.gain.value=0.62; lfo.type='sine'; lfo.frequency.setValueAtTime(24,T); lfo.frequency.linearRampToValueAtTime(34,T+0.35); lg.gain.value=0.38; lfo.connect(lg).connect(trem.gain); fm.gain.value=95; lfo.connect(fm);
-  for(const [f,a] of [[2780,.6],[2960,.45],[5620,.1]]){ const o=AC.createOscillator(), q=AC.createGain(); o.frequency.setValueAtTime(f*0.93,T); o.frequency.exponentialRampToValueAtTime(f,T+0.07); fm.connect(o.frequency); q.gain.value=a; o.connect(q).connect(trem); o.start(T); o.stop(T+D+0.05); }
+  trem.gain.value=0.62; lfo.type='sine'; lfo.frequency.setValueAtTime(24*getar,T); lfo.frequency.linearRampToValueAtTime(34*getar,T+0.35); lg.gain.value=0.38; lfo.connect(lg).connect(trem.gain); fm.gain.value=95; lfo.connect(fm);
+  for(const [f0,a] of [[2780,.6],[2960,.45],[5620,.1]]){ const f=f0*nf; const o=AC.createOscillator(), q=AC.createGain(); o.frequency.setValueAtTime(f*0.93,T); o.frequency.exponentialRampToValueAtTime(f,T+0.07); fm.connect(o.frequency); q.gain.value=a; o.connect(q).connect(trem); o.start(T); o.stop(T+D+0.05); }
   const nb=AC.createBuffer(1,Math.ceil(AC.sampleRate*D),AC.sampleRate), nd=nb.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
-  const ns=AC.createBufferSource(), bp=AC.createBiquadFilter(), ng=AC.createGain(); ns.buffer=nb; bp.type='bandpass'; bp.frequency.value=3000; bp.Q.value=3; ng.gain.value=0.35; ns.connect(bp).connect(ng).connect(trem); ns.start(T);
+  const ns=AC.createBufferSource(), bp=AC.createBiquadFilter(), ng=AC.createGain(); ns.buffer=nb; bp.type='bandpass'; bp.frequency.value=3000*nf; bp.Q.value=3; ng.gain.value=0.35; ns.connect(bp).connect(ng).connect(trem); ns.start(T);
   trem.connect(g).connect(AC.destination); lfo.start(T); lfo.stop(T+D+0.05); }
 // klakson angin sintetis untuk sarana yang belum memiliki rekaman: tiap corong satu nada kaya harmonik, nada naik sedikit saat tekanan udara terbentuk
 function klakson(nada,D,lp){ const T=acOn(), g=AC.createGain(), f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=lp; f.Q.value=0.8;
@@ -1581,6 +1581,7 @@ function klakson(nada,D,lp){ const T=acOn(), g=AC.createGain(), f=AC.createBiqua
   for(const h of nada) for(const d of [-3,3]){ const o=AC.createOscillator(), q=AC.createGain(); o.type='sawtooth'; o.detune.value=d; o.frequency.setValueAtTime(h*0.965,T); o.frequency.exponentialRampToValueAtTime(h,T+0.14); o.frequency.setValueAtTime(h,T+D-0.2); o.frequency.exponentialRampToValueAtTime(h*0.96,T+D); q.gain.value=0.5/nada.length; o.connect(q).connect(f); o.start(T); o.stop(T+D+0.05); }
   f.connect(g).connect(AC.destination); }
 const S35={cc206:{f:'s35cc206',d:6.3,n:[277,370],lp:2600}, cc203:{f:'s35cc203',d:6.5,n:[311,415,494],lp:2800}, cc201:{f:'s35cc201',d:5.8,n:[311,415,494],lp:2800}, krl:{f:'s35krl',d:1.9,n:[330,392],lp:3400}, krd:{d:2.4,n:[294,370],lp:2400}};
+function bunyiS40(){ antreBunyi('S40',1.1,()=>suling(1.1,0.78,0.7)); }
 function bunyiS41(){ antreBunyi('S41',1.5,suling); }
 function bunyiS35(t){ const p=penggerak(t), q=S35[p.k]; antreBunyi('S35 '+p.k,q.d,()=>{ if(!(q.f&&sfx(q.f))) klakson(q.n,Math.min(q.d,3),q.lp); }); }
 function bell(kind){ if(!soundOn || !playing) return;
