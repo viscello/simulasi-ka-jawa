@@ -222,7 +222,7 @@
     <li>KA <b>berangkat awal</b> datang dari <b>Dipo</b> ±25 menit sebelumnya; KA <b>berakhir</b> minta ditarik ke Dipo ±10 menit setelah tiba.</li>
     <li><b>Blok & warta:</b> sebelum memberangkatkan KA, tekan <b>Minta aman</b> ke stasiun tujuan dan tunggu jawaban <b>AMAN</b>; tanpa itu sinyal keluar tidak bisa dibuka. Begitu S.40 diberikan, <b>Warta berangkat</b> dapat langsung dikirim (paling lambat 3 menit setelah KA meninggalkan emplasemen, −2 bila lupa). Petak kembali bebas setelah stasiun sebelah melapor KA sudah masuk.</li>
     <li>Stasiun sebelah akan <b>minta aman</b> sebelum mengirim KA ke Anda — tekan <b>Beri aman</b>, kalau tidak KA tertahan di sana. Setelah KA masuk seluruhnya, kirim <b>Warta masuk</b> agar petak bebas untuk KA berikutnya.</li>
-    <li><b>Prosedur berangkat (warta manual):</b> buka sinyal keluar → klik KA atau tombol <b>🟢 S.40</b> untuk izin berangkat → kondektur meniup suling mulut (<b>S.41</b>) → masinis membunyikan klakson panjang (<b>S.35</b>) → KA bergerak. KA barang tanpa kondektur: setelah S.40 masinis langsung membunyikan S.35. Bunyi S.35 mengikuti lokomotif atau jenis kereta penggeraknya.</li>
+    <li><b>Prosedur berangkat (warta manual):</b> buka sinyal keluar → klik KA atau tombol <b>🟢 S.40</b> untuk izin berangkat → kondektur meniup suling mulut (<b>S.41</b>) → masinis membunyikan klakson panjang (<b>S.35</b>) → KA bergerak. KA barang tanpa kondektur: setelah S.40 masinis langsung membunyikan S.35. Bunyi S.35 mengikuti lokomotif atau jenis kereta penggeraknya (rekaman CC 201 dan CC 206: Dhanny Sobarna; KRL: JIRCTRAINZ, Wikimedia Commons, CC BY-SA 4.0; <a href="suara/SUMBER.md" target="_blank" style="color:inherit">rincian sumber</a>).</li>
     <li><b>Konsol tombol</b> (di bawah judul): tekan tombol perintah dulu, lalu klik sinyal atau tombol wesel (W…).
       <b>TPR</b> menghapus rute · <b>TPR B</b> melepas rute yang sedang kunci waktu · <b>TUR</b> rute otomatis tiap ada KA · <b>TKS</b> memerahkan sinyal tanpa menghapus rute ·
       <b>TSD</b> sinyal darurat · <b>TBMS</b> berangkat saat blok putus · <b>TRKS</b> menormalkan sinyal yang sudah diperbaiki ·
@@ -280,7 +280,7 @@ const saranaOf=no=>{ for(const x of [String(no),...String(no).split('/')]) for(c
 // Lokomotif atau jenis kereta penggerak. est = tidak tercatat di data sarana, diperkirakan dari jenis KA.
 function penggerak(t){ if(t.pg) return t.pg; const d=saranaOf(t.no), c=d&&d.c?d.c.map(x=>x[0]).join(' '):'', lok=d&&d.lok?d.lok.replace(/^CC\s*/,'CC ').trim():'';
   const cc=(lok.match(/CC \d+/)||[])[0], P=(k,nm,est)=>t.pg={k,nm,est:!!est};
-  if(cc) return P(cc==='CC 206'?'cc206':'cc203',cc);
+  if(cc) return P(cc==='CC 206'?'cc206':'cc201',cc);
   if(/KDI|KRD/.test(lok+c)) return P('krd','KRD '+(lok||'KDI3'));
   if(/205JR/.test(c)) return P('krl','KRL seri 205'); if(/CLI/.test(c)) return P('krl','KRL CLI-'+c.match(/(\d+)CLI/)[1]);
   if(t.kat==='krl') return P('krl','KRL',true); if(/bandara|batara/i.test(t.nama)) return P('krd','KRD',true);
@@ -1554,7 +1554,7 @@ const GENTA_SERI={'55A1':1,'55A2':2,'55B':4,genta:0};
 function gentaSeq(t,series){ const DBL=0.24, STEP=0.62, GAP=1.5;
   for(let s=0;s<series;s++){ for(let i=0;i<5;i++){ const t1=t+i*STEP; bellStrike(t1,880,0.2,1.3); bellStrike(t1+DBL,698,0.2,1.4); } t+=5*STEP+GAP; } return t; }
 // rekaman suara dari pemilik game (folder suara/); bila gagal dimuat, kembali ke suara sintesis
-const SFX={bel:'suara/bel-stasiun.mp3', toka:'suara/tone-toka.mp3', genta:'suara/genta.mp3'}, SFXA={}, SFXBAD={};
+const SFX={bel:'suara/bel-stasiun.mp3', toka:'suara/tone-toka.mp3', genta:'suara/genta.mp3', s35cc206:'suara/s35-cc206.mp3', s35cc201:'suara/s35-cc201.mp3', s35krl:'suara/s35-krl.mp3'}, SFXA={}, SFXBAD={};
 function sfx(k){ if(!SFX[k]||SFXBAD[k]) return false; try{ let a=SFXA[k]; if(!a){ a=SFXA[k]=new Audio(SFX[k]); a.preload='auto'; a.onerror=()=>{ SFXBAD[k]=true; }; }
   if(a.error){ SFXBAD[k]=true; return false; } if(!a.paused&&!a.ended) return true; a.currentTime=0; const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>{}); return true; }catch(e){ return false; } }
 // genta rekaman: 55A1 = 1x, 55A2 = 2x, 55B = 4x diputar berurutan
@@ -1562,9 +1562,9 @@ function gentaRec(n){ if(SFXBAD.genta) return false; let a=SFXA.genta; if(!a){ a
   if(a.error){ SFXBAD.genta=true; return false; }
   a._left=n-1; a.onended=()=>{ if(a._left>0){ a._left--; a.currentTime=0; const q=a.play(); if(q&&q.catch) q.catch(()=>{}); } };
   a.currentTime=0; const pr=a.play(); if(pr&&pr.catch) pr.catch(()=>{}); return true; }
-// --- S.41 dan S.35. Bunyi diantre agar berurutan juga pada kecepatan permainan tinggi; antrean lebih dari 9 detik dilewati.
+// --- S.41 dan S.35. Bunyi diantre agar berurutan juga pada kecepatan permainan tinggi; antrean lebih dari 12 detik dilewati.
 let bunyiNext=0; const bunyiLog=[];
-function antreBunyi(nama,dur,fn){ if(!soundOn||!playing) return; const n=performance.now(), t0=Math.max(n,bunyiNext); if(t0-n>9000) return; bunyiNext=t0+dur*1000+250;
+function antreBunyi(nama,dur,fn){ if(!soundOn||!playing) return; const n=performance.now(), t0=Math.max(n,bunyiNext); if(t0-n>12000) return; bunyiNext=t0+dur*1000+250;
   setTimeout(()=>{ if(!soundOn||!S) return; bunyiLog.push(nama); if(bunyiLog.length>50) bunyiLog.shift(); try{ fn(); }catch(e){} },t0-n); }
 const acOn=()=>{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); return AC.currentTime+0.03; };
 // suling mulut kondektur: nada tinggi yang bergetar karena bola di dalam peluit, disertai desis udara
@@ -1580,7 +1580,7 @@ function klakson(nada,D,lp){ const T=acOn(), g=AC.createGain(), f=AC.createBiqua
   g.gain.setValueAtTime(0.0001,T); g.gain.exponentialRampToValueAtTime(0.2,T+0.09); g.gain.setValueAtTime(0.2,T+D-0.22); g.gain.exponentialRampToValueAtTime(0.0001,T+D);
   for(const h of nada) for(const d of [-3,3]){ const o=AC.createOscillator(), q=AC.createGain(); o.type='sawtooth'; o.detune.value=d; o.frequency.setValueAtTime(h*0.965,T); o.frequency.exponentialRampToValueAtTime(h,T+0.14); o.frequency.setValueAtTime(h,T+D-0.2); o.frequency.exponentialRampToValueAtTime(h*0.96,T+D); q.gain.value=0.5/nada.length; o.connect(q).connect(f); o.start(T); o.stop(T+D+0.05); }
   f.connect(g).connect(AC.destination); }
-const S35={cc206:{f:'s35cc206',d:4.9,n:[277,370],lp:2600}, cc203:{f:'s35cc203',d:4.1,n:[311,415,494],lp:2800}, krl:{d:2.2,n:[330,392],lp:3400}, krd:{d:2.4,n:[294,370],lp:2400}};
+const S35={cc206:{f:'s35cc206',d:6.3,n:[277,370],lp:2600}, cc201:{f:'s35cc201',d:5.8,n:[311,415,494],lp:2800}, krl:{f:'s35krl',d:1.9,n:[330,392],lp:3400}, krd:{d:2.4,n:[294,370],lp:2400}};
 function bunyiS41(){ antreBunyi('S41',1.5,suling); }
 function bunyiS35(t){ const p=penggerak(t), q=S35[p.k]; antreBunyi('S35 '+p.k,q.d,()=>{ if(!(q.f&&sfx(q.f))) klakson(q.n,Math.min(q.d,3),q.lp); }); }
 function bell(kind){ if(!soundOn || !playing) return;
