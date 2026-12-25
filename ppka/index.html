@@ -238,7 +238,7 @@
     <li><b>Yogyakarta dan Lempuyangan:</b> pilih melayani dua stasiun sekaligus atau salah satunya. Bila hanya satu, stasiun satunya menjadi stasiun sebelah dengan warta seperti biasa, dan kedua rel di antaranya dipakai searah. Pada meja dua stasiun, denah dua tingkat, Yogyakarta di atas dan Lempuyangan di bawah, dihubungkan petak <b>utara</b> dan <b>selatan</b>. Rute dibentuk bertahap: sepur Yogyakarta → petak utara/selatan → sepur Lempuyangan → Maguwo, dan sebaliknya. Sinyal JA… di ujung petak adalah sinyal masuk stasiun berikutnya. Kedua petak dapat dipakai dua arah, jadi jangan memasukkan KA berlawanan arah ke petak yang sama. Tidak perlu warta untuk petak ini karena Anda memegang kedua stasiunnya. <b>Langsir ke Dipo Yogyakarta:</b> dari sepur I–VII bentuk rute ke petak utara atau selatan, tunggu rangkaian berhenti, lalu klik sinyal JA1A atau JA2A dan kotak Dipo. Di Lempuyangan, sepur V–VIII langsung ke Balai Yasa, sedangkan I–IV lewat jalur keluar Maguwo.</li>
     <li><b>Surabaya Gubeng:</b> utara di sebelah kanan. KA yang berakhir minta <b>dilangsir ke arah Surabaya Kota</b> ±10 menit setelah tiba: minta aman ke Surabaya Kota, lalu bentuk rute dari sepurnya ke kotak Surabaya Kota. Rangkaian KA berangkat awal juga datang dari arah itu ±25 menit sebelum berangkat, jadi siapkan rute masuknya. KA dari Ngagel tidak dapat masuk sepur I. Sidotopo hanya tersambung ke sepur III–VI.</li>
     <li><b>Surabaya Pasarturi:</b> selatan (Tandes) di sebelah kiri. Sepur I, II, VII, dan VIII buntu di sisi utara, jadi KA dari dan ke Surabaya Kota atau Mesigit memakai sepur <b>III–VI</b>. KA penumpang memakai sepur I–IV karena sepur V–VIII tanpa peron. Rangkaian yang berakhir dilangsir ke Dipo lewat jalur keluar Tandes, lalu mundur ke dipo kereta, jadi jalur keluar itu tertutup sementara bagi KA berangkat.</li>
-    <li><b>Kertosono:</b> KA dari dan ke Kediri memakai petak Purwoasri. Di timur jembatan Kali Brantas, dua rel arah Kediri menyatu menjadi jalur tunggal, jadi hanya satu KA yang boleh berada di petak itu. Dari sepur V–VII ada dua lintasan ke Purwoasri, dan weselnya dapat diklik dulu untuk memilih. Commuter Line Dhoho dan Penataran berganti nomor di sini, lalu berangkat kembali. Rangkaian yang dilangsir ke Dipo ditarik ke jalur keluar Sembung, lalu mundur ke dipo.</li>
+    <li><b>Kertosono:</b> KA dari dan ke Kediri memakai petak Purwoasri. Di timur jembatan Kali Brantas, dua rel arah Kediri menyatu menjadi jalur tunggal, jadi hanya satu KA yang boleh berada di petak itu. Dari sepur V–VII ada dua lintasan ke Purwoasri, dan weselnya dapat diklik dulu untuk memilih. Commuter Line Dhoho dan Penataran datang dan berangkat lewat sisi timur, jadi <b>lokomotifnya harus diputar</b> selama KA berhenti. Setelah lokomotif dilepas (±3 menit), bentuk tiga rute langsir: (1) sinyal barat sepur KA, misalnya JL12A → sepur yang kosong; (2) sinyal timur sepur itu → kotak <b>Dipo</b>, lokomotif diputar di turntable ±6 menit; (3) sinyal JD → sepur rangkaiannya. Sinyal di depan lokomotif juga dapat dipilih dengan mengklik lokomotifnya. Wesel untuk gerak balik dilayani sendiri setelah lokomotif lewat. KA baru dapat diberi S.40 setelah lokomotif terpasang, jadi sisakan satu sepur kosong. Rangkaian yang dilangsir ke Dipo ditarik ke jalur keluar Sembung, lalu mundur ke dipo.</li>
     <li><b>Cirebon dan Cirebon Prujakan:</b> pilih melayani dua stasiun sekaligus atau salah satunya. Percabangan lintas utara (Waruduwur) dan selatan (Luwung) ada di Prujakan. Sepur I–V tersambung ke Waruduwur, sepur VI–IX ke Luwung, jadi pilih sepur sesuai tujuan KA. Pada meja dua stasiun, kedua rel di antara stasiun adalah sepur kembar yang dapat dipakai dua arah tanpa warta. Bila hanya satu stasiun yang dilayani, stasiun satunya menjadi stasiun sebelah dengan warta seperti biasa, dan kedua rel itu dipakai searah. Di Cirebon, rangkaian di sepur IV–VI dapat langsung dilangsir ke Dipo ke arah utara. Dari sepur I–III, rangkaian ditarik dulu ke arah Prujakan, lalu mundur.</li>
     <li><b>Kunci waktu:</b> membatalkan rute saat sudah ada KA di depan sinyal membuat sinyal langsung merah, tetapi rute (dan weselnya) baru lepas setelah 60 detik.</li>
     <li><b>Gangguan</b> (opsional): tekan THB ALM, lalu tangani sesuai jenisnya — lihat penjelasan tiap gangguan di menu ⚠ Skenario.</li>
@@ -307,7 +307,7 @@ let view={sx:16, sy:44, ox:60, oy:30, W:0, H:0};
 
 const _FR=['cargo','tanker','parcel','service',' trans','ka barang','petikemas'];
 const isFreight=n=>{n=n.toLowerCase();return _FR.some(k=>n.includes(k));};
-const KCOL={jj:'#f0a830',kom:'#36c6a0',brg:'#b08968',krl:'#3fb0c9'};
+const KCOL={lok:'#ff7ad9',jj:'#f0a830',kom:'#36c6a0',brg:'#b08968',krl:'#3fb0c9'};
 
 // ===================== GRAF =====================
 const lompat=(p,q)=>Math.abs(p[1]-q[1])>6, tingkat=(L,y)=>L.lipat!=null&&y>L.lipat?1:0;
@@ -351,7 +351,7 @@ function buildGraph(L){
   g.PC={}; for(const k in E){ g.PC[k]=pieces(E[k].line); const sl=g.SEC[k].list; for(const p of g.PC[k]) p.sec=sl.map((x,i)=>Math.min(x.f1,p.f1)-Math.max(x.f0,p.f0)>.1*(p.f1-p.f0)?i:-1).filter(i=>i>=0); }
   // rel yang bersilangan tanpa simpul bersama (wesel gunting): dua rute yang melewatinya saling mengunci
   g.XS={}; for(const [a,b,c,d] of L.silang||[]){ g.XS[ek(a,b)]=ek(c,d); g.XS[ek(c,d)]=ek(a,b); }
-  g.alts={}; g.routes=enumRoutes(g);   // routes: lintasan utama; alts: semua lintasan 'asal|tujuan', yang utama lebih dulu
+  g.lokA=L.putar?enumLok(g):{}; g.alts={}; g.routes=enumRoutes(g);   // routes: lintasan utama; alts: semua lintasan 'asal|tujuan', yang utama lebih dulu
   return g;
 }
 function pieces(line){ const {pts,cum}=line, L=cum[cum.length-1]||1, o=[];
@@ -395,6 +395,24 @@ function enumRoutes(g){ const L=g.L;
   for(const k in g.alts){ const a=g.alts[k].sort((x,y)=>x.bl-y.bl||x.len-y.len)[0]; (R[a.start]=R[a.start]||{})[a.end]=a; }
   return R;
 }
+
+// Lintasan langsir lokomotif (L.putar): maju dari sinyal awal sampai lewat sebuah wesel, berhenti, lalu berbalik ke sepur lain atau ke dipo.
+// A = simpul gerak maju, B = simpul gerak balik, swB = kedudukan wesel untuk gerak balik (dilayani setelah lokomotif lewat).
+function enumLok(g){ const O={}, seen=(p,x)=>p.includes(x);
+  const balik=(start,A,swA,prev,cur,B,sw)=>{ for(const [nx,pos] of nextOf(g,prev,cur)){ if(seen(B,nx)) continue; const n=g.N[nx], s2=pos?{...sw,[cur]:pos}:sw; let end=null, B2=[...B,nx];
+      if(n.kind==='ts'){ if('T'+n.k===start.slice(0,-1)) continue; end='T'+n.k+(n.end==='w'?'e':'w'); B2.push(end); }
+      else if(n.kind==='portal'){ if(nx!==g.L.putar||nx===start) continue; end=nx; }
+      if(!end){ balik(start,A,swA,cur,nx,B2,s2); continue; }
+      const edges=[...new Set([A,B2].flatMap(q=>q.slice(1).map((x,i)=>g.ek(q[i],x))))], sws={...s2,...swA};
+      const len=[A,B2].reduce((a,q)=>a+q.slice(1).reduce((c,x,i)=>c+g.E[g.ek(q[i],x)].len,0),0), k=start+'|'+end;
+      (O[k]=O[k]||[]).push({start,end,type:'lok',A,B:B2,swB:s2,edges,sws,len,bl:Object.values(sws).filter(x=>x==='r').length}); } };
+  const maju=(start,prev,cur,A,sw)=>{ for(const [nx,pos] of nextOf(g,prev,cur)){ if(seen(A,nx)||g.N[nx].kind==='ts') continue; const s2=pos?{...sw,[cur]:pos}:sw, A2=[...A,nx];
+      if(g.SW[cur]&&g.E[g.ek(cur,nx)].len>=1) balik(start,A2,s2,nx,cur,[nx,cur],{});
+      if(g.N[nx].kind!=='portal') maju(start,cur,nx,A2,s2); } };
+  for(const id in g.N){ const n=g.N[id]; if(n.kind==='ts') maju(id,'T'+n.k+(n.end==='w'?'e':'w'),id,[id],{}); }
+  maju(g.L.putar,g.STUBS[g.L.putar],g.L.putar,[g.L.putar],{});
+  for(const k in O) O[k].sort((a,b)=>a.len-b.len);
+  return O; }
 
 // ===================== PATH (lintasan kereta) =====================
 function mkPath(nodes){ const pts=nodes.map(id=>({x:G.N[id].x,y:G.N[id].y,id})); const cum=[0]; const edges=[];
@@ -522,7 +540,7 @@ function applyDelay(t,sec,why,quiet){ if(t.stage!=='wait') return false;
 function randomDelays(tr,lv){ const c=TELAT[lv]; if(!c) return; for(const t of tr){ const p=t.origin?c.p*.4:c.p; if(Math.random()>p) continue;
     const m=c.a+(c.b-c.a)*Math.pow(Math.random(),1.8); applyDelay(t,Math.round(m)*60,SEBAB[Math.floor(Math.random()*(t.origin?2:SEBAB.length))+(t.origin?4:0)],true); } }
 // jam berangkat yang berlaku setelah KA terlambat tiba: waktu berhenti dipersingkat sampai batas minimum agar kelambatan pulih
-function minStop(t){ const d=Math.max(0,t.depS-t.arr); return Math.min(d,t.renum?900:t.kat==='brg'?300:t.kat==='jj'?180:90); }
+function minStop(t){ const d=Math.max(0,t.depS-t.arr); return Math.min(d,t.renum?(perluPutar(t)?1500:900):t.kat==='brg'?300:t.kat==='jj'?180:90); }
 function announce(t){ if(!t.annNeed||t.ann) return; t.ann=true; t.annNeed=false; if(!S.auto) S.score+=2; bell('ding');
   log('📢 Pengumuman: KA '+t.no+' '+t.nama+' terlambat ±'+mnt(t.dly)+' menit karena '+t.why+(S.auto?'':' (+2)'),'g'); updList(true); }
 function lokGanti(t){ if(!t.lok||t.lokT) return; t.lokT=S.now+1200; t.hold=t.lokT; t.dep=Math.max(t.dep,t.hold); t.holdR='Menunggu lokomotif pengganti (±'+hhmm(t.lokT)+')';
@@ -592,11 +610,11 @@ function newSession(code,T0,dur,sp,opts){ opts=opts||{};
 function log(m,c){ if(!S) return; const d=document.createElement('div'); d.className=c||''; d.textContent=hhmm(S.now)+'  '+m; const L=$('#log'); L.prepend(d); while(L.children.length>200) L.lastChild.remove(); }
 
 // --- kunci & okupansi
-function occMap(){ const o={}; for(const t of S.trains){ if(!t.path||t.stage==='wait'||t.stage==='done') continue;
+function occMap(){ const o={}; for(const t of units()){ if(!t.path||t.stage==='wait'||t.stage==='done') continue;
     const head=t.s, tail=t.s-t.len.u; for(const e of t.path.edges) if(e.s1>tail+1e-6 && e.s0<head-1e-6) o[e.k]=t; }
   return o; }
 function secOcc(){ const o={}, swOcc={};
-  for(const t of S.trains){ if(!t.path||t.stage==='wait'||t.stage==='done') continue; const head=t.s, tail=t.s-t.len.u;
+  for(const t of units()){ if(!t.path||t.stage==='wait'||t.stage==='done') continue; const head=t.s, tail=t.s-t.len.u;
     for(const e of t.path.edges){ if(!(e.s1>tail+1e-6 && e.s0<head-1e-6)) continue; const sec=G.SEC[e.k]; if(!sec) continue;
       let u0=Math.max(tail,e.s0)-e.s0, u1=Math.min(head,e.s1)-e.s0; if(G.E[e.k].a!==e.a){ const a=sec.len-u1, b=sec.len-u0; u0=a; u1=b; }
       sec.list.forEach((x,i)=>{ if(x.u1>u0+1e-6 && x.u0<u1-1e-6){ (o[e.k]=o[e.k]||{})[i]=1; if(x.sw) swOcc[x.sw]=1; } }); } }
@@ -604,7 +622,7 @@ function secOcc(){ const o={}, swOcc={};
   return o; }
 // Okupansi per potongan rel untuk gambar: 2 = ditempati KA, 3 = sudah ditinggalkan ekor KA. t._pc = titik tengah potongan yang ditempati, dari ekor ke kepala.
 function pcOcc(){ const o={};
-  for(const t of S.trains){ t._pc=[]; if(!t.path||t.stage==='wait'||t.stage==='done') continue; const head=t.s, tail=t.s-t.len.u;
+  for(const t of units()){ t._pc=[]; if(!t.path||t.stage==='wait'||t.stage==='done') continue; const head=t.s, tail=t.s-t.len.u;
     for(const e of t.path.edges){ if(e.s1<=tail||e.s0>=head) continue; const L=e.s1-e.s0, fw=G.E[e.k].a===e.a, pc=G.PC[e.k]||[], m=o[e.k]=o[e.k]||{};
       for(let j=0;j<pc.length;j++){ const i=fw?j:pc.length-1-j, p=pc[i], a=e.s0+L*(fw?p.f0:1-p.f1), b=e.s0+L*(fw?p.f1:1-p.f0);
         if(Math.min(head,b)-Math.max(tail,a)>.03*(b-a)){ m[i]=2; t._pc.push({x:(p.a[0]+p.b[0])/2,y:(p.a[1]+p.b[1])/2}); } else if(b<=tail+.03*(b-a)&&!m[i]) m[i]=3; } } }
@@ -674,12 +692,13 @@ function blkStep(){
   }
 }
 // Lintasan dari start ke end yang melewati semua wesel di via (kosong = lintasan utama)
-function pickRoute(start,end,via){ return (G.alts[start+'|'+end]||[]).find(d=>(via||[]).every(w=>w in d.sws))||null; }
+function pickRoute(start,end,via){ return altsOf(start,end).find(d=>(via||[]).every(w=>w in d.sws))||null; }
 const viaTxt=d=>Object.keys(d.sws).map(id=>G.SW[id].no+(d.sws[id]==='r'?' belok':'')).join(', ');
 function checkRoute(def){ const {start,end}=def;
   if(routeFrom(start)) return 'Sinyal ini sudah punya rute';
-  const occ=occMap();
-  const dariSp=G.N[start].kind==='ts', own=dariSp&&trainAtSignal(start);   // ekor KA panjang masih menahan kunci rute masuknya sendiri
+  const occ=occMap(); if(def.type==='lok') return checkLok(def,occ);
+  const dariSp=G.N[start].kind==='ts', own=dariSp&&trainAtSignal(start); if(own&&lokSibuk(own)) return 'Lokomotif KA '+own.no+' belum terpasang di ujung '+mataAngin(G.N[start].end);
+    // ekor KA panjang masih menahan kunci rute masuknya sendiri
   for(const k of def.edges){ if(S.lock[k] && !(own&&(own.claims||[]).includes(S.lock[k]))) return 'Bertabrakan dengan rute lain'; const x=G.XS[k]; if(x&&(S.lock[x]||occ[x])) return 'Bertabrakan dengan rute lain di persilangan wesel'; }
   if(def.type==='in'){ const tk=G.ek('T'+G.N[end].k+'w','T'+G.N[end].k+'e'); if(occ[tk]) return 'Sepur '+R(G.N[end].k)+' masih terisi'; }
   for(const k of def.edges){ if(occ[k] && !(dariSp && occ[k].track===trackOf(start))) return 'Ada kereta di jalur rute'; }
@@ -690,15 +709,22 @@ function checkRoute(def){ const {start,end}=def;
     if(x.kancing && s.pos!==def.sws[id]) return 'Wesel '+s.no+' dikancing (buka dengan TBKW)';
     if(s.pos!==def.sws[id] && !swMovable(id,occ)) return 'Wesel '+s.no+' terkunci'; }
   return null; }
+function checkLok(def,occ){ const k=lokAt(def.start), own=k.st===6?G.ek('T'+k.t.track+'w','T'+k.t.track+'e'):null;   // own: sepur tempat rangkaiannya sendiri menunggu
+  for(const e of def.edges){ if(e===own) continue; if(S.lock[e]) return 'Bertabrakan dengan rute lain'; if(occ[e]) return G.N[def.end].kind==='ts'&&e===G.ek('T'+G.N[def.end].k+'w','T'+G.N[def.end].k+'e')?'Sepur '+R(G.N[def.end].k)+' masih terisi':'Ada kereta di jalur rute'; }
+  if(def.end===G.L.putar&&occ[G.ek(def.end,G.STUBS[def.end])]) return 'Jalur ke '+nbName(def.end)+' masih terisi lokomotif';
+  for(const id in def.sws){ const s=G.SW[id], x=S.swx[id]||{}, ubah=s.pos!==def.sws[id]||(def.swB[id]&&s.pos!==def.swB[id]);
+    if(x.ganjal) return 'Wesel '+s.no+' terganjal, kedudukan tidak terdeteksi (pakai TBW)'; if(x.langgar) return 'Wesel '+s.no+' terlanggar, normalkan dulu (THB ALM, engkol, TWT)';
+    if(ubah&&x.kancing) return 'Wesel '+s.no+' dikancing (buka dengan TBKW)'; if(ubah&&!swMovable(id,occ)) return 'Wesel '+s.no+' terkunci'; }
+  return null; }
 function trySetRoute(start,end,via,pilih){
   const def=pilih||pickRoute(start,end,via); if(!def) return via&&via.length&&pickRoute(start,end)?'Tidak ada lintasan ke tujuan itu lewat '+via.map(w=>G.SW[w].no).join(' dan '):'Tidak ada jalur dari sini ke tujuan itu';
   const m=checkRoute(def); if(m) return m;
   for(const id in def.sws) G.SW[id].pos=def.sws[id];
-  const r={id:Math.random().toString(36).slice(2),def,claimed:null}; S.routes.push(r); S.lastDef[start]=def;
+  const r={id:Math.random().toString(36).slice(2),def,claimed:null}; S.routes.push(r); if(def.type!=='lok') S.lastDef[start]=def;
   for(const k of def.edges) S.lock[k]=r.id;
   return null; }
 // Bila lintasan yang diminta terhalang, sebutkan wesel pembeda dari lintasan lain yang masih bebas
-function altHint(start,end,via){ const d0=pickRoute(start,end,via); if(!d0||routeFrom(start)) return ''; const d=(G.alts[start+'|'+end]||[]).find(x=>x!==d0&&checkRoute(x)===null); if(!d) return '';
+function altHint(start,end,via){ const d0=pickRoute(start,end,via); if(!d0||routeFrom(start)) return ''; const d=altsOf(start,end).find(x=>x!==d0&&checkRoute(x)===null); if(!d) return '';
   const w=Object.keys(d.sws).find(x=>pickRoute(start,end,[x])===d), n=w?[w]:Object.keys(d.sws).filter(x=>!(x in d0.sws)); return n.length?'. Lintasan lain bebas: klik '+n.map(x=>G.SW[x].no).join(', ')+' dulu, lalu tujuan':''; }
 // Sepur tidak selalu tersambung ke semua arah (lihat denah nyata). hasWay: ada rute langsung dari sepur k ke tujuan p.
 function hasWay(k,p){ const n=G.N[p]; if(n&&n.kind==='area') return Object.keys(G.routes['T'+k+n.side]||{}).some(e=>keArea(e,p));
@@ -715,6 +741,8 @@ function trainAtSignal(id){ const n=G.N[id];
   if(n.kind==='portal') return S.trains.find(t=>t.stage==='approach'&&t.fromP===id);
   const k=trackOf(id); return S.trains.find(t=>t.track===k&&['in','platform'].includes(t.stage)&&!t.flags.depClaimed&&exitOf(t)===id); }
 function cancelRoute(r,force){
+  if(r.def.type==='lok'){ const k=S.trains.map(t=>t.lk).find(k=>k&&k.r===r); if(k&&(k.balik||S.now>=k.go)) return 'Lokomotif sudah bergerak'; if(k){ k.st--; k.r=null; k.path=mkPath(k.path.nodes.slice(0,2)); }
+    for(const e of r.def.edges) if(S.lock[e]===r.id) delete S.lock[e]; S.routes=S.routes.filter(x=>x!==r); return null; }
   if(!force){   // ada KA di depan sinyal -> sinyal langsung merah, rute baru lepas setelah kunci waktu
     const t0=r.claimed?S.trains.find(x=>x.id===r.claimed):trainAtSignal(r.def.start);
     if(t0){ const p=r.claimed&&nodePos(t0.path,r.def.start);
@@ -733,7 +761,7 @@ function cancelRoute(r,force){
 // KA langsung yang arah datang dan tujuannya terhubung tanpa masuk sepur (Solo Balapan: Kadipiro ⇄ Solojebres lewat segitiga pembalik)
 const isThru=t=>!!(t.ls&&t.fromP&&G.routes[t.fromP]&&G.routes[t.fromP][t.toP]);
 // KA yang segera membutuhkan petak keluar b (lead = detik sebelum jam berangkat)
-const wantOut=(b,lead)=>S.trains.some(t=>t.legs&&t.li<t.legs.length-1&&['in','platform'].includes(t.stage)&&t.legs.slice(t.li+1).some(g=>g.toP===b.outP&&S.now>=(g.ls?g.arr:g.dep)+(t.dly||0)-lead)||t.toP===b.outP&&!t.flags.depClaimed&&((['in','platform'].includes(t.stage)&&S.now>=(t.ls?expArr(t):t.dep)-lead)||(isThru(t)&&(t.stage==='approach'||(t.stage==='wait'&&t.inGo&&S.now>=t.spawnT-lead)))));
+const wantOut=(b,lead)=>S.trains.some(t=>!lokSibuk(t)&&(t.legs&&t.li<t.legs.length-1&&['in','platform'].includes(t.stage)&&t.legs.slice(t.li+1).some(g=>g.toP===b.outP&&S.now>=(g.ls?g.arr:g.dep)+(t.dly||0)-lead)||t.toP===b.outP&&!t.flags.depClaimed&&((['in','platform'].includes(t.stage)&&S.now>=(t.ls?expArr(t):t.dep)-lead)||(isThru(t)&&(t.stage==='approach'||(t.stage==='wait'&&t.inGo&&S.now>=t.spawnT-lead))))));
 function runThru(t,r){ const end=r.def.end;
   if(!t.ls||end!==t.toP){ if(t.flags.wrong!==r.id){ t.flags.wrong=r.id; S.score-=5; log(t.ls?'Rute salah! KA '+t.no+' menuju '+t.nextN+', rute ke '+nbName(G.N[end].nb)+' (−5)':'Rute salah! KA '+t.no+' harus berhenti di '+LAYOUTS[S.code].name+', bukan lewat segitiga pembalik (−5)','e'); } return; }
   if(lineBusy(end)) return;
@@ -763,6 +791,53 @@ function moveCheck(t){ if(t.stage!=='platform'||(t.term&&!t.shunt)||t.track==nul
   if(!c){ t.mvT=S.now+60; return; }
   const old=t.track; for(const k in S.lock) if((t.claims||[]).includes(S.lock[k])) delete S.lock[k];
   t.track=c; const side=G.N[destOf(t)].side, far=side==='w'?'e':'w'; t.path=mkPath(['T'+c+far,'T'+c+side]); t.stopAt=t.path.len-MARGIN; t.s=t.stopAt; t.claims=[]; t.mvT=null; log('KA '+t.no+' selesai dilangsir dari sepur '+R(old)+' ke sepur '+R(c),'g'); }
+// ===================== PUTAR LOKOMOTIF =====================
+// KA yang datang dan berangkat dari sisi yang sama (Kertosono: Dhoho dan Penataran) harus memindahkan lokomotifnya ke ujung lain. Urutan langsir:
+// lepas (1) → lewat sepur kosong (2) → tunggu rute ke dipo (3) → ke dipo (4) → diputar (5) → siap kembali (6) → ke rangkaian (7) → dipasang (8).
+const LOKU=.75, T_LEPAS=180, T_PUTAR=360, T_PASANG=180;
+const lokUnits=()=>S.trains.filter(t=>t.lk&&t.lk.path).map(t=>t.lk);
+const units=()=>S.trains.some(t=>t.lk)?[...lokUnits(),...S.trains]:S.trains;   // lokomotif lebih dulu, supaya sepur bersama tetap tercatat atas nama rangkaiannya
+const perluPutar=t=>!!(G.L.putar&&t.renum&&t.fromP&&!t.term&&!t.shunt&&G.N[t.fromP].side===G.N[t.toP].side&&!['krd','krl'].includes(penggerak(t).k));
+const lokSibuk=t=>perluPutar(t)&&!(t.lk&&t.lk.st===9);
+const lokNunggu=k=>k.st===1||k.st===3||k.st===6;
+const lokAt=id=>{ const t=G.L.putar&&S.trains.find(t=>t.lk&&lokNunggu(t.lk)&&t.lk.sig===id); return t?t.lk:null; };
+// lintasan yang tersedia dari sinyal id: milik lokomotif bila ada lokomotif menunggu di sana, selain itu milik KA
+const altsOf=(a,b)=>{ const k=lokAt(a); if(!k) return G.alts[a+'|'+b]||[]; return lokTuju(k,b)?G.lokA[a+'|'+b]||[]:[]; };
+const lokTuju=(k,b)=>k.st===1?G.N[b].kind==='ts':k.st===3?b===G.L.putar:b==='T'+k.t.track+(G.N[k.t.toP].side==='w'?'e':'w');
+const RT=id=>{ const k=lokAt(id); if(!k) return G.routes[id]; const o={}; for(const q in G.lokA){ const [a,b]=q.split('|'); if(a===id&&lokTuju(k,b)) o[b]=G.lokA[q][0]; } return o; };
+function lokTxt(t){ const k=t.lk, no=t.no; if(!k) return ['Lokomotif dilepas dari rangkaian','act'];
+  if(k.st===1) return ['Lok minta langsir: '+sigLabel(k.sig)+' → sepur kosong','need'];
+  if(k.st===3) return ['Lok di Sp '+R(k.track)+' minta ke turntable: '+sigLabel(k.sig)+' → '+nbName(G.L.putar),'need'];
+  if(k.st===6) return ['Lok selesai diputar: '+sigLabel(k.sig)+' → Sp '+R(t.track),'need'];
+  return [k.st===5?(k.tm?'Lok diputar di turntable, ±'+Math.max(1,Math.ceil((k.tm-S.now)/60))+' mnt':'Lok menunggu turntable'):k.st===8?'Lok dipasang ke rangkaian':k.balik?'Lok berganti arah':'Lok dilangsir','act']; }
+function lokMulai(t){ const far=G.N[t.toP].side==='w'?'e':'w', k={id:'L'+t.id,t,no:'LOK '+t.noOut,nm:'LOK '+t.noOut,kat:'lok',stage:'lok',len:{u:LOKU,m:15},v:V_SH,cv:0,st:1,track:t.track,sig:'T'+t.track+far};
+  k.path=mkPath(['T'+t.track+(far==='w'?'e':'w'),k.sig]); k.s=k.path.len-MARGIN; t.lk=k; t.s-=LOKU; t.len={...t.len,u:t.len.u-LOKU};
+  log('Lokomotif KA '+t.noIn+' sudah dilepas di sepur '+R(t.track)+'. Bentuk rute langsir dari '+sigLabel(k.sig)+' ke sepur yang kosong, lalu ke '+nbName(G.L.putar)+' untuk diputar di turntable','w'); bell('ding'); }
+function lokJalan(k,r){ const d=r.def, st0=G.N[k.sig].kind==='portal'?G.STUBS[k.sig]:'T'+k.track+(G.N[k.sig].end==='w'?'e':'w');
+  r.claimed=k.id; k.r=r; k.balik=false; k.path=mkPath([st0,...d.A]); k.go=S.now+12; k.st++;
+  const n=d.A.length; k.stop=k.path.cum[n-1]+LOKU+.15;   // seluruh lokomotif lewat wesel balik
+  log('Lokomotif KA '+k.t.noOut+' dilangsir ke '+tujuan(d.end)+(d.end===G.L.putar?' (turntable)':''),''); }
+function lokLepas(k,semua){ const r=k.r; if(!r) return; const tail=k.s-k.len.u, sisa=new Set(k.path.edges.filter(e=>e.s1>tail+1e-6).map(e=>e.k)); if(!k.balik) for(let i=1;i<r.def.B.length;i++) sisa.add(G.ek(r.def.B[i-1],r.def.B[i]));
+  for(const e of r.def.edges) if(S.lock[e]===r.id&&(semua||!sisa.has(e))) delete S.lock[e]; if(semua) k.r=null; }
+function lokStep(t,dt){ const k=t.lk, L=G.L;
+  if(!k){ if(S.now>=t.arrT+T_LEPAS) lokMulai(t); return; }
+  if(lokNunggu(k)){ const r=routeFrom(k.sig); if(r&&r.def.type==='lok'&&!r.claimed&&!S.tks[k.sig]) lokJalan(k,r); return; }
+  if(k.st===5){
+    if(!k.tm){ if(!S.trains.some(o=>o!==t&&o.lk&&o.lk.st===5&&o.lk.tm)) k.tm=S.now+T_PUTAR; return; }   // turntable melayani satu lokomotif
+    if(S.now<k.tm||k.siap&&S.now<k.siap) return; const stub=G.STUBS[L.putar], ek=G.ek(L.putar,stub);
+    if(occMap()[ek]||S.lock[ek]||S.trains.some(o=>o.lk&&o.lk.sig===L.putar&&o.lk.st===6)){ k.siap=S.now+20; return; }
+    k.tm=null; k.st=6; k.sig=L.putar; k.path=mkPath([stub,L.putar]); k.s=k.path.len-MARGIN*.5; k.cv=0; log('Lokomotif KA '+t.noOut+' selesai diputar. Bentuk rute dari '+sigLabel(k.sig)+' ke sepur '+R(t.track)+' untuk dipasang ke rangkaian','w'); bell('ding'); return; }
+  if(k.st===8){ if(S.now<k.tm) return; k.st=9; k.path=null; t.len={...t.len,u:t.len.u+LOKU}; log('Lokomotif sudah terpasang di ujung '+mataAngin(G.N[t.toP].side)+' rangkaian, KA '+t.noOut+' siap berangkat ke '+t.nextN,'g'); return; }
+  if(S.now<k.go) return;
+  const d=k.r.def; k.s+=moveTrain(k,dt,k.stop); lokLepas(k); if(k.s<k.stop-1e-6) return;
+  if(k.st===4&&k.balik){ lokLepas(k,true); k.st=5; k.path=null; k.track=null; k.tm=null; log('Lokomotif KA '+t.noOut+' masuk '+nbName(L.putar)+' dan naik ke turntable',''); return; }
+  if(!k.balik){   // masinis berganti arah, lalu wesel dilayani untuk gerak balik
+    const tail=k.path.len-(k.s-k.len.u); k.balik=true; k.go=S.now+20; k.cv=0; for(const w in d.swB) G.SW[w].pos=d.swB[w];
+    k.path=mkPath(d.end===L.putar?[...d.B,G.STUBS[L.putar]]:d.B); k.s=tail;
+    k.stop=k.st===4?k.path.len+k.len.u+.5:k.st===7?k.path.len-(t.path.len-t.s)-t.len.u:k.path.len-MARGIN; if(k.st!==4) k.track=G.N[d.end].k; return; }
+  lokLepas(k,true); k.cv=0;
+  if(k.st===7){ k.st=8; k.tm=S.now+T_PASANG; return; }
+  k.st=3; k.sig=d.end; log('Lokomotif KA '+t.noOut+' berhenti di sepur '+R(k.track)+'. Bentuk rute dari '+sigLabel(k.sig)+' ke '+nbName(L.putar)+' untuk diputar di turntable','w'); }
 function spawn(t){
   const stub=G.STUBS[t.fromP];
   t.path=mkPath([stub,t.fromP]); t.s=0; t.stage='approach'; t.spawned=S.now; t.cv=Math.min(t.v,kmh(45));
@@ -901,7 +976,7 @@ function step(dt){
         if(t.ls) log('KA '+t.no+' (Ls) diterima masuk sepur '+R(t.track),''); else log('KA '+t.no+' diterima masuk sepur '+R(t.track),''); } }
     }
     if(t.stage==='in' && t.ls && !t.flags.depClaimed){ tryDepart(t,true); }
-    if(t.stage==='platform'){ moveCheck(t);
+    if(t.stage==='platform'){ moveCheck(t); if(lokSibuk(t)) lokStep(t,dt);
       semboyanStep(t);
       if(t.term && !t.shunt && S.now>=t.arrT+600){ t.shunt=true; t.toP=yardOf(t); t.dep=S.now; t.v=V_SH; log('KA '+t.no+' minta ditarik ke '+nbName(t.toP)+' dari sepur '+R(t.track),'w'); }
       if((!t.term||t.shunt) && S.now>=t.dep && !(t.hold>S.now)) tryDepart(t,false);
@@ -965,7 +1040,7 @@ function arrive(t){
   if(t.belNeed && !t.belDone){ t.belDone=true; S.score-=5; log('Bel kedatangan KA '+t.no+' tidak dibunyikan sebelum KA berhenti (−5)','e'); }
   if(t.term){ scoreTrain(t,t.lateA); }
 }
-function tryDepart(t,running){
+function tryDepart(t,running){ if(lokSibuk(t)) return;
   const end=t.track!=null?exitOf(t):null; if(!end) return;
   const r=routeFrom(end); if(!r||r.claimed||r.tl) return;
   if(!keArea(r.def.end,destOf(t))){ if(!t.flags.wrong){ t.flags.wrong=true; S.score-=5; log('Rute salah! KA '+t.no+' menuju '+t.nextN+', rute ke '+tujuan(r.def.end)+' (−5)','e'); } return; }
@@ -1016,6 +1091,7 @@ function belRequired(){ return !S.auto && !S.opt.autoBel; }
 function canS40(t){   // null = boleh memberi S.40, selain itu alasannya
   if(t.stage!=='platform' || (t.term&&!t.shunt) || !needS40(t)) return 'x';
   if(t.s40) return 'S.40 sudah diberikan';
+  if(lokSibuk(t)) return 'Lokomotif belum terpasang kembali';
   const end=exitOf(t), r=routeFrom(end);
   if(!r || r.tl) return 'Sinyal keluar Sp '+R(t.track)+' belum dibuka (bentuk rute keluar dulu)';
   if(t.hold>S.now) return t.holdR||'KA masih ditahan';
@@ -1113,6 +1189,9 @@ function draw(){
   // rel di luar pelayanan meja PPKA (dipo, sepur buntu, sepur simpan): redup, tanpa lampu
   for(const d of G.deco) for(const p of d) seg(p,P.panel?'#a2a5a2':'#3c4147',P.panel?4:3,1.2);
   g.fillStyle=P.panel?'#6a6d6a':'#747a82'; g.font='600 8px Arial'; g.textAlign='center'; for(const [x,y,t] of L.label) g.fillText(t,X(x),Y(y));
+  if(L.tt){ const [tx,ty]=L.tt, k=S.trains.map(t=>t.lk).find(k=>k&&k.st===5&&k.tm), q=view.sy*.36, a=k?Math.PI*Math.min(1,Math.max(0,1-(k.tm-S.now)/T_PUTAR)):0, cx=Math.cos(a)*q, cy=Math.sin(a)*q;   // turntable: jembatannya berputar 180° selama lokomotif di atasnya
+    g.strokeStyle=P.panel?'#6a6d6a':'#8a9099'; g.lineWidth=1.5; g.beginPath(); g.arc(X(tx),Y(ty),q+2,0,7); g.stroke();
+    g.strokeStyle=k?P.occ||'#ff2020':P.panel?'#a2a5a2':'#5a616b'; g.lineWidth=4; g.beginPath(); g.moveTo(X(tx)-cx,Y(ty)-cy); g.lineTo(X(tx)+cx,Y(ty)+cy); g.stroke(); if(k){ g.fillStyle='#fff'; g.beginPath(); g.arc(X(tx)-cx*.7,Y(ty)-cy*.7,2,0,7); g.fill(); } }
   g.fillStyle=P.panel?'#333':'#c9d1d9'; g.font='700 12px Arial'; for(const [x,y,t] of L.judul||[]) g.fillText(t,X(x),Y(y));
   // potongan rel: bebas / rute terkunci / terisi; kaki wesel yang tidak dituju lidah diredupkan sepanjang satu potongan
   const leds=[], node=[];
@@ -1211,14 +1290,14 @@ g.fillStyle=P.swTxt; g.textAlign='center'; g.font='8px Arial'; g.fillText(sw.no,
       g.fillText('▶ KA '+nxt.no+(nxt.ls?' Ls':'')+' · '+m+' mnt',X(st.x)+(n.side==='w'?-4:4),Y(st.y)+(below?27:-14)); }
   }
   // kereta (rangkaian bersegmen)
-  for(const t of S.trains){ if(!t.path||t.stage==='wait'||t.stage==='done') continue;
+  for(const t of units()){ if(!t.path||t.stage==='wait'||t.stage==='done') continue;
     const head=t.s, tail=Math.max(0,t.s-t.len.u); const pts=[posAt(t.path,tail)];
     for(let i=0;i<t.path.cum.length;i++) if(t.path.cum[i]>tail && t.path.cum[i]<head) pts.push(t.path.pts[i]);
     pts.push(posAt(t.path,head));
     if(P.panel){   // rangkaian cukup LED merah; nomor KA di jendela putih dekat kepala
       const pq=t._pc, hd=pq[pq.length-1]||posAt(t.path,head), md=pq[pq.length>>1]||posAt(t.path,(head+tail)/2), txt=String(t.no)+(t.ls?' Ls':'');
       const dir=arahX(t);
-      g.font='700 10.5px Consolas,monospace'; const w=g.measureText(txt).width+10, by=Y(hd.y)-view.sy*0.5-7;
+      g.font='700 10.5px Consolas,monospace'; const w=g.measureText(txt).width+10, by=t.kat==='lok'?Y(hd.y)+8:Y(hd.y)-view.sy*0.5-7;
       let bx=X(hd.x)-(dir>0?w:0);   // di sepur stasiun: jauhkan dari tombol sinyal ujung sepur
       const tk=G.TR[t.track]; if(tk && hd.x>tk.xw-1 && hd.x<tk.xe+1 && Math.abs(hd.y-tk.y)<.1) bx=Math.max(X(tk.xw)+50,Math.min(X(tk.xe)-50-w,bx));
       g.fillStyle='#fff'; g.fillRect(bx,by,w,14); g.strokeStyle='#111'; g.lineWidth=1.5; g.strokeRect(bx+.5,by+.5,w-1,13);
@@ -1229,20 +1308,20 @@ g.fillStyle=P.swTxt; g.textAlign='center'; g.font='8px Arial'; g.fillText(sw.no,
       if(t.stage==='platform' && canS40(t)===null){ g.fillStyle=(now/350|0)%2?'#18c040':'#0d7a28'; g.beginPath(); g.arc(bx+w/2,by-9,7,0,7); g.fill(); g.strokeStyle='#111'; g.lineWidth=1; g.stroke(); g.fillStyle='#fff'; g.font='700 8px system-ui'; g.fillText('40',bx+w/2,by-8.5); }
       continue; }
     if(P.real){ const md=t._pc[t._pc.length>>1]||posAt(t.path,(head+tail)/2); const txt=String(t.no);
-      g.font='700 11px Consolas,monospace'; const w=g.measureText(txt).width+10, bx=X(md.x)-w/2, by=t.stage==='approach'&&arahX(t)<0?Y(md.y)+7:Y(md.y)-view.sy*0.5-6;   // datang dari kanan: sinyal masuk ada di atas rel, nomor KA di bawahnya
+      g.font='700 11px Consolas,monospace'; const w=g.measureText(txt).width+10, tk=G.TR[t.track], diam=tk&&md.x>tk.xw-.1&&md.x<tk.xe+.1&&Math.abs(md.y-tk.y)<.1, cxk=diam?Math.max(X(tk.xw)+58+w/2,Math.min(X(tk.xe)-58-w/2,X(md.x))):X(md.x), bx=cxk-w/2, by=t.kat==='lok'||t.stage==='approach'&&arahX(t)<0?Y(md.y)+7:Y(md.y)-view.sy*0.5-6;   // datang dari kanan: sinyal masuk ada di atas rel, nomor KA di bawahnya
       g.fillStyle='#000'; g.fillRect(bx,by,w,13); g.strokeStyle='#d0d0d0'; g.lineWidth=1; g.strokeRect(bx+.5,by+.5,w-1,12);
-      g.fillStyle='#ff3a3a'; g.textAlign='center'; g.fillText(txt,X(md.x),by+7);
+      g.fillStyle='#ff3a3a'; g.textAlign='center'; g.fillText(txt,cxk,by+7);
       const dir=arahX(t); g.fillStyle='#fff'; g.beginPath(); const ax=bx+(dir>0?w+3:-3), ay=by+6.5; g.moveTo(ax+dir*5,ay); g.lineTo(ax,ay-4); g.lineTo(ax,ay+4); g.closePath(); g.fill();
-      t._xy=[X(md.x),Y(md.y)]; const mid=md;
-      if(t.stage==='in' && t.belNeed && !t.belDone){ g.fillStyle=blink?'#ffe600':'#806f00'; g.font='12px system-ui'; g.fillText('🔔',X(mid.x)+w/2+14,by+7); }
-      if(t.stage==='platform' && canS40(t)===null){ g.fillStyle=(now/350|0)%2?'#22e04a':'#0d7a28'; g.beginPath(); g.arc(X(mid.x),by-9,7,0,7); g.fill(); g.fillStyle='#fff'; g.font='700 8px system-ui'; g.fillText('40',X(mid.x),by-8.5); }
+      t._xy=[cxk,Y(md.y)];
+      if(t.stage==='in' && t.belNeed && !t.belDone){ g.fillStyle=blink?'#ffe600':'#806f00'; g.font='12px system-ui'; g.fillText('🔔',cxk+w/2+14,by+7); }
+      if(t.stage==='platform' && canS40(t)===null){ g.fillStyle=(now/350|0)%2?'#22e04a':'#0d7a28'; g.beginPath(); g.arc(cxk,by-9,7,0,7); g.fill(); g.fillStyle='#fff'; g.font='700 8px system-ui'; g.fillText('40',cxk,by-8.5); }
       continue; }
     g.lineCap='butt'; g.lineJoin='round';
     g.strokeStyle=P.grid?'#1d1d1d':'#0d1117'; g.lineWidth=11; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(X(p.x),Y(p.y)):g.moveTo(X(p.x),Y(p.y))); g.stroke();
     g.strokeStyle=KCOL[t.kat]||'#f0a830'; g.lineWidth=8; g.setLineDash([view.sx*1.05,2]); g.stroke(); g.setLineDash([]); g.lineCap='round';
     const h=pts[pts.length-1]; g.fillStyle='#fff'; g.beginPath(); g.arc(X(h.x),Y(h.y),3,0,7); g.fill();
     const mid=posAt(t.path,(head+tail)/2); g.fillStyle=P.txt; g.font='700 11px system-ui'; g.textAlign='center';
-    g.fillText(t.no+(t.ls?' Ls':''),X(mid.x),Y(mid.y)+view.sy*0.3);
+    g.fillText(t.no+(t.ls?' Ls':''),X(mid.x),Y(mid.y)+view.sy*(t.kat==='lok'?-.3:.3));
     t._xy=[X(mid.x),Y(mid.y)];
     if(t.stage==='in' && t.belNeed && !t.belDone){ g.fillStyle=blink?'#e3b341':'#8a6d1f'; g.font='12px system-ui'; g.fillText('🔔',X(mid.x),Y(mid.y)-view.sy*0.34); }
     if(t.stage==='platform' && canS40(t)===null){ g.fillStyle=(now/350|0)%2?'#3fb950':'#1a7f37'; g.beginPath(); g.arc(X(mid.x),Y(mid.y)-view.sy*0.32,7,0,7); g.fill();
@@ -1288,7 +1367,7 @@ g.fillStyle=P.swTxt; g.textAlign='center'; g.font='8px Arial'; g.fillText(sw.no,
     if(S.tur[sig.id]){ const [x,y]=pt(12,0); g.fillStyle='#3fd0ff'; g.fillText('U',x,y); }
   }
   // tujuan yang mungkin
-  if(S.sel){ const R=G.routes[S.sel]||{}, pv=hoverRoute(); g.strokeStyle='#f0a83088'; g.lineWidth=2; g.setLineDash([4,4]);
+  if(S.sel){ const R=RT(S.sel)||{}, pv=hoverRoute(); g.strokeStyle='#f0a83088'; g.lineWidth=2; g.setLineDash([4,4]);
     if(pv){ g.save(); g.setLineDash([]); g.strokeStyle='#f0a830'; g.lineWidth=3; for(const k of pv.edges){ g.beginPath(); G.E[k].line.pts.forEach((p,i,q)=>i&&!lompat(q[i-1],p)?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1]))); g.stroke(); } g.restore(); }
     for(const id of S.via){ const b=G.SW[id]._b; if(b){ g.save(); g.setLineDash([]); g.strokeStyle='#ffe600'; g.lineWidth=2.5; g.strokeRect(b[0]-7,b[1]-7,14,14); g.restore(); } }
     for(const end in R){ if(!pickRoute(S.sel,end,S.via)) continue; const n=G.N[end]; if(n.kind==='ts') for(const [k,y,xa,xb] of G.SP) if(k===n.k) g.strokeRect(X(xa)+4,Y(y)-9,X(xb)-X(xa)-8,18); }
@@ -1310,7 +1389,7 @@ function sigLabel(id){ const n=G.N[id]; if(n.kind==='portal'){ if(id==='DIPO') r
     return 'J'+(same.indexOf(id)+1)+(n.side==='w'?'0':'4'); }
   if(isMid(G.L,n.k)) return 'JA'+(G.L.area.MID.indexOf(n.k)+1)+(n.end==='w'?'A':'B');   // sinyal masuk dari petak antarstasiun
   return 'JL'+n.k+'2'+(n.end==='w'?'A':'B'); }
-function routePassed(r){ if(!r.claimed) return false; const t=S.trains.find(x=>x.id===r.claimed); if(!t||!t.path) return true;
+function routePassed(r){ if(!r.claimed) return false; if(r.def.type==='lok') return !S.trains.some(t=>t.lk&&t.lk.r===r&&S.now<t.lk.go&&!t.lk.balik); const t=S.trains.find(x=>x.id===r.claimed); if(!t||!t.path) return true;
   const p=nodePos(t.path,r.def.start); return p!=null && t.s>p+0.05; }
 function signals(){ const out=[];
   for(const pid in G.L.portals){ const n=G.N[pid]; if(n.role!=='out') out.push({id:pid,kind:'entry',dir:n.side==='w'?1:-1}); }
@@ -1325,19 +1404,20 @@ function sigXY(sig){ const n=G.N[sig.id], m=sig.kind==='entry'?G.N[G.STUBS[sig.i
 // ===================== INPUT =====================
 let hover=null;
 const hoverIs=(t,id)=>hover&&hover.t===t&&hover.id===id;
-const selDest=(t,id)=>S&&S.sel&&G.routes[S.sel]&&G.routes[S.sel][id];
-const punyaAlt=a=>Object.keys(G.routes[a]||{}).some(e=>G.alts[a+'|'+e].length>1);
+const selDest=(t,id)=>S&&S.sel&&(RT(S.sel)||{})[id];
+const punyaAlt=a=>Object.keys(RT(a)||{}).some(e=>altsOf(a,e).length>1);
 // tujuan yang dimaksud klik/kursor h dari sinyal terpilih
-function endOf(h){ const Q=S.sel&&G.routes[S.sel]; if(!Q||!h) return null; const k=h.t==='T'?h.k:h.t==='K'?(S.trains.find(x=>x.id===h.id)||{}).track:null;
+function endOf(h){ const Q=S.sel&&RT(S.sel); if(!Q||!h) return null; const k=h.t==='T'?h.k:h.t==='K'?(S.trains.find(x=>x.id===h.id)||{}).track:null;
   return k!=null?Object.keys(Q).find(x=>G.N[x].kind==='ts'&&G.N[x].k===k)||null:(h.t==='P'||h.t==='S')&&Q[h.id]?h.id:null; }
 function hoverRoute(){ const e=endOf(hover); return e?pickRoute(S.sel,e,S.via):null; }
 // klik wesel saat sinyal awal sudah dipilih = wesel yang harus dilewati
 function pickVia(id){ const no=G.SW[id].no, i=S.via.indexOf(id); if(i>=0){ S.via.splice(i,1); setHint(); return; }
-  if(!Object.keys(G.routes[S.sel]).some(e=>pickRoute(S.sel,e,[...S.via,id]))){ flash('Dari '+sigName(S.sel)+' tidak ada lintasan lewat '+[...S.via.map(w=>G.SW[w].no),no].join(' dan '),'w'); return; }
+  if(!Object.keys(RT(S.sel)||{}).some(e=>pickRoute(S.sel,e,[...S.via,id]))){ flash('Dari '+sigName(S.sel)+' tidak ada lintasan lewat '+[...S.via.map(w=>G.SW[w].no),no].join(' dan '),'w'); return; }
   S.via.push(id); setHint(); }
 function hit(mx,my){
   for(const sig of signals()){ const p=sigXY(sig); if(Math.hypot(mx-p.x,my-p.y)<11) return {t:'S',id:sig.id}; }
   for(const id in G.SW){ const b=G.SW[id]._b; if(b && Math.abs(mx-b[0])<8 && Math.abs(my-b[1])<8) return {t:'W',id}; }
+  for(const k of lokUnits()) if(!S.sel&&lokNunggu(k)&&k._xy&&Math.abs(mx-k._xy[0])<26&&Math.abs(my-k._xy[1])<view.sy*.45) return {t:'S',id:k.sig};   // klik lokomotif = pilih sinyal di depannya
   for(const t of S.trains){ if(t.stage!=='platform'||!t._xy) continue; if(Math.abs(mx-t._xy[0])<60 && Math.abs(my-t._xy[1])<view.sy*0.45) return {t:'K',id:t.id}; }
   for(const pid in G.L.portals){ const b=G.N[pid]._box; if(b && mx>=b[0]&&mx<=b[0]+b[2]&&my>=b[1]&&my<=b[1]+b[3]) return {t:'P',id:pid}; }
   for(const [k,y,xw,xe] of G.SP){ if(mx>X(xw)&&mx<X(xe)&&Math.abs(my-Y(y))<view.sy*0.35) return {t:'T',k}; }
@@ -1359,11 +1439,11 @@ function onPick(h){
     const ex=routeFrom(h.id);
     if(!S.sel && ex){ flash('Rute dari sinyal ini sudah terbentuk. Untuk menghapus: tekan TPR, lalu klik sinyal ini','w'); return; }
     if(S.sel){ // sinyal tujuan = ujung sepur → anggap memilih sepur itu
-      const n=G.N[h.id]; if(G.routes[S.sel] && G.routes[S.sel][h.id]){ doSet(S.sel,h.id); return; } }
-    if(!G.routes[h.id] || !Object.keys(G.routes[h.id]).length){ flash('Sinyal ini tidak punya rute','e'); return; }
+      const n=G.N[h.id]; if((RT(S.sel)||{})[h.id]){ doSet(S.sel,h.id); return; } }
+    if(!Object.keys(RT(h.id)||{}).length){ flash('Sinyal ini tidak punya rute','e'); return; }
     S.sel=h.id; S.via=[]; setHint(); return; }
   if(!S.sel){ flash('Pilih sinyal awal dulu (lingkaran kecil)','w'); return; }
-  if(h.t==='T'){ const Q=G.routes[S.sel]||{}; const end=Object.keys(Q).find(x=>G.N[x].kind==='ts'&&G.N[x].k===h.k);
+  if(h.t==='T'){ const Q=RT(S.sel)||{}; const end=Object.keys(Q).find(x=>G.N[x].kind==='ts'&&G.N[x].k===h.k);
     if(!end){ flash('Sinyal ini tidak mengarah ke sepur '+R(h.k),'e'); return; } doSet(S.sel,end); return; }
   if(h.t==='P'){ doSet(S.sel,h.id); }
 }
@@ -1444,6 +1524,7 @@ function trainStatus(t){
   if(t.stage==='platform'){
     if(t.mvT) return ['Dilangsir pindah sepur, ±'+Math.max(1,Math.ceil((t.mvT-S.now)/60))+' mnt','act'];
     if(t.hold>S.now&&S.now>=t.dep-300) return ['⏳ '+t.holdR,'act'];
+    if(lokSibuk(t)) return lokTxt(t);
     if(t.flags.wrong) return ['Rute keluar salah!','need'];
     if(t.st==='MID'&&!t.shunt) return ['Tertahan di petak '+R(t.track)+' · perlu sinyal masuk '+t.nextN,'need'];
     if(t.term&&!t.shunt) return ['Di Sp '+R(t.track)+' (berakhir)','act'];
@@ -1515,9 +1596,9 @@ function geoDraw(force){ if(!geoOn||!GM||!GM._ok||!S) return; if(!force&&perform
   const near=(n,m)=>{ const b=G.adj[n].filter(x=>G.E[G.ek(n,x)]); return G.N[n].kind==='ts'?(k=>gpos(k,G.E[k].a===n?.02:.98))(G.ek('T'+G.N[n].k+'w','T'+G.N[n].k+'e')):(e=>gpos(e.k,e.a===n?0:1))(G.E[G.ek(n,b[0])]); };
   const pts=Object.keys(G.SW).map(id=>PT(near(id),{t:'W',id,c:S.swx[id].ganjal||S.swx[id].langgar?'#ff8c00':'#2a6bf0',sel:!!S.sel&&S.via.includes(id)})).concat(signals().map(x=>PT(geoSig(x),{t:'S',id:x.id,c:sigCol(x),sel:S.sel===x.id})));
   GM.getSource('n').setData(FC(pts));
-  const tr=[]; for(const t of S.trains){ if(!t.path||t.stage==='wait'||t.stage==='done') continue; const hd=t.s, tl=Math.max(0,t.s-t.len.u); let last=null;
+  const tr=[]; for(const t of units()){ if(!t.path||t.stage==='wait'||t.stage==='done') continue; const hd=t.s, tl=Math.max(0,t.s-t.len.u); let last=null;
     for(const e of t.path.edges){ if(e.s1<=tl||e.s0>=hd) continue; const L=(e.s1-e.s0)||1; let f0=(Math.max(tl,e.s0)-e.s0)/L, f1=(Math.min(hd,e.s1)-e.s0)/L; const rev=G.E[e.k].a!==e.a; const c=rev?gsub(e.k,1-f1,1-f0):gsub(e.k,f0,f1); last=rev?c[0]:c[c.length-1]; tr.push(LS(c,{t:'K',id:t.id,c:KCOL[t.kat]||'#f0a830'})); }
-    if(last) geoMark('K'+t.id,last,'KA '+t.no,'ka'); }
+    if(last) geoMark('K'+t.id,last,t.nm||'KA '+t.no,'ka'); }
   GM.getSource('t').setData(FC(tr));
   for(const [k] of G.L.tracks) geoMark('T'+k,gpos(G.ek('T'+k+'w','T'+k+'e'),.5+((k*7%11)/10-.5)*.75),R(k),'sp');
   for(const p in G.L.portals){ const n=G.N[p]; geoMark('P'+p,near(p),(n.role==='in'?'dari ':n.role==='out'?'ke ':'⇄ ')+nbName(n.nb),n.role==='in'?'':'pt',n.role==='in'?null:()=>{ if(!S.ended) onPick({t:'P',id:p}); }); }
@@ -1704,7 +1785,8 @@ function bell(kind){ if(!soundOn || !playing) return;
 $('#list').addEventListener('pointerdown',e=>{ const b=e.target.closest('button.s40'); if(!b||!S) return; e.preventDefault(); const a=S.trains.find(x=>x.id===(b.dataset.ann||b.dataset.lok)); if(a){ b.dataset.ann?announce(a):lokGanti(a); return; } const t=S.trains.find(x=>x.id===b.dataset.id); if(t) giveS40(t); });
 $('#skip').onclick=()=>{ if(!S) return;
   if(S.trains.some(t=>['approach','in','out'].includes(t.stage))){ flash('Masih ada kereta bergerak / menunggu sinyal','w'); return; }
-  const cand=[]; for(const t of S.trains){ if(t.stage==='wait') cand.push(Math.min(t.spawnT,t.warta)); if(t.stage==='platform'){ if(t.hold<Infinity&&t.hold>S.now){ cand.push(t.hold); continue; } if(t.term&&!t.shunt) cand.push(t.arrT+600); else cand.push(t.dep-120); } }
+  if(S.trains.some(t=>t.lk&&t.lk.st<9&&!t.lk.tm)){ flash('Masih ada lokomotif yang dilangsir / menunggu rute','w'); return; }
+  const cand=[]; for(const t of S.trains){ if(t.stage==='platform'&&lokSibuk(t)){ cand.push(t.lk?t.lk.tm:t.arrT+T_LEPAS); continue; } if(t.stage==='wait') cand.push(Math.min(t.spawnT,t.warta)); if(t.stage==='platform'){ if(t.hold<Infinity&&t.hold>S.now){ cand.push(t.hold); continue; } if(t.term&&!t.shunt) cand.push(t.arrT+600); else cand.push(t.dep-120); } }
   const nx=Math.min(...cand.filter(x=>x>S.now+5)); if(isFinite(nx)){ step(Math.max(0,nx-S.now-30)); log('⏭ Lompat ke '+hhmm(S.now),''); } };
 $('#help').onclick=$('#f_help').onclick=()=>{ $('#helpm').style.display='flex'; };
 $('#h_ok').onclick=()=>{ $('#helpm').style.display='none'; };
