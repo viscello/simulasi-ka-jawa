@@ -178,7 +178,7 @@
 <div class="modal" id="startm" style="display:none"><div class="box">
   <h2>🚦 Dinasan PPKA baru</h2>
   <div class="hint" style="color:var(--mut);font-size:12px">Atur wesel & sinyal di emplasemen sesuai jadwal GAPEKA 2026. Sambungan wesel, panjang sepur, peron, dan arah lengkung mengikuti geometri rel sebenarnya (OpenStreetMap).</div>
-  <label>Stasiun</label><select id="f_st"><option value="SLO">Solo Balapan (SLO) · Daop 6</option><option value="MN">Madiun (MN) · Daop 7</option><option value="YK">Yogyakarta dan Lempuyangan (YK, LPN) · Daop 6</option></select>
+  <label>Stasiun</label><select id="f_st"><option value="SLO">Solo Balapan (SLO) · Daop 6</option><option value="MN">Madiun (MN) · Daop 7</option><option value="YK">Yogyakarta dan Lempuyangan (YK, LPN) · Daop 6</option><option value="SGU">Surabaya Gubeng (SGU) · Daop 8</option></select>
   <label>Waktu dinas</label>
   <div class="shifts" id="f_shift">
     <button data-t="06:00" data-d="28800" class="on"><b>Pagi</b>06:00–14:00</button>
@@ -235,6 +235,7 @@
     <li><b>Kelambatan KA:</b> jam asli dicoret dan jam perkiraan tampil merah. Tekan <b>📢 Umumkan</b> sebelum KA penumpang tiba (+2, −3 bila lupa). Waktu berhenti KA terlambat dipersingkat otomatis, dan Anda mendapat +3 bila kelambatannya berkurang ≥3 menit. Pilih tingkatnya saat memulai dinas atau jalankan kejadiannya dari menu <b>⚠ Skenario</b>.</li>
     <li><b>Sambungan sepur mengikuti keadaan nyata</b>, jadi tidak semua sepur bisa ke semua arah. Solo Balapan: Kadipiro hanya tersambung ke sepur V–X, sedangkan Dipo ke sepur IV–X (sepur IV lewat W25). Sepur gudang semen tergambar dengan weselnya, tetapi belum dilayani rute. KA langsung Kadipiro ⇄ Solojebres tidak masuk sepur, tetapi lewat <b>segitiga pembalik</b>: klik sinyal masuk (J14 atau J24), lalu kotak arah tujuannya, setelah petak tujuan <b>AMAN</b>. Madiun: KA dari/ke Babadan hanya lewat sepur I–V, sedangkan VI–VIII hanya ke arah barat dan INKA. KA ketel ke/dari Terminal BBM masuk sepur langsir di barat dulu, lalu berbalik arah lewat wesel W4. Sepur gudang, sepur uji INKA, dan rel depo kedua tergambar dengan weselnya, tetapi belum dilayani rute. Arahkan kursor ke sepur untuk melihat panjang dan arah keluarnya.</li>
     <li><b>Yogyakarta dan Lempuyangan (satu PPKA):</b> denah dua tingkat, Yogyakarta di atas dan Lempuyangan di bawah, dihubungkan petak <b>utara</b> dan <b>selatan</b>. Rute dibentuk bertahap: sepur Yogyakarta → petak utara/selatan → sepur Lempuyangan → Maguwo, dan sebaliknya. Sinyal JA… di ujung petak adalah sinyal masuk stasiun berikutnya. Kedua petak dapat dipakai dua arah, jadi jangan memasukkan KA berlawanan arah ke petak yang sama. Tidak perlu warta untuk petak ini karena Anda memegang kedua stasiunnya. <b>Langsir ke Dipo Yogyakarta:</b> dari sepur I–VII bentuk rute ke petak utara atau selatan, tunggu rangkaian berhenti, lalu klik sinyal JA1A atau JA2A dan kotak Dipo. Di Lempuyangan, sepur V–VIII langsung ke Balai Yasa, sedangkan I–IV lewat jalur keluar Maguwo.</li>
+    <li><b>Surabaya Gubeng:</b> utara di sebelah kanan. KA yang berakhir minta <b>dilangsir ke arah Surabaya Kota</b> ±10 menit setelah tiba: minta aman ke Surabaya Kota, lalu bentuk rute dari sepurnya ke kotak Surabaya Kota. Rangkaian KA berangkat awal juga datang dari arah itu ±25 menit sebelum berangkat, jadi siapkan rute masuknya. KA dari Ngagel tidak dapat masuk sepur I. Sidotopo hanya tersambung ke sepur III–VI.</li>
     <li><b>Kunci waktu:</b> membatalkan rute saat sudah ada KA di depan sinyal membuat sinyal langsung merah, tetapi rute (dan weselnya) baru lepas setelah 60 detik.</li>
     <li><b>Gangguan</b> (opsional): tekan THB ALM, lalu tangani sesuai jenisnya — lihat penjelasan tiap gangguan di menu ⚠ Skenario.</li>
     <li>Lajur: Indonesia memakai <b>jalan kanan</b> di jalur ganda.</li>
@@ -447,6 +448,8 @@ function buildTrains(code,T0,dur){
     if(!o) continue; o.paired=true;
     Object.assign(tr,{no:tr.no+'/'+o.no, noIn:tr.no, noOut:o.no, term:false, dep:o.dep, to:o.to, toP:o.toP, nextN:o.nextN, nextT:o.nextT, dstN:o.dstN, renum:true});
     out.splice(out.indexOf(o),1); }
+  // Rangkaian berangkat awal dilangsir masuk dari stasiun simpan (L.yardIn) ±25 menit sebelum berangkat, jadi perlu diterima seperti KA biasa.
+  if(L.yardIn) for(const t of out) if(t.origin && t.dep-2100>=T0) Object.assign(t,{origin:false,lgsIn:true,fromP:L.yardIn,arr:t.dep-1500,warta:t.dep-1500-420,prevN:nbName(L.yardIn)+' (langsir)'});
   // waktu muncul di ujung jalur (stub) supaya tiba tepat waktu bila sinyal hijau
   for(const tr of out){
     if(tr.origin){ tr.target=tr.dep-600; tr.spawnT=Math.max(T0,tr.dep-1500); tr.v=V_SH; }
@@ -506,7 +509,7 @@ function applyDelay(t,sec,why,quiet){ if(t.stage!=='wait') return false;
   t.dly=(t.dly||0)+sec; t.why=why; t.spawnT+=sec; t.dlyT=S?S.now:0;
   if(t.origin){ t.dep+=sec; t.target+=sec; }
   else { if(!t.inGo&&!t.preDep) t.warta+=sec; t.target+=sec; }
-  t.annNeed=t.kat!=='brg'&&!t.ls&&t.dly>=300; if(!quiet){ radio('PK Daop '+(LAYOUTS[S.code].daop),'KA '+t.no+' '+t.nama+' terlambat ±'+mnt(t.dly)+' menit ('+why+').','w'); }
+  t.annNeed=t.kat!=='brg'&&!t.ls&&!t.lgsIn&&t.dly>=300; if(!quiet){ radio('PK Daop '+(LAYOUTS[S.code].daop),'KA '+t.no+' '+t.nama+' terlambat ±'+mnt(t.dly)+' menit ('+why+').','w'); }
   return true; }
 function randomDelays(tr,lv){ const c=TELAT[lv]; if(!c) return; for(const t of tr){ const p=t.origin?c.p*.4:c.p; if(Math.random()>p) continue;
     const m=c.a+(c.b-c.a)*Math.pow(Math.random(),1.8); applyDelay(t,Math.round(m)*60,SEBAB[Math.floor(Math.random()*(t.origin?2:SEBAB.length))+(t.origin?4:0)],true); } }
@@ -601,8 +604,9 @@ function pcOcc(){ const o={};
 function swMovable(id,occ){ const s=G.SW[id]; for(const x of [s.toe,s.n,s.r]){ const k=G.ek(id,x); if(S.lock[k]||occ[k]) return false; } return true; }
 function routeFrom(start){ return S.routes.find(r=>r.def.start===start && !routePassed(r)); }   // rute yang belum dilewati
 const isYard=p=>p==='DIPO'||p==='BBM'||p==='BY';   // sepur simpang setempat (Dipo, Terminal BBM, Balai Yasa): tanpa warta petak
-const yardOf=t=>G.L.yard?G.L.yard[t.st]:'DIPO';
-const nbName=nb=>nb==='DIPO'?'Dipo':nb==='BBM'?'Terminal BBM':nb==='INKA'?'INKA':nb==='BY'?'Balai Yasa':(STATIONS[nb]?.n||nb);
+// tempat langsir rangkaian yang berakhir: Dipo (bawaan), sepur simpang tiap stasiun, atau portal keluar (Gubeng: ke Surabaya Kota)
+const yardOf=t=>{ const y=G.L.yard; return !y?'DIPO':typeof y==='string'?y:y[t.st]; };
+const nbName=nb=>G&&G.L.portals[nb]&&!isYard(nb)&&G.L.portals[nb][4]!==nb?nbName(G.L.portals[nb][4]):nb==='DIPO'?'Dipo':nb==='BBM'?'Terminal BBM':nb==='INKA'?'INKA':nb==='BY'?'Balai Yasa':(STATIONS[nb]?.n||nb);
 function blkOf(portal){ const n=G.N[portal]; return n&&!isYard(n.nb)?S.blk[n.nb]:null; }
 function lineBusy(portal,lgs){   // petak jalan: rute keluar hanya boleh bila sudah ada warta AMAN dari stasiun sebelah
   const b=blkOf(portal); if(!b) return null;
@@ -848,15 +852,17 @@ function doTool(tool,h){
   if(tool==='TWT'){ if(!x.langgar) return 'Wesel '+sw.no+' tidak terlanggar'; if(!x.engkolT) return 'Tekan THB ALM dulu untuk memanggil petugas'; if(!x.engkolOk) return 'Petugas masih mengengkol wesel'; x.langgar=false; x.engkolT=null; x.engkolOk=false; S.ppwt++; log('TWT: wesel '+sw.no+' normal kembali','g'); return null; }
   return 'Perintah tidak dikenal'; }
 // --- genta antarstasiun (hanya saran di log; tidak ada penalti)
-const GENTA_ARTI={'55A1':'KA berangkat ke arah hilir (timur)','55A2':'KA berangkat ke arah udik (barat)','55B':'pembatalan: KA yang sudah diberitahukan batal berangkat'};
-function gentaFor(t){ const n=G.N[t.toP]; return n&&n.side==='e'?'55A1':'55A2'; }
+const GENTA_ARTI={'55B':'pembatalan: KA yang sudah diberitahukan batal berangkat'};
+const mataAngin=e=>(G.L.arah||{w:'barat',e:'timur'})[e], hilir=()=>G.L.hilir||'e';
+const gentaArti=c=>c==='55A1'?'KA berangkat ke arah hilir ('+mataAngin(hilir())+')':c==='55A2'?'KA berangkat ke arah udik ('+mataAngin(hilir()==='e'?'w':'e')+')':GENTA_ARTI[c];
+function gentaFor(t){ const n=G.N[t.toP]; return n&&n.side===hilir()?'55A1':'55A2'; }
 function ringGenta(k){ let code=k, t=null;
   if(k==='55A'){ t=S.trains.filter(x=>x.departT!=null&&!x.shunt&&S.now-x.departT<600).sort((a,b)=>b.departT-a.departT)[0]
       ||S.trains.find(x=>x.flags&&x.flags.depClaimed&&x.stage!=='done'&&!x.shunt); code=t?gentaFor(t):'55A1'; }
   if(t) t.genta=code;
-  bell(code); log('🔔 Genta '+code+' dibunyikan — '+GENTA_ARTI[code]+(t?' (KA '+t.no+')':''),''); }
+  bell(code); log('🔔 Genta '+code+' dibunyikan — '+gentaArti(code)+(t?' (KA '+t.no+')':''),''); }
 function gentaHint(t,cancel){ if(!t||t.shunt||isYard(t.toP)||(cancel&&!t.genta)) return; const c=cancel?'55B':gentaFor(t);
-  log('💡 Saran: bunyikan genta '+c+' ('+(cancel?'4 seri':(c==='55A1'?'1 seri':'2 seri'))+') — '+GENTA_ARTI[c]+', KA '+t.no,''); }
+  log('💡 Saran: bunyikan genta '+c+' ('+(cancel?'4 seri':(c==='55A1'?'1 seri':'2 seri'))+') — '+gentaArti(c)+', KA '+t.no,''); }
 function ringBel(){ const ts=S.trains.filter(t=>t.belNeed&&!t.belDone); bell('jingle');
   if(!ts.length){ log('🔔 Bel dibunyikan',''); return; } ts.forEach(t=>t.belDone=true); log('🔔 Bel kedatangan KA '+ts.map(t=>t.no).join(', '),'g'); }
 function claim(t,r){ t.undo={path:t.path,s:t.s,stage:t.stage,dep:false,v:t.v,same:true}; r.claimed=t.id; t.path=extendPath(t.path,r.def.nodes); (t.claims=t.claims||[]).push(r.id); }
@@ -912,7 +918,7 @@ function step(dt){
     if(t.stage==='in' && t.flags.depClaimed && t.s>=nodePos(t.path,t.depStart)){ t.stage='out'; t.departT=S.now; t.flags.passed=true; gentaHint(t); siapWb(t); }
     if(t.stage==='out' && t.s-t.len.u>=t.path.len-1e-6){ finish(t); }
     // kepala KA melewati sinyal masuk -> bel kedatangan
-    if(!t.belNeed && t.stage==='in' && !t.ls && !t.origin && !t.shunt && t.kat!=='brg'){ const pp=nodePos(t.path,t.belP||t.fromP);
+    if(!t.belNeed && t.stage==='in' && !t.ls && !t.origin && !t.shunt && !t.lgsIn && t.kat!=='brg'){ const pp=nodePos(t.path,t.belP||t.fromP);
       if(pp!=null && t.s>pp+0.1){ t.belNeed=true; if(!belRequired()){ t.belDone=true; bell('jingle'); } } }
     // seluruh rangkaian sudah melewati sinyal masuk -> PPKA wajib kirim warta masuk
     if(!t.flags.entered && t.path && ['in','platform','out'].includes(t.stage)){ const pp=nodePos(t.path,t.fromP);
@@ -1214,7 +1220,7 @@ g.fillStyle=P.swTxt; g.textAlign='center'; g.font='8px Arial'; g.fillText(sw.no,
       if(t.stage==='platform' && canS40(t)===null){ g.fillStyle=(now/350|0)%2?'#18c040':'#0d7a28'; g.beginPath(); g.arc(bx+w/2,by-9,7,0,7); g.fill(); g.strokeStyle='#111'; g.lineWidth=1; g.stroke(); g.fillStyle='#fff'; g.font='700 8px system-ui'; g.fillText('40',bx+w/2,by-8.5); }
       continue; }
     if(P.real){ const md=t._pc[t._pc.length>>1]||posAt(t.path,(head+tail)/2); const txt=String(t.no);
-      g.font='700 11px Consolas,monospace'; const w=g.measureText(txt).width+10, bx=X(md.x)-w/2, by=Y(md.y)-view.sy*0.5-6;
+      g.font='700 11px Consolas,monospace'; const w=g.measureText(txt).width+10, bx=X(md.x)-w/2, by=t.stage==='approach'&&arahX(t)<0?Y(md.y)+7:Y(md.y)-view.sy*0.5-6;   // datang dari kanan: sinyal masuk ada di atas rel, nomor KA di bawahnya
       g.fillStyle='#000'; g.fillRect(bx,by,w,13); g.strokeStyle='#d0d0d0'; g.lineWidth=1; g.strokeRect(bx+.5,by+.5,w-1,12);
       g.fillStyle='#ff3a3a'; g.textAlign='center'; g.fillText(txt,X(md.x),by+7);
       const dir=arahX(t); g.fillStyle='#fff'; g.beginPath(); const ax=bx+(dir>0?w+3:-3), ay=by+6.5; g.moveTo(ax+dir*5,ay); g.lineTo(ax,ay-4); g.lineTo(ax,ay+4); g.closePath(); g.fill();
@@ -1365,7 +1371,7 @@ function setToolUI(x){ document.querySelectorAll('[data-tool]').forEach(b=>b.cla
 function setTool(x){ if(S) S.tool=x; setToolUI(x); setHint(); }
 function applyEmg(id){ const m=doTool('TSD',{t:'S',id}); if(m) flash(m,'e'); }
 function sigName(id){ return sigName0(id)+' ('+sigLabel(id)+')'; }
-function sigName0(id){ const n=G.N[id]; if(n.kind==='portal') return 'masuk '+nbName(n.nb); if(isMid(G.L,n.k)) return 'masuk '+nbName(G.N[n.end==='w'?'MID_W':'MID_E'].nb)+' dari petak '+R(n.k); return 'keluar Sp '+R(n.k)+(n.end==='w'?' barat':' timur'); }
+function sigName0(id){ const n=G.N[id]; if(n.kind==='portal') return 'masuk '+nbName(n.nb); if(isMid(G.L,n.k)) return 'masuk '+nbName(G.N[n.end==='w'?'MID_W':'MID_E'].nb)+' dari petak '+R(n.k); return 'keluar Sp '+R(n.k)+' '+mataAngin(n.end); }
 let flashT=-1e4, flashM='';
 function flash(m,c){ flashM=m; flashT=performance.now(); log(m,c); setHint(); }
 function setHint(){ const el=$('#hint'); if(!S){ return; }
@@ -1715,7 +1721,7 @@ window.addEventListener('resize',()=>{ if(G) resize(); });
 
 // ===================== MUAT DATA =====================
 Promise.all([fetch('../app_stations.json').then(r=>r.json()),fetch('../app_trains.json').then(r=>r.json()),fetch('../app_sarana.json').then(r=>r.json()).catch(()=>({})),fetch('emplasemen.json').then(r=>r.json())])
-  .then(([st,tr,sa,em])=>{ LAYOUTS=em; STATIONS=st; TRAINS_ALL=tr; SARANA=sa||{}; $('#hint').textContent='Siap.'; G=buildGraph(LAYOUTS.SLO); resize(); openStart(); requestAnimationFrame(loop); })
+  .then(([st,tr,sa,em])=>{ LAYOUTS=em; STATIONS=st; for(const [k,n] of [['SB','Surabaya Kota'],['SGU','Surabaya Gubeng'],['SBI','Surabaya Pasarturi']]) if(st[k]) st[k].n=n; TRAINS_ALL=tr; SARANA=sa||{}; $('#hint').textContent='Siap.'; G=buildGraph(LAYOUTS.SLO); resize(); openStart(); requestAnimationFrame(loop); })
   .catch(e=>{ $('#hint').innerHTML='<span style="color:#ff5964">Gagal memuat data jadwal: '+e+'</span>'; });
 </script>
 </body>
