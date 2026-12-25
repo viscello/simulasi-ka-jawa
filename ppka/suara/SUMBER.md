@@ -7,4 +7,4 @@
 | `s35-cc203.mp3` | S.35 CC 203 95 03, dipakai juga untuk CC 204 | Paket Trainz "S35 CC 203 95 03", albertus (kataksaka40) | Tidak dinyatakan; metadata paket hanya memuat kontak pembuat. Akan dihapus bila pembuat berkeberatan | dipotong, diratakan kekerasannya, diubah ke MP3 |
 | `s35-krl.mp3` | Klakson kereta Jepang, dipakai untuk KRL | [JP-Train horn.wav](https://commons.wikimedia.org/wiki/File:JP-Train_horn.wav), JIRCTRAINZ, Wikimedia Commons | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | diratakan kekerasannya, diubah ke MP3; hasilnya tetap berlisensi CC BY-SA 4.0 |
 
-S.35 KRD dan suling kondektur (S.41) masih bunyi sintetis yang dibuat di `ppka/index.html`.
+S.35 KRD, peluit PPKA (S.40), dan suling kondektur (S.41) masih bunyi sintetis yang dibuat di `ppka/index.html`.
