@@ -235,6 +235,7 @@
     <li><b>📋 Laci</b> berisi jadwal lengkap (asal–tujuan akhir), info KA terpilih, buku warta, status sistem, dan pengaturan. <b>⚠ Skenario</b> untuk latihan gangguan.</li>
     <li><b>Kelambatan KA:</b> jam asli dicoret dan jam perkiraan tampil merah. Tekan <b>📢 Umumkan</b> sebelum KA penumpang tiba (+2, −3 bila lupa). Waktu berhenti KA terlambat dipersingkat otomatis, dan Anda mendapat +3 bila kelambatannya berkurang ≥3 menit. Pilih tingkatnya saat memulai dinas atau jalankan kejadiannya dari menu <b>⚠ Skenario</b>.</li>
     <li><b>Skala denah:</b> satu ruas rel mewakili 30 m di semua stasiun, jadi panjang KA di denah tetap dari sinyal masuk sampai keluar. Angka di belakang nomor KA (misalnya <b>182 +4</b>) = jumlah ruas rangkaian yang masih di luar tepi denah. Panjang meter di bawah sepur adalah panjang nyata.</li>
+    <li><b>KA barang panjang</b> (misalnya 30 gerbong datar, ±450 m): masukkan ke sepur yang memuatnya. Peringatan ⚠ muncul saat KA mendekat dan saat rute dibentuk ke sepur yang lebih pendek dari rangkaian, karena ekornya akan menutup wesel. Klik KA untuk melihat sepur yang memuatnya.</li>
     <li><b>Sambungan sepur mengikuti keadaan nyata</b>, jadi tidak semua sepur bisa ke semua arah. Solo Balapan: Kadipiro hanya tersambung ke sepur V–X, sedangkan Dipo ke sepur IV–X (sepur IV lewat W25). Sepur gudang semen tergambar dengan weselnya, tetapi belum dilayani rute. KA langsung Kadipiro ⇄ Solojebres tidak masuk sepur, tetapi lewat <b>segitiga pembalik</b>: klik sinyal masuk (J14 atau J24), lalu kotak arah tujuannya, setelah petak tujuan <b>AMAN</b>. Madiun: KA dari/ke Babadan hanya lewat sepur I–V, sedangkan VI–VIII hanya ke arah barat dan INKA. KA ketel ke/dari Terminal BBM masuk sepur langsir di barat dulu, lalu berbalik arah lewat wesel W4. Sepur gudang, sepur uji INKA, dan rel depo kedua tergambar dengan weselnya, tetapi belum dilayani rute. Arahkan kursor ke sepur untuk melihat panjang dan arah keluarnya.</li>
     <li><b>Yogyakarta dan Lempuyangan:</b> pilih melayani dua stasiun sekaligus atau salah satunya. Bila hanya satu, stasiun satunya menjadi stasiun sebelah dengan warta seperti biasa, dan kedua rel di antaranya dipakai searah. Pada meja dua stasiun, denah dua tingkat, Yogyakarta di atas dan Lempuyangan di bawah, dihubungkan petak <b>utara</b> dan <b>selatan</b>. Rute dibentuk bertahap: sepur Yogyakarta → petak utara/selatan → sepur Lempuyangan → Maguwo, dan sebaliknya. Sinyal JA… di ujung petak adalah sinyal masuk stasiun berikutnya. Kedua petak dapat dipakai dua arah, jadi jangan memasukkan KA berlawanan arah ke petak yang sama. Tidak perlu warta untuk petak ini karena Anda memegang kedua stasiunnya. <b>Langsir ke Dipo Yogyakarta:</b> dari sepur I–VII bentuk rute ke petak utara atau selatan, tunggu rangkaian berhenti, lalu klik sinyal JA1A atau JA2A dan kotak Dipo. Di Lempuyangan, sepur V–VIII langsung ke Balai Yasa, sedangkan I–IV lewat jalur keluar Maguwo.</li>
     <li><b>Surabaya Gubeng:</b> utara di sebelah kanan. KA yang berakhir minta <b>dilangsir ke arah Surabaya Kota</b> ±10 menit setelah tiba: minta aman ke Surabaya Kota, lalu bentuk rute dari sepurnya ke kotak Surabaya Kota. Rangkaian KA berangkat awal juga datang dari arah itu ±25 menit sebelum berangkat, jadi siapkan rute masuknya. KA dari Ngagel tidak dapat masuk sepur I. Sidotopo hanya tersambung ke sepur III–VI.</li>
@@ -298,13 +299,12 @@ function penggerak(t){ if(t.pg) return t.pg; const d=saranaOf(t.no), c=d&&d.c?d.
   return P('cc206','CC 206',true); }
 function trainLenU(t,kat,jenis){ const d=SARANA[t.no]||SARANA[String(t.no).replace(/F$/,'')]; let m;
   const c=d&&d.c?d.c.filter(x=>!/^(LOOP|KA)$/.test(x[0])):[];   // LOOP dan KA = kolom jumlah perjalanan KRL, bukan kereta
-  if(c.length){ m=c.reduce((a,[c,n])=>a+carLenM(c)*(+n||1),0); if((d.lok||kat==='brg') && !/KDI|KRD|KRL|JR|CLI/.test(d.lok)) m+=15; }
+  if(c.length){ m=c.reduce((a,[c,n])=>a+carLenM(c)*(+n||1),0);
+    if((d.lok||kat==='brg') && !/KDI|KRD|KRL|JR|CLI/.test(d.lok)) m+=15; }
   else m=PJG_KIRA.find(x=>x[0].test(t.nama))?.[1]??(kat==='krl'?8*20:kat==='brg'?15+20*14.5:kat==='kom'?15+6*20.9:15+9*20.9);   // perkiraan bila data rangkaian tidak ada
   const n=Math.max(1,Math.round(m/RUAS)); return {m:Math.round(m), n, u:n*RU, est:!c.length}; }   // n = jumlah ruas di denah
 // Rangkaian yang tidak tercatat di data sarana: KRL Yogyakarta 8 kereta, KRDE bandara 4 kereta, KRD Batara Kresna 2 kereta
 const PJG_KIRA=[[/commuter line yogyakarta/i,8*20],[/line yia|bandara smo/i,4*20],[/batara kresna/i,2*20]];
-// KA paling panjang di denah = sepur terpanjang stasiun itu, supaya selalu ada sepur yang memuatnya
-function batasRuas(out){ const L=G.L, mx=Math.max(...L.tracks.filter(t=>!isMid(L,t[0])).map(t=>G.PC[G.ek('T'+t[0]+'w','T'+t[0]+'e')].length))-1; for(const t of out) if(t.len.n>mx) t.len={...t.len,n:mx,u:mx*RU,pangkas:true}; }
 
 // ===================== STATE =====================
 let STATIONS={}, TRAINS_ALL=[], SARANA={}, G=null, S=null;   // G = graf denah, S = sesi permainan
@@ -597,7 +597,7 @@ function startDelay(k){ const pick=a=>a[Math.floor(Math.random()*a.length)], why
 function newSession(code,T0,dur,sp,opts){ opts=opts||{};
   document.querySelectorAll('.modal').forEach(m=>m.style.display='none');
   G=buildGraph(LAYOUTS[code]);
-  const daftar=buildTrains(code,T0,dur); batasRuas(daftar);
+  const daftar=buildTrains(code,T0,dur); 
   S={code,T0,dur,now:T0,trains:daftar,routes:[],lock:{},score:0,done:0,delay:0,sel:null,ended:false,logs:[],
      auto:!!opts.auto, fault:!!opts.fault, blk:{}, fail:{}, emg:{}, tool:null, ppsd:0, pppr:0, ppms:0, ppwd:0, ppwt:0, nextFault:T0+1800+Math.random()*2400,
      tks:{}, tur:{}, turDef:{}, lastDef:{}, via:[], needTrks:{}, bms:{}, swx:{}, alarms:[], pc:{act:1,hang:false}, pw:{pln:true,gen:false,bat:100,genT:null,plnBack:null},
@@ -734,6 +734,7 @@ function trySetRoute(start,end,via,pilih){
   for(const id in def.sws) G.SW[id].pos=def.sws[id];
   const r={id:Math.random().toString(36).slice(2),def,claimed:null}; S.routes.push(r); if(def.type!=='lok') S.lastDef[start]=def;
   for(const k of def.edges) S.lock[k]=r.id;
+  const te=G.N[end]; if(def.type!=='lok'&&te.kind==='ts'&&!isMid(G.L,te.k)) ingatSepur(trainAtSignal(start),te.k);
   return null; }
 // Bila lintasan yang diminta terhalang, sebutkan wesel pembeda dari lintasan lain yang masih bebas
 function altHint(start,end,via){ const d0=pickRoute(start,end,via); if(!d0||routeFrom(start)) return ''; const d=altsOf(start,end).find(x=>x!==d0&&checkRoute(x)===null); if(!d) return '';
@@ -850,11 +851,24 @@ function lokStep(t,dt){ const k=t.lk, L=G.L;
   lokLepas(k,true); k.cv=0;
   if(k.st===7){ k.st=8; k.tm=S.now+T_PASANG; return; }
   k.st=3; k.sig=d.end; log('Lokomotif KA '+t.noOut+' berhenti di sepur '+R(k.track)+'. Bentuk rute dari '+sigLabel(k.sig)+' ke '+nbName(L.putar)+' untuk diputar di turntable','w'); }
+// Sepur yang memuat seluruh rangkaian menurut panjang nyata (toleransi 10 m karena angkanya pembulatan)
+const PJG_TOL=10, muat=(t,k)=>isMid(G.L,k)||G.TR[k].len+PJG_TOL>=t.len.m;
+const sepurSt=k=>{ const s=stOf(k); return G.L.tracks.map(x=>x[0]).filter(x=>!isMid(G.L,x)&&stOf(x)===s); };
+// sepur stasiun yang dapat dimasuki dari sinyal id, dan yang cukup panjang di antaranya
+const sepurDari=id=>[...new Set(Object.keys(G.routes[id]||{}).filter(e=>G.N[e].kind==='ts'&&!isMid(G.L,G.N[e].k)).map(e=>G.N[e].k))].sort((a,b)=>a-b);
+// hanya sepur yang tersambung ke arah tujuan KA (sepur simpan yang buntu tidak disarankan)
+const sepurTuju=(t,ks)=>{ const q=ks.filter(k=>hasWay(k,t.toP)); return q.length?q:ks; };
+const terpanjang=ks=>ks.slice().sort((a,b)=>G.TR[b].len-G.TR[a].len)[0];
+const pakaiSepur=(t,ks)=>{ const m=ks.filter(k=>muat(t,k)); return m.length?'gunakan sepur '+m.map(R).join(', '):'tidak ada sepur yang memuatnya, pakai yang terpanjang (sepur '+R(terpanjang(ks))+', '+G.TR[terpanjang(ks)].len+' m) dan segera berangkatkan'; };
+function ingatPanjang(t,id){ const ks=sepurTuju(t,sepurDari(id)); if(t.kat!=='brg'||!ks.length||ks.every(k=>muat(t,k))) return;
+  log('⚠ KA '+t.no+' panjangnya '+t.len.m+' m ('+t.len.n+' ruas). Bila diberhentikan, '+pakaiSepur(t,ks),'w'); }
+function ingatSepur(t,k){ if(!t||t.shunt||muat(t,k)) return; const ks=sepurTuju(t,sepurSt(k)), ada=ks.some(x=>muat(t,x)); if(!ada&&G.TR[k].len===G.TR[terpanjang(ks)].len) return;
+  log('⚠ KA '+t.no+' ('+t.len.m+' m) lebih panjang dari sepur '+R(k)+' ('+G.TR[k].len+' m): ekornya akan menutup wesel bila berhenti. '+(ada?'G':'')+(ada?pakaiSepur(t,ks).slice(1):pakaiSepur(t,ks)[0].toUpperCase()+pakaiSepur(t,ks).slice(1)),'e'); bell('ding'); }
 function spawn(t){
   const stub=G.STUBS[t.fromP];
   t.path=mkPath([stub,t.fromP]); t.s=0; t.stage='approach'; t.spawned=S.now; t.cv=Math.min(t.v,kmh(45));
   log('KA '+t.no+' '+t.nama+' mendekati sinyal masuk dari '+(isYard(t.fromP)?nbName(t.fromP):t.prevN),'');
-  if(!routeFrom(t.fromP)) bell('ding');
+  ingatPanjang(t,t.fromP); if(routeFrom(t.fromP)){ const n=G.N[routeFrom(t.fromP).def.end]; if(n.kind==='ts') ingatSepur(t,n.k); } else bell('ding');
 }
 function blokPutusFor(id){ const r=routeFrom(id); if(!r||r.def.type==='in') return false; const b=blkOf(r.def.end); return !!(b&&b.putus); }
 function sigOK(id){
@@ -1600,6 +1614,11 @@ function geoMark(id,c,txt,cls,fn){ let m=geoMk[id]; if(!m){ const el=document.cr
 // sinyal pada citra: ±3,5 m di kanan as rel menurut arah jalan KA
 function geoSig(sig){ const n=G.N[sig.id], ent=sig.kind==='entry', k=ent?G.ek(sig.id,G.STUBS[sig.id]):G.ek('T'+n.k+'w','T'+n.k+'e'), fl=G.E[k].a===sig.id, a=gpos(k,fl?.12:.88), b=gpos(k,fl?0:1), c=Math.cos(b[1]*Math.PI/180);
   let dx=(b[0]-a[0])*c, dy=b[1]-a[1]; const l=Math.hypot(dx,dy)||1; dx/=l; dy/=l; return [b[0]+dy*3.5/111320/c,b[1]-dx*3.5/110570]; }
+// Pada citra, KA penumpang berhenti di tengah peron (L.pf = jarak ujung sepur barat/timur ke ujung peron, m), bukan di ujung sepur
+function geserPeron(t,hd){ const o=t.kat==='lok'?t.t:t, g=(G.L.pf||{})[o.track]; if(!g||o.ls||o.kat==='brg'||isMid(G.L,o.track)) return 0;
+  const K=G.ek('T'+o.track+'w','T'+o.track+'e'), e=t.path.edges.find(x=>x.k===K); if(!e||hd<=e.r0) return 0;
+  const m=G.TR[o.track].len, d=Math.max(0,g[e.a==='T'+o.track+'w'?1:0]+(m-g[0]-g[1]-o.len.m)/2)/MPU, st=keR(t.path,t.kat==='lok'&&t.stop!=null?t.stop:e.s1-MARGIN), r=Math.max(e.r0+.1,Math.min(st,e.r1));
+  return hd<=r?d*(hd-e.r0)/(r-e.r0):d&&d*Math.max(0,1-(hd-r)/(3*d)); }
 function geoDraw(force){ if(!geoOn||!GM||!GM._ok||!S) return; if(!force&&performance.now()-geoT<200) return; geoT=performance.now();
   if(geoSt!==S){ geoSt=S; for(const k in geoMk) geoMk[k].remove(); geoMk={}; for(const [k,on] of [['sat',!G.L.satMax],['sat18',!!G.L.satMax]]) GM.setLayoutProperty(k,'visibility',on?'visible':'none'); GM.jumpTo({center:G.L.center,zoom:G.L.zoom||16.6});
     GM.getSource('p').setData(FC(G.L.peronG.map(c=>({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[c]}})))); GM.getSource('d').setData(FC(G.L.decoG.map(c=>LS(c)))); }
@@ -1609,7 +1628,7 @@ function geoDraw(force){ if(!geoOn||!GM||!GM._ok||!S) return; if(!force&&perform
   const near=(n,m)=>{ const b=G.adj[n].filter(x=>G.E[G.ek(n,x)]); return G.N[n].kind==='ts'?(k=>gpos(k,G.E[k].a===n?.02:.98))(G.ek('T'+G.N[n].k+'w','T'+G.N[n].k+'e')):(e=>gpos(e.k,e.a===n?0:1))(G.E[G.ek(n,b[0])]); };
   const pts=Object.keys(G.SW).map(id=>PT(near(id),{t:'W',id,c:S.swx[id].ganjal||S.swx[id].langgar?'#ff8c00':'#2a6bf0',sel:!!S.sel&&S.via.includes(id)})).concat(signals().map(x=>PT(geoSig(x),{t:'S',id:x.id,c:sigCol(x),sel:S.sel===x.id})));
   GM.getSource('n').setData(FC(pts));
-  const tr=[]; for(const t of units()){ if(!t.path||t.stage==='wait'||t.stage==='done') continue; const hd=keR(t.path,t.s), tl=Math.max(0,hd-t.len.m/MPU); let last=null;   // citra satelit memakai panjang nyata
+  const tr=[]; for(const t of units()){ if(!t.path||t.stage==='wait'||t.stage==='done') continue; const h0=keR(t.path,t.s), hd=h0-geserPeron(t,h0), tl=Math.max(0,hd-t.len.m/MPU); let last=null;   // citra satelit memakai panjang nyata
     for(const e of t.path.edges){ if(e.r1<=tl||e.r0>=hd) continue; const L=(e.r1-e.r0)||1; let f0=(Math.max(tl,e.r0)-e.r0)/L, f1=(Math.min(hd,e.r1)-e.r0)/L; const rev=G.E[e.k].a!==e.a; const c=rev?gsub(e.k,1-f1,1-f0):gsub(e.k,f0,f1); last=rev?c[0]:c[c.length-1]; tr.push(LS(c,{t:'K',id:t.id,c:KCOL[t.kat]||'#f0a830'})); }
     if(last) geoMark('K'+t.id,last,t.nm||'KA '+t.no,'ka'); }
   GM.getSource('t').setData(FC(tr));
@@ -1701,7 +1720,8 @@ function updDrawer(force){
     else { const late=t.score!=null?Math.floor((t.late||0)/60)+' mnt':(t.stage==='platform'&&S.now>t.dep?Math.floor((S.now-t.dep)/60)+' mnt (berjalan)':'–');
       h='<div style="font-size:15px;font-weight:700;margin-bottom:6px"><span style="color:'+(KCOL[t.kat]||'#ccc')+'">KA '+t.no+'</span> '+t.nama+'</div><div class="kv">'+
       '<div>Relasi</div><div>'+t.orgN+' → '+t.dstN+'</div><div>Jenis</div><div>'+({jj:'KA jarak jauh/menengah',kom:'KA lokal/komuter',krl:'KRL / Commuter Line',brg:'KA barang'}[t.kat])+(t.ls?' · langsung (Ls)':'')+'</div>'+
-      '<div>Rangkaian</div><div>±'+t.len.m+' m'+(t.len.est?' (perkiraan)':'')+', '+t.len.n+' ruas'+(t.len.pangkas?' (dipendekkan di denah)':'')+' · '+Math.round((t.cv||0)*72)+' km/jam</div>'+
+      '<div>Rangkaian</div><div>±'+t.len.m+' m'+(t.len.est?' (perkiraan)':'')+', '+t.len.n+' ruas · '+Math.round((t.cv||0)*72)+' km/jam</div>'+
+      (t.kat==='brg'?'<div>Sepur yang memuat</div><div>'+(sepurTuju(t,G.L.tracks.map(x=>x[0]).filter(k=>!isMid(G.L,k))).filter(k=>muat(t,k)).map(R).join(', ')||'<b style="color:var(--yel)">tidak ada, jangan lama berhenti</b>')+'</div>':'')+
       '<div>Dari / ke</div><div>'+(t.origin?'Berangkat awal dari '+LAYOUTS[S.code].name:t.prevN)+' → '+(t.term?'Dipo (berakhir)':t.nextN)+'</div>'+
       '<div>Jadwal di '+LAYOUTS[S.code].name+'</div><div>tiba '+(t.arr!=null?hhmm(t.arr):'–')+' · berangkat '+(t.ls?'langsung':(t.depS!=null&&!t.term?hhmm(t.depS):'–'))+'</div>'+
       '<div>Sepur</div><div>'+(t.track!=null?R(t.track):'belum ditentukan')+'</div><div>Status</div><div>'+trainStatus(t)[0].replace(/<button[^>]*>(.*?)<\/button>/,'$1 ·')+'</div>'+
