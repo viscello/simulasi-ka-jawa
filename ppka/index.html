@@ -1614,6 +1614,11 @@ function geoMark(id,c,txt,cls,fn){ let m=geoMk[id]; if(!m){ const el=document.cr
 // sinyal pada citra: ±3,5 m di kanan as rel menurut arah jalan KA
 function geoSig(sig){ const n=G.N[sig.id], ent=sig.kind==='entry', k=ent?G.ek(sig.id,G.STUBS[sig.id]):G.ek('T'+n.k+'w','T'+n.k+'e'), fl=G.E[k].a===sig.id, a=gpos(k,fl?.12:.88), b=gpos(k,fl?0:1), c=Math.cos(b[1]*Math.PI/180);
   let dx=(b[0]-a[0])*c, dy=b[1]-a[1]; const l=Math.hypot(dx,dy)||1; dx/=l; dy/=l; return [b[0]+dy*3.5/111320/c,b[1]-dx*3.5/110570]; }
+// Pada citra, KA penumpang berhenti di tengah peron (L.pf = jarak ujung sepur barat/timur ke ujung peron, m), bukan di ujung sepur
+function geserPeron(t,hd){ const o=t.kat==='lok'?t.t:t, g=(G.L.pf||{})[o.track]; if(!g||o.ls||o.kat==='brg'||isMid(G.L,o.track)) return 0;
+  const K=G.ek('T'+o.track+'w','T'+o.track+'e'), e=t.path.edges.find(x=>x.k===K); if(!e||hd<=e.r0) return 0;
+  const m=G.TR[o.track].len, d=Math.max(0,g[e.a==='T'+o.track+'w'?1:0]+(m-g[0]-g[1]-o.len.m)/2)/MPU, st=keR(t.path,t.kat==='lok'&&t.stop!=null?t.stop:e.s1-MARGIN), r=Math.max(e.r0+.1,Math.min(st,e.r1));
+  return hd<=r?d*(hd-e.r0)/(r-e.r0):d&&d*Math.max(0,1-(hd-r)/(3*d)); }
 function geoDraw(force){ if(!geoOn||!GM||!GM._ok||!S) return; if(!force&&performance.now()-geoT<200) return; geoT=performance.now();
   if(geoSt!==S){ geoSt=S; for(const k in geoMk) geoMk[k].remove(); geoMk={}; for(const [k,on] of [['sat',!G.L.satMax],['sat18',!!G.L.satMax]]) GM.setLayoutProperty(k,'visibility',on?'visible':'none'); GM.jumpTo({center:G.L.center,zoom:G.L.zoom||16.6});
     GM.getSource('p').setData(FC(G.L.peronG.map(c=>({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[c]}})))); GM.getSource('d').setData(FC(G.L.decoG.map(c=>LS(c)))); }
@@ -1623,7 +1628,7 @@ function geoDraw(force){ if(!geoOn||!GM||!GM._ok||!S) return; if(!force&&perform
   const near=(n,m)=>{ const b=G.adj[n].filter(x=>G.E[G.ek(n,x)]); return G.N[n].kind==='ts'?(k=>gpos(k,G.E[k].a===n?.02:.98))(G.ek('T'+G.N[n].k+'w','T'+G.N[n].k+'e')):(e=>gpos(e.k,e.a===n?0:1))(G.E[G.ek(n,b[0])]); };
   const pts=Object.keys(G.SW).map(id=>PT(near(id),{t:'W',id,c:S.swx[id].ganjal||S.swx[id].langgar?'#ff8c00':'#2a6bf0',sel:!!S.sel&&S.via.includes(id)})).concat(signals().map(x=>PT(geoSig(x),{t:'S',id:x.id,c:sigCol(x),sel:S.sel===x.id})));
   GM.getSource('n').setData(FC(pts));
-  const tr=[]; for(const t of units()){ if(!t.path||t.stage==='wait'||t.stage==='done') continue; const hd=keR(t.path,t.s), tl=Math.max(0,hd-t.len.m/MPU); let last=null;   // citra satelit memakai panjang nyata
+  const tr=[]; for(const t of units()){ if(!t.path||t.stage==='wait'||t.stage==='done') continue; const h0=keR(t.path,t.s), hd=h0-geserPeron(t,h0), tl=Math.max(0,hd-t.len.m/MPU); let last=null;   // citra satelit memakai panjang nyata
     for(const e of t.path.edges){ if(e.r1<=tl||e.r0>=hd) continue; const L=(e.r1-e.r0)||1; let f0=(Math.max(tl,e.r0)-e.r0)/L, f1=(Math.min(hd,e.r1)-e.r0)/L; const rev=G.E[e.k].a!==e.a; const c=rev?gsub(e.k,1-f1,1-f0):gsub(e.k,f0,f1); last=rev?c[0]:c[c.length-1]; tr.push(LS(c,{t:'K',id:t.id,c:KCOL[t.kat]||'#f0a830'})); }
     if(last) geoMark('K'+t.id,last,t.nm||'KA '+t.no,'ka'); }
   GM.getSource('t').setData(FC(tr));
