@@ -299,7 +299,7 @@ function penggerak(t){ if(t.pg) return t.pg; const d=saranaOf(t.no), c=d&&d.c?d.
   return P('cc206','CC 206',true); }
 function trainLenU(t,kat,jenis){ const d=SARANA[t.no]||SARANA[String(t.no).replace(/F$/,'')]; let m;
   const c=d&&d.c?d.c.filter(x=>!/^(LOOP|KA)$/.test(x[0])):[];   // LOOP dan KA = kolom jumlah perjalanan KRL, bukan kereta
-  if(c.length){ m=c.reduce((a,[c,n])=>a+carLenM(c)*(/^GD/.test(c)?Math.min(30,+n):+n||1),0);   // KA gerbong datar lintas utara membawa 30 gerbong; angka 60 di data = dua rangkaian
+  if(c.length){ m=c.reduce((a,[c,n])=>a+carLenM(c)*(+n||1),0);
     if((d.lok||kat==='brg') && !/KDI|KRD|KRL|JR|CLI/.test(d.lok)) m+=15; }
   else m=PJG_KIRA.find(x=>x[0].test(t.nama))?.[1]??(kat==='krl'?8*20:kat==='brg'?15+20*14.5:kat==='kom'?15+6*20.9:15+9*20.9);   // perkiraan bila data rangkaian tidak ada
   const n=Math.max(1,Math.round(m/RUAS)); return {m:Math.round(m), n, u:n*RU, est:!c.length}; }   // n = jumlah ruas di denah
@@ -856,11 +856,13 @@ const PJG_TOL=10, muat=(t,k)=>isMid(G.L,k)||G.TR[k].len+PJG_TOL>=t.len.m;
 const sepurSt=k=>{ const s=stOf(k); return G.L.tracks.map(x=>x[0]).filter(x=>!isMid(G.L,x)&&stOf(x)===s); };
 // sepur stasiun yang dapat dimasuki dari sinyal id, dan yang cukup panjang di antaranya
 const sepurDari=id=>[...new Set(Object.keys(G.routes[id]||{}).filter(e=>G.N[e].kind==='ts'&&!isMid(G.L,G.N[e].k)).map(e=>G.N[e].k))].sort((a,b)=>a-b);
+// hanya sepur yang tersambung ke arah tujuan KA (sepur simpan yang buntu tidak disarankan)
+const sepurTuju=(t,ks)=>{ const q=ks.filter(k=>hasWay(k,t.toP)); return q.length?q:ks; };
 const terpanjang=ks=>ks.slice().sort((a,b)=>G.TR[b].len-G.TR[a].len)[0];
 const pakaiSepur=(t,ks)=>{ const m=ks.filter(k=>muat(t,k)); return m.length?'gunakan sepur '+m.map(R).join(', '):'tidak ada sepur yang memuatnya, pakai yang terpanjang (sepur '+R(terpanjang(ks))+', '+G.TR[terpanjang(ks)].len+' m) dan segera berangkatkan'; };
-function ingatPanjang(t,id){ const ks=sepurDari(id); if(t.kat!=='brg'||!ks.length||ks.every(k=>muat(t,k))) return;
+function ingatPanjang(t,id){ const ks=sepurTuju(t,sepurDari(id)); if(t.kat!=='brg'||!ks.length||ks.every(k=>muat(t,k))) return;
   log('⚠ KA '+t.no+' panjangnya '+t.len.m+' m ('+t.len.n+' ruas). Bila diberhentikan, '+pakaiSepur(t,ks),'w'); }
-function ingatSepur(t,k){ if(!t||t.shunt||muat(t,k)) return; const ks=sepurSt(k), ada=ks.some(x=>muat(t,x)); if(!ada&&G.TR[k].len===G.TR[terpanjang(ks)].len) return;
+function ingatSepur(t,k){ if(!t||t.shunt||muat(t,k)) return; const ks=sepurTuju(t,sepurSt(k)), ada=ks.some(x=>muat(t,x)); if(!ada&&G.TR[k].len===G.TR[terpanjang(ks)].len) return;
   log('⚠ KA '+t.no+' ('+t.len.m+' m) lebih panjang dari sepur '+R(k)+' ('+G.TR[k].len+' m): ekornya akan menutup wesel bila berhenti. '+(ada?'G':'')+(ada?pakaiSepur(t,ks).slice(1):pakaiSepur(t,ks)[0].toUpperCase()+pakaiSepur(t,ks).slice(1)),'e'); bell('ding'); }
 function spawn(t){
   const stub=G.STUBS[t.fromP];
@@ -1714,7 +1716,7 @@ function updDrawer(force){
       h='<div style="font-size:15px;font-weight:700;margin-bottom:6px"><span style="color:'+(KCOL[t.kat]||'#ccc')+'">KA '+t.no+'</span> '+t.nama+'</div><div class="kv">'+
       '<div>Relasi</div><div>'+t.orgN+' → '+t.dstN+'</div><div>Jenis</div><div>'+({jj:'KA jarak jauh/menengah',kom:'KA lokal/komuter',krl:'KRL / Commuter Line',brg:'KA barang'}[t.kat])+(t.ls?' · langsung (Ls)':'')+'</div>'+
       '<div>Rangkaian</div><div>±'+t.len.m+' m'+(t.len.est?' (perkiraan)':'')+', '+t.len.n+' ruas · '+Math.round((t.cv||0)*72)+' km/jam</div>'+
-      (t.kat==='brg'?'<div>Sepur yang memuat</div><div>'+(G.L.tracks.map(x=>x[0]).filter(k=>!isMid(G.L,k)&&muat(t,k)).map(R).join(', ')||'<b style="color:var(--yel)">tidak ada, jangan lama berhenti</b>')+'</div>':'')+
+      (t.kat==='brg'?'<div>Sepur yang memuat</div><div>'+(sepurTuju(t,G.L.tracks.map(x=>x[0]).filter(k=>!isMid(G.L,k))).filter(k=>muat(t,k)).map(R).join(', ')||'<b style="color:var(--yel)">tidak ada, jangan lama berhenti</b>')+'</div>':'')+
       '<div>Dari / ke</div><div>'+(t.origin?'Berangkat awal dari '+LAYOUTS[S.code].name:t.prevN)+' → '+(t.term?'Dipo (berakhir)':t.nextN)+'</div>'+
       '<div>Jadwal di '+LAYOUTS[S.code].name+'</div><div>tiba '+(t.arr!=null?hhmm(t.arr):'–')+' · berangkat '+(t.ls?'langsung':(t.depS!=null&&!t.term?hhmm(t.depS):'–'))+'</div>'+
       '<div>Sepur</div><div>'+(t.track!=null?R(t.track):'belum ditentukan')+'</div><div>Status</div><div>'+trainStatus(t)[0].replace(/<button[^>]*>(.*?)<\/button>/,'$1 ·')+'</div>'+
