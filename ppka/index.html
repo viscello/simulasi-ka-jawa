@@ -301,8 +301,8 @@ function trainLenU(t,kat,jenis){ const d=SARANA[t.no]||SARANA[String(t.no).repla
   if(c.length){ m=c.reduce((a,[c,n])=>a+carLenM(c)*(+n||1),0); if((d.lok||kat==='brg') && !/KDI|KRD|KRL|JR|CLI/.test(d.lok)) m+=15; }
   else m=PJG_KIRA.find(x=>x[0].test(t.nama))?.[1]??(kat==='krl'?8*20:kat==='brg'?15+20*14.5:kat==='kom'?15+6*20.9:15+9*20.9);   // perkiraan bila data rangkaian tidak ada
   const n=Math.max(1,Math.round(m/RUAS)); return {m:Math.round(m), n, u:n*RU, est:!c.length}; }   // n = jumlah ruas di denah
-// Rangkaian yang tidak tercatat di data sarana: KRL Yogyakarta satu set 4 kereta, KRDE bandara 4 kereta, KRD Batara Kresna 2 kereta
-const PJG_KIRA=[[/commuter line yogyakarta/i,4*20],[/line yia|bandara smo/i,4*20],[/batara kresna/i,2*20]];
+// Rangkaian yang tidak tercatat di data sarana: KRL Yogyakarta 8 kereta, KRDE bandara 4 kereta, KRD Batara Kresna 2 kereta
+const PJG_KIRA=[[/commuter line yogyakarta/i,8*20],[/line yia|bandara smo/i,4*20],[/batara kresna/i,2*20]];
 // KA paling panjang di denah = sepur terpanjang stasiun itu, supaya selalu ada sepur yang memuatnya
 function batasRuas(out){ const L=G.L, mx=Math.max(...L.tracks.filter(t=>!isMid(L,t[0])).map(t=>G.PC[G.ek('T'+t[0]+'w','T'+t[0]+'e')].length))-1; for(const t of out) if(t.len.n>mx) t.len={...t.len,n:mx,u:mx*RU,pangkas:true}; }
 
