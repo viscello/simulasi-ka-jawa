@@ -255,6 +255,7 @@
   </div>
   <label class="lbl" for="f_telat">Kelambatan KA dari luar stasiun</label>
   <select id="f_telat"><option value="0">Tidak ada, semua KA datang sesuai GAPEKA</option><option value="1">Ringan: sebagian kecil KA telat 3–10 menit</option><option value="2">Sedang: cukup banyak KA telat 5–25 menit</option><option value="3">Berat: sebagian besar KA telat 10–60 menit</option></select>
+  <div class="lbl">Masa Angkutan</div><label class="centang"><input type="checkbox" id="f_masa"> KA tambahan ikut berjalan</label>
   <div class="lbl">Tampilan panel</div>
   <div class="modes" id="f_theme">
     <label class="on"><input type="radio" name="th" value="vdu" checked><b>Layar VDU gelap</b><span>Latar hitam, rel putih, rute kuning.</span></label>
@@ -2048,7 +2049,9 @@ window.addEventListener('resize',()=>{ if(G) resize(); });
 // ===================== MUAT DATA =====================
 Promise.all([fetch('../app_stations.json').then(r=>r.json()),fetch('../app_trains.json').then(r=>r.json()),fetch('../app_sarana.json').then(r=>r.json()).catch(()=>({})),fetch('emplasemen.json').then(r=>r.json()),fetch('../app_tambahan.json').then(r=>r.json()).catch(()=>null)])
   .then(([st,tr,sa,em,tb])=>{ const h=new Date(), hr=h.getFullYear()+'-'+pad(h.getMonth()+1)+'-'+pad(h.getDate());
-    if(tb&&hr>=tb.masa[0]&&hr<=tb.masa[1]) tr=tr.concat(tb.ka.filter(t=>!t.kira));   // KA tambahan musiman; yang jam lewatnya hanya perkiraan tidak dipakai
+    // Masa Angkutan (pilihan bersama peta): menyala = KA tambahan ikut dilayani; yang jam lewatnya hanya perkiraan tidak dipakai
+    const pokok=tr, semua=tb?tr.concat(tb.ka.filter(t=>!t.kira)):tr, pm=localStorage.getItem('masa'), nyala=!!tb&&(pm?pm==='1':hr>=tb.masa[0]&&hr<=tb.masa[1]);
+    tr=nyala?semua:pokok; $('#f_masa').checked=nyala; $('#f_masa').disabled=!tb; $('#f_masa').onchange=e=>{ localStorage.setItem('masa',e.target.checked?'1':'0'); TRAINS_ALL=e.target.checked?semua:pokok; };
     LAYOUTS=em; STATIONS=st; for(const [k,n] of [['SB','Surabaya Kota'],['SGU','Surabaya Gubeng'],['SBI','Surabaya Pasarturi'],['STM','Surabaya Kota']]) if(st[k]) st[k].n=n; TRAINS_ALL=tr; SARANA=sa||{}; $('#hint').textContent='Siap.'; G=buildGraph(LAYOUTS.SLO); resize(); openStart(); requestAnimationFrame(loop); })
   .catch(e=>{ $('#hint').innerHTML='Data jadwal gagal dimuat. Periksa koneksi, lalu muat ulang halaman. ('+e+')'; });
 </script>
