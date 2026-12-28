@@ -37,6 +37,11 @@
   .chip .cn{font:600 13px/1 var(--fsc);color:var(--mut)}
   .chip.off{background:none;border-style:dashed;color:var(--mut)}
   .chip.off .cdot{background:none}
+  #masaBtn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;margin-top:4px;padding:6px 0 0;border:0;border-top:1px solid var(--line);background:none;color:var(--mut);font:500 13px/1.35 var(--f);text-align:left;cursor:pointer}
+  #masaBtn b{display:block;color:var(--txt);font-weight:600;font-size:14px}
+  #masaBtn i{flex:none;position:relative;width:44px;height:24px;border-radius:12px;background:var(--mut);transition:background-color .15s}
+  #masaBtn i::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+  #masaBtn[aria-checked=true] i{background:var(--k-tmb)} #masaBtn[aria-checked=true] i::after{transform:translateX(20px)}
   #body{flex:1;overflow-y:auto;padding:14px 18px 24px}
   label{display:block;margin:14px 0 5px;font-weight:600;font-size:13.5px}
   #body>label:first-child{margin-top:0}
@@ -216,7 +221,7 @@ function catOf(t){
 // KRL Jabodetabek mati secara default (jumlahnya besar, beban render tinggi)
 const katOn={jj:true,tmb:true,kom:true,jogja:true,brg:true,jabo:false};
 
-let STATIONS={}, TRAINS=[], RAIL={}, SARANA={}, CROSS=[], TARIF={}, TAMBAHAN=null, map, markers={}, popup, popSel, runningById={}, daopOpen={};
+let STATIONS={}, TRAINS=[], RAIL={}, SARANA={}, CROSS=[], TARIF={}, TAMBAHAN=null, POKOK=[], map, markers={}, popup, popSel, runningById={}, daopOpen={};
 let simSec=nowSec(), playing=false, speed=300, lastTs=0, lastList=0, selectedTrain=null, rafId=null;
 
 // Dual-mode: pakai data ter-embed (Apps Script) bila ada, selain itu fetch file JSON (lokal)
@@ -227,11 +232,13 @@ const dataSrc = (window.STASIUN && window.KERETA)
                  fetch('app_sarana.json').then(r=>r.json()).catch(()=>({})),
                  fetch('app_cross.json').then(r=>r.json()).catch(()=>[]),
                  fetch('app_tarif.json').then(r=>r.json()).catch(()=>({}))]);
-// KA tambahan musiman (Natal dan Tahun Baru): hanya dimuat pada masa angkutannya
+// Masa Angkutan: bila menyala, semua KA tambahan berjalan pada tanggal berapa pun (Nataru, Lebaran, tahun berikutnya).
+// Sebelum pengguna memilih, saklar mengikuti masa pada app_tambahan.json. Pilihannya dipakai juga oleh permainan PPKA.
 const tambahanSrc=fetch('app_tambahan.json').then(r=>r.json()).catch(()=>null);
 const hariIni=()=>{ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const masaNyala=()=>{ const p=localStorage.getItem('masa'); return !!TAMBAHAN&&(p?p==='1':dalamMasa(TAMBAHAN)); };
 const dalamMasa=x=>!!x&&hariIni()>=x.masa[0]&&hariIni()<=x.masa[1];
-Promise.all([dataSrc,tambahanSrc]).then(([[st,tr,rp,sa,cx,tf],tb])=>{ STATIONS=st; TAMBAHAN=dalamMasa(tb)?tb:null; TRAINS=TAMBAHAN?tr.concat(tb.ka):tr; RAIL=rp||{}; SARANA=sa||{}; CROSS=cx||[]; TARIF=tf||{}; init(); })
+Promise.all([dataSrc,tambahanSrc]).then(([[st,tr,rp,sa,cx,tf],tb])=>{ STATIONS=st; TAMBAHAN=tb; POKOK=tr; TRAINS=tb?tr.concat(tb.ka):tr; RAIL=rp||{}; SARANA=sa||{}; CROSS=cx||[]; TARIF=tf||{}; init(); })
   .catch(e=>{ $('#loading').innerHTML='<div style="padding:20px;text-align:center">Data GAPEKA gagal dimuat. Periksa koneksi, lalu muat ulang halaman.<br><small>'+e+'</small></div>'; });
 
 // ambil polyline rel antar-stasiun (A->B), balik urutannya bila tersimpan sebagai B->A
@@ -288,7 +295,8 @@ function init(){
     t.t0=tl.length?tl[0].t:null;
     t.t1=tl.length?tl[tl.length-1].t:null;
   }
-  $('#statcount').textContent=TRAINS.length+' kereta · '+Object.keys(STATIONS).length+' stasiun';
+  if(!masaNyala()) TRAINS=POKOK;
+  tulisJumlah();
   buildMap();
   bindUI();
   renderFilter();
@@ -299,6 +307,12 @@ function init(){
   ikPlay(); updSpeedLbl(); gambarPadat();
   $('#loading').style.display='none';
   rafId=requestAnimationFrame(loop);
+}
+const tulisJumlah=()=>{ $('#statcount').textContent=TRAINS.length+' kereta · '+Object.keys(STATIONS).length+' stasiun'; };
+function aturMasa(on){
+  localStorage.setItem('masa',on?'1':'0'); TRAINS=on?POKOK.concat(TAMBAHAN.ka):POKOK; if(on) katOn.tmb=true;
+  if(!on&&selTrain&&selTrain.plb) closeDetail();
+  tulisJumlah(); renderFilter(); gambarPadat(); if(!selTrain) renderTab(); lastList=0; $('#masaBtn').focus();
 }
 const ikPlay=()=>{ $('#play').innerHTML=ik(playing?'pause':'play'); };
 // kepadatan perjalanan: banyaknya kereta (kategori yang aktif) yang berjalan tiap 15 menit, menjadi latar penggeser jam
@@ -490,8 +504,10 @@ document.addEventListener('visibilitychange',()=>{
   else if(!rafId){ lastTs=0; if(playing && speed===1) simSec=nowSec(); rafId=requestAnimationFrame(loop); }
 });
 
+let lastUpd=0;
 function updateTrains(ts){
-  if(!map||!map.loaded()) return;
+  if(!map||!map.getSource('trains')||(!map.loaded()&&ts-lastUpd<100)) return;   // saat ubin peta masih dimuat, KA tetap diperbarui tiap 0,1 detik
+  lastUpd=ts;
   const running=[];
   for(const t of TRAINS){
     if(t.t0==null) continue;
@@ -553,7 +569,9 @@ function renderFilter(){
   $('#filter').innerHTML=KATORDER.map(k=>
     '<button class="chip k-'+k+' '+(katOn[k]?'on':'off')+'" data-k="'+k+'" aria-pressed="'+katOn[k]+'">'
     +'<span class="cdot"></span>'+KAT[k].n
-    +' <span class="cn">'+cnt[k]+'</span></button>').join('');
+    +' <span class="cn">'+cnt[k]+'</span></button>').join('')
+    +(TAMBAHAN?'<button id="masaBtn" role="switch" aria-checked="'+masaNyala()+'"><span><b>Masa Angkutan</b>'+(masaNyala()?'Semua KA tambahan berjalan':'KA tambahan tidak berjalan')+'</span><i></i></button>':'');
+  if(TAMBAHAN) $('#masaBtn').onclick=()=>aturMasa(!masaNyala());
   $('#filter').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{
     const k=el.dataset.k; katOn[k]=!katOn[k];
     el.classList.toggle('on',katOn[k]); el.classList.toggle('off',!katOn[k]); el.setAttribute('aria-pressed',katOn[k]); gambarPadat();
@@ -658,7 +676,7 @@ function saranaHTML(t){
 }
 function tambahanHTML(t){
   if(t.kat!=='tmb') return '';
-  const s=t.plb?'KA tambahan masa Natal dan Tahun Baru, 17 Desember 2026–3 Januari 2027. Tanggal operasi tiap KA dapat berbeda. Jadwal dari <a href="'+TAMBAHAN.sumber+'" target="_blank" rel="noopener">BTHunter</a>, bukan rilis resmi KAI.'
+  const s=t.plb?(dalamMasa(TAMBAHAN)?'':'<b>Di luar jadwal aslinya.</b> KA ini tampil karena Masa Angkutan dinyalakan. ')+'KA tambahan masa Natal dan Tahun Baru, 17 Desember 2026–3 Januari 2027. Tanggal operasi tiap KA dapat berbeda. Jadwal dari <a href="'+TAMBAHAN.sumber+'" target="_blank" rel="noopener">BTHunter</a>, bukan rilis resmi KAI.'
     +(t.kira?' <b>Hanya jam berangkat dan tiba yang diketahui.</b> Jam lewat di stasiun antara adalah perkiraan dari KA reguler di lintas yang sama, dan stasiun pemberhentiannya belum diketahui.':'')
     :'KA fakultatif, hanya berjalan bila dioperasikan KAI. '+(!TAMBAHAN?'':TAMBAHAN.fakultatif.includes(t.no)?'KA ini masuk daftar perjalanan Natal dan Tahun Baru 2026/2027.':'KA ini tidak ditemukan dalam daftar perjalanan Natal dan Tahun Baru 2026/2027 yang dirujuk.');
   return '<div class="sarnote tmbnote">'+s+'</div>';
