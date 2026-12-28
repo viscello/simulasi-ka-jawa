@@ -1018,7 +1018,7 @@ function ktTiba(u){ const g=u.gd, p=g.p, K=p.kt;
     if(!K.sisa){ K.siap=S.now+T_POTONG; u.stage='done'; u.path=null; log('Rangkaian KA '+p.no+' lengkap di sepur '+R(k)+'. Lokomotif dipasang di ujung '+mataAngin(G.N[p.toP].side)+', siap pukul '+hhmm(K.siap),'g'); updList(true); return; }
     Object.assign(g,{f:'balik',gk:0}); u.len=pjgM(15); u.dep=S.now; ktTaruh(u,k,Math.max(0,ktBarat(p)-LOKU)); ktMinta(u,'Lokomotif '+u.no+' kembali mengambil '+K.sisa+' GK'); }; }
 // Sepur yang memuat seluruh rangkaian menurut panjang nyata (toleransi 10 m karena angkanya pembulatan)
-const PJG_TOL=10, muat=(t,k)=>isMid(G.L,k)||G.TR[k].len+PJG_TOL>=t.len.m;
+const PJG_TOL=10, muat=(t,k)=>isMid(G.L,k)||G.TR[k].len+PJG_TOL>=t.len.m&&ruasSp(k)>=t.len.u;   // cukup menurut panjang nyata dan menurut ruas di denah
 const sepurSt=k=>{ const s=stOf(k); return G.L.tracks.map(x=>x[0]).filter(x=>!isMid(G.L,x)&&!isGd(G.L,x)&&stOf(x)===s); };
 // sepur stasiun yang dapat dimasuki dari sinyal id, dan yang cukup panjang di antaranya
 const sepurDari=id=>[...new Set(Object.keys(G.routes[id]||{}).filter(e=>G.N[e].kind==='ts'&&!isMid(G.L,G.N[e].k)&&!isGd(G.L,G.N[e].k)).map(e=>G.N[e].k))].sort((a,b)=>a-b);
@@ -1029,7 +1029,8 @@ const pakaiSepur=(t,ks)=>{ const m=ks.filter(k=>muat(t,k)); return m.length?'gun
 function ingatPanjang(t,id){ if(t.gd) return; const ks=sepurTuju(t,sepurDari(id)); if(t.kat!=='brg'||!ks.length||ks.every(k=>muat(t,k))) return;
   log('⚠ KA '+t.no+' panjangnya '+t.len.m+' m ('+t.len.n+' ruas). Bila diberhentikan, '+pakaiSepur(t,ks),'w'); }
 function ingatSepur(t,k){ if(!t||t.shunt||muat(t,k)) return; const ks=sepurTuju(t,sepurSt(k)), ada=ks.some(x=>muat(t,x)); if(!ada&&G.TR[k].len===G.TR[terpanjang(ks)].len) return;
-  log('⚠ KA '+t.no+' ('+t.len.m+' m) lebih panjang dari sepur '+R(k)+' ('+G.TR[k].len+' m): ekornya akan menutup wesel bila berhenti. '+(ada?'G':'')+(ada?pakaiSepur(t,ks).slice(1):pakaiSepur(t,ks)[0].toUpperCase()+pakaiSepur(t,ks).slice(1)),'e'); bell('ding'); }
+  const rs=G.TR[k].len+PJG_TOL>=t.len.m;   // rs: muat menurut meter, tetapi ruas sepur di denah kurang
+  log('⚠ KA '+t.no+' ('+(rs?t.len.n+' ruas':t.len.m+' m')+') lebih panjang dari sepur '+R(k)+' ('+(rs?Math.floor(ruasSp(k)/RU+1e-6)+' ruas di denah':G.TR[k].len+' m')+'): ekornya akan menutup wesel bila berhenti. '+(ada?'G':'')+(ada?pakaiSepur(t,ks).slice(1):pakaiSepur(t,ks)[0].toUpperCase()+pakaiSepur(t,ks).slice(1)),'e'); bell('ding'); }
 function spawn(t){
   const stub=G.STUBS[t.fromP];
   t.path=mkPath([stub,t.fromP]); t.s=0; t.stage='approach'; t.spawned=S.now; t.cv=Math.min(t.v,kmh(45));
@@ -2045,8 +2046,10 @@ $('#f_go').onclick=()=>{ const tt=shiftSel?shiftSel.t:$('#f_t0').value, dur=shif
 window.addEventListener('resize',()=>{ if(G) resize(); });
 
 // ===================== MUAT DATA =====================
-Promise.all([fetch('../app_stations.json').then(r=>r.json()),fetch('../app_trains.json').then(r=>r.json()),fetch('../app_sarana.json').then(r=>r.json()).catch(()=>({})),fetch('emplasemen.json').then(r=>r.json())])
-  .then(([st,tr,sa,em])=>{ LAYOUTS=em; STATIONS=st; for(const [k,n] of [['SB','Surabaya Kota'],['SGU','Surabaya Gubeng'],['SBI','Surabaya Pasarturi'],['STM','Surabaya Kota']]) if(st[k]) st[k].n=n; TRAINS_ALL=tr; SARANA=sa||{}; $('#hint').textContent='Siap.'; G=buildGraph(LAYOUTS.SLO); resize(); openStart(); requestAnimationFrame(loop); })
+Promise.all([fetch('../app_stations.json').then(r=>r.json()),fetch('../app_trains.json').then(r=>r.json()),fetch('../app_sarana.json').then(r=>r.json()).catch(()=>({})),fetch('emplasemen.json').then(r=>r.json()),fetch('../app_tambahan.json').then(r=>r.json()).catch(()=>null)])
+  .then(([st,tr,sa,em,tb])=>{ const h=new Date(), hr=h.getFullYear()+'-'+pad(h.getMonth()+1)+'-'+pad(h.getDate());
+    if(tb&&hr>=tb.masa[0]&&hr<=tb.masa[1]) tr=tr.concat(tb.ka.filter(t=>!t.kira));   // KA tambahan musiman; yang jam lewatnya hanya perkiraan tidak dipakai
+    LAYOUTS=em; STATIONS=st; for(const [k,n] of [['SB','Surabaya Kota'],['SGU','Surabaya Gubeng'],['SBI','Surabaya Pasarturi'],['STM','Surabaya Kota']]) if(st[k]) st[k].n=n; TRAINS_ALL=tr; SARANA=sa||{}; $('#hint').textContent='Siap.'; G=buildGraph(LAYOUTS.SLO); resize(); openStart(); requestAnimationFrame(loop); })
   .catch(e=>{ $('#hint').innerHTML='Data jadwal gagal dimuat. Periksa koneksi, lalu muat ulang halaman. ('+e+')'; });
 </script>
 </body>
