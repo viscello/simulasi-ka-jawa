@@ -2,10 +2,10 @@
 <html lang="id">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>GAPEKA 2026</title>
 <link rel="manifest" href="manifest.webmanifest" />
-<meta name="theme-color" content="#0d1117" />
+<meta name="theme-color" content="#23389a" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -15,152 +15,170 @@
 <script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<link rel="stylesheet" href="tema/tema.css" />
+<script>document.documentElement.dataset.tema=localStorage.getItem('tema')==='gelap'?'gelap':'terang';</script>
 <style>
-  :root{
-    --bg:#0d1117; --panel:#161b22; --panel2:#1c232c; --line:#2a323c;
-    --txt:#e6edf3; --mut:#8b949e; --acc:#f0a830; --acc2:#3fb0 ; --ok:#3fb950;
-    --komuter:#3fb0c9; --antarkota:#f0a830; --hi:#ff5964;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt);overflow:hidden}
-  #app{display:flex;height:100vh;width:100vw}
-  #panel{width:360px;min-width:360px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:5}
-  #head{padding:12px 14px;border-bottom:1px solid var(--line);position:relative}
-  #head h1{margin:0;font-size:15px;letter-spacing:.2px}
-  #head .sub{color:var(--mut);font-size:11px;margin-top:2px}
-  #tabs{display:flex;border-bottom:1px solid var(--line)}
-  .tab{flex:1;padding:10px 4px;text-align:center;font-size:12px;cursor:pointer;color:var(--mut);border-bottom:2px solid transparent;user-select:none}
-  .tab.on{color:var(--txt);border-bottom-color:var(--acc)}
-  #filter{display:flex;flex-wrap:wrap;gap:5px;padding:7px 10px;border-bottom:1px solid var(--line)}
-  .chip{display:flex;align-items:center;gap:5px;font-size:11px;padding:3px 8px;border:1px solid var(--line);border-radius:12px;cursor:pointer;user-select:none;color:var(--mut);background:var(--panel2)}
-  .chip .cdot{width:8px;height:8px;border-radius:50%;flex:none}
-  .chip.on{color:var(--txt);border-color:#44505c}
-  .chip.off{opacity:.42}
-  .chip .cn{font-variant-numeric:tabular-nums;opacity:.65}
-  #body{flex:1;overflow-y:auto;padding:10px 12px}
-  .row{display:flex;gap:8px;align-items:center}
-  label{font-size:11px;color:var(--mut);display:block;margin:8px 0 3px}
-  input,select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:7px;padding:8px;font-size:13px;outline:none}
-  input:focus,select:focus{border-color:var(--acc)}
-  .hint{color:var(--mut);font-size:11px;margin:6px 0}
-  .count{font-size:12px;color:var(--acc);margin:8px 0 4px;font-weight:600}
-  .card{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:7px;cursor:pointer;transition:border-color .1s}
-  .card:hover{border-color:var(--acc)}
-  .card .t1{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
-  .knum{font-weight:700;font-size:13px}
-  .kname{font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .badge{font-size:10px;padding:1px 6px;border-radius:10px;font-weight:600}
-  .b-antarkota{background:rgba(240,168,48,.18);color:var(--antarkota)}
-  .b-komuter{background:rgba(63,176,201,.18);color:var(--komuter)}
-  .kmeta{font-size:11px;color:var(--mut);margin-top:3px;line-height:1.5}
+  html,body{overflow:hidden}
+  #app{display:flex;height:100vh;height:100dvh;width:100vw}
+  #panel{width:392px;min-width:392px;background:var(--panel);display:flex;flex-direction:column;z-index:5;box-shadow:var(--bayang)}
+  #head{padding:18px 18px 0;background:var(--biru);color:#fff;border-bottom:4px solid var(--jingga)}
+  #head .atas{display:flex;align-items:center;gap:10px}
+  #head h1{margin:0;font:700 25px/1.05 var(--f);letter-spacing:-.01em;flex:1}
+  #head .sub{color:var(--dibiru);font-size:13.5px;margin:5px 0 16px}
+  #tabs{display:flex;gap:2px;margin:0 -8px}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 4px 8px;border:0;border-radius:var(--r) var(--r) 0 0;background:none;color:var(--dibiru);font:600 13px/1.1 var(--f);cursor:pointer;transition:background-color .15s,color .15s}
+  .tab .ik{width:19px;height:19px}
+  .tab:hover{background:var(--biru2);color:#fff}
+  .tab.on{background:var(--jingga);color:var(--tinta)}
+  #filter{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px;background:var(--panel2);border-bottom:1px solid var(--line)}
+  .chip{display:flex;align-items:center;gap:7px;min-height:30px;padding:0 11px;border:1px solid var(--line2);border-radius:15px;background:var(--panel);color:var(--txt);font:600 13px/1 var(--f);cursor:pointer;transition:background-color .15s}
+  .chip:hover{border-color:var(--biru3)}
+  .chip .cdot{width:10px;height:10px;border-radius:50%;background:var(--kc);box-shadow:inset 0 0 0 2px var(--kc)}
+  .chip .cn{font:600 13px/1 var(--fsc);color:var(--mut)}
+  .chip.off{background:none;border-style:dashed;color:var(--mut)}
+  .chip.off .cdot{background:none}
+  #body{flex:1;overflow-y:auto;padding:14px 18px 24px}
+  label{display:block;margin:14px 0 5px;font-weight:600;font-size:13.5px}
+  #body>label:first-child{margin-top:0}
+  .hint{color:var(--mut);font-size:13.5px;margin:8px 0}
+  .count{font:700 17px/1.25 var(--f);margin:20px 0 6px}
+  .daop{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--txt);font:600 15px/1.2 var(--f);text-align:left;cursor:pointer}
+  .daop>span:first-of-type{flex:1}
+  .daop .ik{color:var(--mut);transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+  .daop[aria-expanded=true] .ik{transform:rotate(90deg)}
+  .daop:hover{color:var(--acc)}
+  .daop .cnt{font:700 17px/1 var(--fsc);font-variant-numeric:tabular-nums;color:var(--jam)}
+  .card{padding:10px 8px 10px 27px;border-bottom:1px solid var(--line);cursor:pointer}
+  .card:hover{background:var(--panel2)}
+  .card .t1{display:flex;gap:9px;align-items:baseline}
+  .kname{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .badge{font:600 12.5px/1 var(--f);color:var(--kc)}
+  .kmeta{font-size:13px;color:var(--mut);margin-top:3px}
   .kmeta b{color:var(--txt);font-weight:600}
-  table{width:100%;border-collapse:collapse;font-size:12px}
-  th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}
-  th{color:var(--mut);font-weight:600;font-size:11px;position:sticky;top:0;background:var(--panel)}
-  td.tm{font-variant-numeric:tabular-nums;color:var(--acc)}
-  .ls{color:var(--mut);font-style:italic}
-  .tkn{color:#3fb950;font-weight:600}
-  .tkn::after{content:' ◆';font-size:9px}
-  .tkp{font-size:11px;color:#3fb950;margin-top:2px;font-variant-numeric:tabular-nums}
-  .tkleg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:11px;color:var(--mut);margin:4px 0 6px}
-  .tkleg label{display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;color:var(--txt);font-size:11px}
-  .tkleg input{width:auto;margin:0}
-  .acbox{background:var(--panel2);border:1px solid var(--line);border-radius:7px;margin-top:4px;max-height:240px;overflow-y:auto}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--mut);font-weight:600;font-size:12.5px;position:sticky;top:-14px;background:var(--panel);z-index:1}
+  td:first-child,th:first-child{padding-left:0}
+  tr[data-klik]{cursor:pointer} tr[data-klik]:hover td{background:var(--panel2)}
+  td.tm{font-size:15px;white-space:nowrap}
+  .ls{color:var(--mut)}
+  .tkn{color:var(--ok);font-weight:600}
+  .tkp{font-size:12.5px;color:var(--ok);margin-top:2px}
+  .tkleg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:13px;color:var(--mut);margin:4px 0 8px}
+  .tkleg label{display:flex;align-items:center;gap:7px;margin:0;min-height:30px;cursor:pointer;color:var(--txt)}
+  .acbox{background:var(--panel);border:1px solid var(--line2);border-radius:var(--r);margin-top:5px;max-height:280px;overflow-y:auto;box-shadow:var(--bayang)}
   .acbox:empty{display:none}
-  .aci{padding:8px 10px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--line)}
+  .aci{padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
   .aci:last-child{border-bottom:none}
-  .aci:hover,.aci:active{background:var(--panel)}
-  .aci span{color:var(--mut);font-size:11px}
+  .aci:hover,.aci:active{background:var(--panel2)}
+  .aci span{color:var(--mut);font-size:13px}
   .aci.muted{color:var(--mut);cursor:default}
-  .daop{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:9px 11px;margin:5px 0;cursor:pointer;font-size:13px;font-weight:600;user-select:none}
-  .daop:hover{border-color:var(--acc)}
-  .daop .cnt{background:var(--acc);color:#1a1200;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:700}
-  .detbar{position:sticky;top:0;background:var(--panel);padding-bottom:8px;margin-bottom:4px;z-index:3}
-  .dethead{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:2px 0}
-  .dethead .kname{font-size:15px;font-weight:600}
-  .detrel{color:var(--mut);font-size:12px;margin:3px 0 7px}
-  .detstatus{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:12px;margin-bottom:9px;line-height:1.5}
-  .detsar{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:8px 9px;margin-bottom:9px}
-  .sarhd{font-size:12px;font-weight:600;margin-bottom:6px}
-  .sarwrap{display:flex;flex-wrap:wrap;gap:4px}
-  .sar{font-size:11px;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:2px 6px;color:var(--mut);cursor:help}
-  .sar b{color:var(--txt);font-weight:700}
-  .sarnote{font-size:10px;color:var(--mut);margin-top:6px;line-height:1.4}
-  .xing{font-size:10px;margin-top:2px;line-height:1.35}
-  .xing b{font-weight:700}
-  .wpause{color:#ff6b6b;font-weight:700}
-  .xleg{font-size:10px;color:var(--mut);margin:2px 0 6px;line-height:1.5}
-  .det td:first-child{color:var(--mut);width:14px;text-align:center}
-  .det .now{background:rgba(240,168,48,.16)}
-  #map{flex:1;position:relative}
-  #clockbar{position:absolute;left:0;right:0;bottom:0;background:rgba(13,17,23,.92);border-top:1px solid var(--line);padding:8px 14px;display:flex;align-items:center;gap:12px;z-index:4;backdrop-filter:blur(4px)}
-  #clock{font-variant-numeric:tabular-nums;font-size:22px;font-weight:700;letter-spacing:1px;min-width:108px}
-  #clock small{font-size:11px;color:var(--mut);font-weight:400;display:block;margin-top:-3px}
-  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:7px;padding:7px 11px;font-size:13px;cursor:pointer}
-  .btn:hover{border-color:var(--acc)}
-  .btn.pri{background:var(--acc);color:#1a1200;border-color:var(--acc);font-weight:700}
-  #slider{flex:1;accent-color:var(--acc);cursor:pointer}
-  select.sp{width:auto;padding:7px 8px}
-  #runcount{position:absolute;top:10px;right:10px;background:rgba(13,17,23,.9);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:12px;z-index:4}
-  #satBtn{position:absolute;top:48px;right:10px;z-index:4;padding:5px 10px;font-size:12px;background:rgba(13,17,23,.9)}
-  #satBtn.on{border-color:var(--acc);color:var(--acc)}
-  #runcount b{color:var(--acc);font-size:15px}
-  .train-mk{display:flex;align-items:center;gap:3px;transform:translate(-50%,-50%);cursor:pointer;white-space:nowrap}
-  .train-dot{width:9px;height:9px;border-radius:50%;border:1.5px solid #0d1117;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
-  .train-lbl{font-size:10px;font-weight:700;background:rgba(13,17,23,.78);padding:0 3px;border-radius:3px;line-height:15px}
-  .maplibregl-popup-content{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;font-size:12px;padding:9px 11px}
-  .maplibregl-popup-content b{color:var(--acc)}
-  .maplibregl-popup-tip{border-top-color:var(--panel2)!important;border-bottom-color:var(--panel2)!important}
-  #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:20;flex-direction:column;gap:10px}
-  .spin{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite}
-  @keyframes s{to{transform:rotate(360deg)}}
+  #rgo,#rswap{width:100%}
+  #rswap{margin-top:10px} #rgo{margin-top:14px;min-height:44px}
+  .dethead{margin:16px 0 0}
+  .dethead h2{margin:0;font:700 24px/1.12 var(--f);letter-spacing:-.01em;text-wrap:balance}
+  .dethead .baris{display:flex;gap:10px;align-items:baseline;margin-bottom:3px}
+  .dethead .kn{font-size:18px}
+  .detrel{color:var(--mut);margin:5px 0 12px}
+  .detstatus{background:var(--biru);color:#fff;border-radius:var(--r);padding:11px 14px;font-size:15px;font-weight:500;margin-bottom:16px}
+  .detsar{margin-bottom:16px}
+  .sarhd{font-weight:600;margin-bottom:7px}
+  .sarwrap{display:flex;flex-wrap:wrap;gap:3px}
+  .sar{font:600 13px/1 var(--fsc);background:var(--panel2);border:1px solid var(--line2);border-radius:4px;padding:6px 8px;cursor:help}
+  .sar b{color:var(--acc)}
+  .sarnote{font-size:13px;color:var(--mut);margin-top:7px}
+  .xing{display:flex;align-items:baseline;gap:5px;font-size:13px;margin-top:3px;color:var(--mut)}
+  .xing.w0,.xing.w3{color:var(--bad);font-weight:600} .xing.w4{color:var(--ok)}
+  .xleg{font-size:13px;color:var(--mut);margin:0 0 4px}
+  /* daftar perhentian sebagai garis lintas: bagian yang sudah dilalui jingga, titik kecil = lewat langsung */
+  .lintas td{border-bottom:0;padding:6px}
+  .lintas td:first-child,.lintas th:first-child{width:28px;padding:0} .lintas td:first-child{position:relative}
+  .lintas td:first-child::before{content:'';position:absolute;left:8px;top:0;bottom:0;width:4px;background:var(--line2)}
+  .lintas tr.lalu td:first-child::before{background:var(--jingga)}
+  .lintas tbody tr:first-child td:first-child::before{top:15px} .lintas tbody tr:last-child td:first-child::before{bottom:calc(100% - 15px)}
+  .lintas td:first-child::after{content:'';position:absolute;left:3px;top:9px;width:14px;height:14px;border-radius:50%;background:var(--panel);border:3px solid var(--line2)}
+  .lintas tr.lalu td:first-child::after{border-color:var(--jingga)}
+  .lintas tr.lewat td:first-child::after{left:6px;top:12px;width:8px;height:8px;border-width:2px}
+  .lintas tr.lewat{color:var(--mut)} .lintas tr:not(.lewat) td:nth-child(2){font-weight:600}
+  .lintas tr.now td:not(:first-child){background:var(--tint)}
+  .lintas tr.now td:first-child::after{border-color:var(--biru3);background:var(--jingga)}
+  #map{flex:1;position:relative;min-width:0;background:var(--bg);font-family:var(--f)}
+  #alat{position:absolute;top:14px;right:14px;z-index:4;display:flex;align-items:center;gap:8px}
+  #alat .btn,#menuBtn{box-shadow:var(--bayang);border-color:transparent}
+  #runcount{display:flex;align-items:baseline;gap:7px;min-height:36px;padding:0 14px;background:var(--panel);border-radius:var(--r);box-shadow:var(--bayang);font-weight:500}
+  #runcount b{font:700 22px/36px var(--fsc);font-variant-numeric:tabular-nums;color:var(--jam)}
+  #clockbar{position:absolute;left:14px;right:14px;bottom:14px;z-index:4;display:flex;align-items:center;gap:10px;padding:10px 18px 10px 16px;background:var(--panel);border-radius:12px;box-shadow:var(--bayang)}
+  #clock{font:700 34px/1 var(--fsc);font-variant-numeric:tabular-nums;min-width:138px}
+  #clock small{display:block;margin-top:3px;font:500 13px/1.2 var(--f);color:var(--mut)}
+  #play{width:46px;height:46px;padding:0;border-radius:50%} #play .ik{width:20px;height:20px}
+  select.sp{width:auto;min-height:36px;padding:0 6px;font-weight:600}
+  #garis{flex:1;min-width:0;position:relative;height:56px;margin-left:8px}
+  #padat{position:absolute;inset:0;width:100%;height:100%}
+  #slider{position:absolute;left:0;right:0;top:0;width:100%;height:40px;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:ew-resize}
+  #slider::-webkit-slider-runnable-track{height:40px;background:none} #slider::-moz-range-track{height:40px;background:none}
+  #slider::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:40px;border:4px solid transparent;border-width:0 4px;background:var(--jingga);background-clip:padding-box;border-radius:6px}
+  #slider::-moz-range-thumb{width:4px;height:40px;border:0;background:var(--jingga);border-radius:2px}
+  .maplibregl-ctrl-bottom-right{bottom:92px;right:4px} .maplibregl-ctrl-attrib{font-size:11px;background:var(--panel)!important;color:var(--mut)} .maplibregl-ctrl-attrib a,.maplibregl-ctrl-attrib-inner{color:var(--mut)!important}
+  #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--biru);color:#fff;z-index:20;flex-direction:column;gap:16px;font-weight:600;font-size:16px}
+  .muat{width:180px;height:4px;background:var(--biru2);border-radius:2px;overflow:hidden}
+  .muat::after{content:'';display:block;width:40%;height:100%;background:var(--jingga);border-radius:2px;animation:jalan 1.1s ease-in-out infinite alternate}
+  @keyframes jalan{from{transform:translateX(0)}to{transform:translateX(150%)}}
   #menuBtn,#closeP{display:none}
-  #closeP{position:absolute;top:9px;right:12px;padding:4px 10px;font-size:15px;line-height:1.1;z-index:7}
   @media(max-width:760px){
-    #panel{position:absolute;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform .2s;box-shadow:0 0 30px #000}
-    #panel.open{transform:none}
-    #menuBtn{display:block;position:absolute;top:10px;left:10px;z-index:6}
+    #panel{position:absolute;inset:0;width:auto;min-width:0;transform:translateX(-102%);visibility:hidden;transition:transform .24s cubic-bezier(.2,.8,.2,1),visibility .24s}
+    #panel.open{transform:none;visibility:visible}
+    #menuBtn{position:absolute;top:12px;left:12px;z-index:4}
     body.detail #tabs,body.detail #filter{display:none}
-    #clock{font-size:18px;min-width:84px}
+    body.detail #head .sub{margin-bottom:14px}
+    #alat{top:12px;right:12px;gap:6px} #alat .btn span{display:none} #alat .btn{width:42px;padding:0}
+    #runcount{min-height:42px;padding:0 11px} #runcount b{line-height:42px}
+    #clockbar{left:8px;right:8px;bottom:8px;flex-wrap:wrap;padding:10px 12px;gap:8px}
+    #garis{order:-1;flex:0 0 100%;margin:0}
+    #clock{font-size:29px;min-width:0;flex:1} select.sp{min-height:42px}
+    .maplibregl-ctrl-bottom-right{bottom:146px}
   }
 </style>
 </head>
 <body>
+<script src="tema/ikon.js"></script>
 <div id="app">
-  <button id="menuBtn" class="btn">☰ Menu</button>
+  <button id="menuBtn" class="btn"><svg class="ik" aria-hidden="true"><use href="#i-menu"/></svg> Menu</button>
   <div id="panel">
-    <div id="head">
-      <h1>🚆 GAPEKA 2026</h1>
-      <div class="sub">Simulasi Kereta Api Jawa · <span id="statcount">…</span> · <a href="ppka/" style="color:var(--acc);text-decoration:none;font-weight:600">🚦 Main PPKA</a></div>
-      <button id="closeP" class="btn" aria-label="Tutup panel">✕</button>
-    </div>
-    <div id="tabs">
-      <div class="tab on" data-tab="live">Berjalan</div>
-      <div class="tab" data-tab="carika">Cari KA</div>
-      <div class="tab" data-tab="stasiun">Stasiun</div>
-      <div class="tab" data-tab="rute">Rute</div>
+    <div id="head" class="dibiru">
+      <div class="atas"><h1>GAPEKA 2026</h1>
+        <a class="btn pri" href="ppka/"><svg class="ik" aria-hidden="true"><use href="#i-train-track"/></svg> Main PPKA</a>
+        <button id="closeP" class="btn" aria-label="Tutup panel"><svg class="ik" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+      <div class="sub">Simulasi Kereta Api Jawa · <span id="statcount">…</span></div>
+      <div id="tabs">
+        <button class="tab on" data-tab="live"><svg class="ik" aria-hidden="true"><use href="#i-train-front"/></svg>Berjalan</button>
+        <button class="tab" data-tab="carika"><svg class="ik" aria-hidden="true"><use href="#i-search"/></svg>Cari KA</button>
+        <button class="tab" data-tab="stasiun"><svg class="ik" aria-hidden="true"><use href="#i-map-pin"/></svg>Stasiun</button>
+        <button class="tab" data-tab="rute"><svg class="ik" aria-hidden="true"><use href="#i-route"/></svg>Rute</button>
+      </div>
     </div>
     <div id="filter"></div>
     <div id="body"></div>
   </div>
   <div id="map">
-    <button class="btn" id="satBtn" title="Ganti peta dasar: gelap atau citra satelit">🛰 Satelit</button>
-    <div id="runcount"><b id="rc">0</b> kereta berjalan</div>
+    <div id="alat">
+      <div id="runcount"><b id="rc">0</b> kereta berjalan</div>
+      <button class="btn" id="satBtn" title="Ganti peta dasar atau citra satelit" aria-label="Citra satelit"><svg class="ik" aria-hidden="true"><use href="#i-satellite"/></svg><span>Satelit</span></button>
+      <button class="btn" id="temaBtn"></button>
+    </div>
     <div id="clockbar">
+      <button class="btn pri" id="play" aria-label="Jalankan atau jeda"><svg class="ik" aria-hidden="true"><use href="#i-play"/></svg></button>
       <div id="clock">--:--:--<small id="speedlbl">jeda</small></div>
-      <button class="btn pri" id="play">▶</button>
       <button class="btn" id="now">Sekarang</button>
-      <select class="sp" id="speed">
+      <select class="sp" id="speed" aria-label="Kecepatan simulasi">
         <option value="1">1×</option>
         <option value="60">60×</option>
         <option value="300" selected>300×</option>
         <option value="900">900×</option>
       </select>
-      <input type="range" id="slider" min="0" max="86399" value="0" />
+      <div id="garis" title="Tinggi batang = banyaknya kereta yang berjalan pada jam itu"><canvas id="padat"></canvas><input type="range" id="slider" min="0" max="86399" value="0" aria-label="Jam simulasi" /></div>
     </div>
   </div>
 </div>
-<div id="loading"><div class="spin"></div><div>Memuat data GAPEKA…</div></div>
+<div id="loading"><div>Memuat data GAPEKA…</div><div class="muat"></div></div>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -168,15 +186,14 @@ const pad=n=>String(n).padStart(2,'0');
 const hhmm=sec=>{sec=((sec%86400)+86400)%86400;return pad(Math.floor(sec/3600))+':'+pad(Math.floor(sec/60)%60);};
 const hhmmss=sec=>{sec=((sec%86400)+86400)%86400;return hhmm(sec)+':'+pad(Math.floor(sec)%60);};
 const nowSec=()=>{const d=new Date();return d.getHours()*3600+d.getMinutes()*60+d.getSeconds();};
-const colFor=t=>t.jenis==='Komuter'?'#3fb0c9':'#f0a830';
 
 // kategori tampilan (5 jenis) — untuk filter & warna titik
 const KAT={
-  jj:  {n:'KA Jarak Jauh',   c:'#f0a830'},
-  kom: {n:'KA Komuter',      c:'#36c6a0'},
-  jogja:{n:'KRL Solo–Yogya', c:'#3fb0c9'},
-  brg: {n:'KA Barang',       c:'#b08968'},
-  jabo:{n:'KRL Jabodetabek', c:'#9d7bff'}
+  jj:  {n:'KA Jarak Jauh',   c:'#f2600c'},
+  kom: {n:'KA Komuter',      c:'#0f9d6c'},
+  jogja:{n:'KRL Solo–Yogya', c:'#0a8fc9'},
+  brg: {n:'KA Barang',       c:'#96602f'},
+  jabo:{n:'KRL Jabodetabek', c:'#7d4ff0'}
 };
 const KATORDER=['jj','kom','jogja','brg','jabo'];
 const _FR=['cargo','tanker','parcel','service',' trans'];
@@ -207,7 +224,7 @@ const dataSrc = (window.STASIUN && window.KERETA)
                  fetch('app_cross.json').then(r=>r.json()).catch(()=>[]),
                  fetch('app_tarif.json').then(r=>r.json()).catch(()=>({}))]);
 dataSrc.then(([st,tr,rp,sa,cx,tf])=>{ STATIONS=st; TRAINS=tr; RAIL=rp||{}; SARANA=sa||{}; CROSS=cx||[]; TARIF=tf||{}; init(); })
-  .catch(e=>{ $('#loading').innerHTML='<div style="color:#ff5964;padding:20px;text-align:center">Gagal memuat data.<br><small>'+e+'</small></div>'; });
+  .catch(e=>{ $('#loading').innerHTML='<div style="padding:20px;text-align:center">Data GAPEKA gagal dimuat. Periksa koneksi, lalu muat ulang halaman.<br><small>'+e+'</small></div>'; });
 
 // ambil polyline rel antar-stasiun (A->B), balik urutannya bila tersimpan sebagai B->A
 function railPoly(a,b){ const p=RAIL[a+'|'+b]; if(p) return p; const q=RAIL[b+'|'+a]; return q?q.slice().reverse():null; }
@@ -271,46 +288,68 @@ function init(){
   // #5: buka = tampilkan waktu sekarang + langsung play (waktu nyata 1x)
   simSec=nowSec(); speed=1; playing=true;
   const sp=$('#speed'); if(sp) sp.value='1';
-  $('#play').textContent='❚❚'; updSpeedLbl();
+  ikPlay(); updSpeedLbl(); gambarPadat();
   $('#loading').style.display='none';
   rafId=requestAnimationFrame(loop);
 }
+const ikPlay=()=>{ $('#play').innerHTML=ik(playing?'pause':'play'); };
+// kepadatan perjalanan: banyaknya kereta (kategori yang aktif) yang berjalan tiap 15 menit, menjadi latar penggeser jam
+let PADAT=null, padatBin=-1;
+function gambarPadat(){
+  PADAT=new Array(96).fill(0);
+  for(const t of TRAINS){ if(t.t0==null||!katOn[t.kat]) continue; for(let b=Math.ceil(t.t0/900);b*900<=t.t1;b++) PADAT[b%96]++; }
+  lukisPadat();
+}
+function lukisPadat(){
+  const c=$('#padat'), W=c.clientWidth, H=c.clientHeight, d=devicePixelRatio||1; if(!PADAT||!W) return;
+  c.width=W*d; c.height=H*d; const g=c.getContext('2d'); g.scale(d,d);
+  const cs=getComputedStyle(document.documentElement), v=n=>cs.getPropertyValue(n).trim(), mx=Math.max(1,...PADAT), x=u=>6+u*(W-12), bw=(W-12)/96;
+  padatBin=Math.floor(simSec/900);
+  PADAT.forEach((n,i)=>{ const h=Math.max(1,n/mx*36); g.fillStyle=v(i<=padatBin?'--biru3':'--line2'); g.fillRect(x(i/96),40-h,Math.max(1,bw-1),h); });
+  g.fillStyle=v('--mut'); g.font='600 12px Barlow SC,sans-serif'; const lk=W<420?6:3;
+  for(let h=0;h<=24;h+=lk){ g.textAlign=h===0?'left':h===24?'right':'center'; g.fillText(pad(h)+'.00',h===0?0:h===24?W:x(h/24),54); }
+}
 function updSpeedLbl(){ const e=$('#speedlbl'); if(e) e.textContent = !playing ? 'jeda' : (speed==1?'waktu nyata':speed+'× cepat'); }
 
-// ikon pin stasiun (teardrop) — dibuat di canvas agar beda jelas dari titik kereta
-function makePin(){
-  const W=28,H=38,s=2,cv=document.createElement('canvas');
-  cv.width=W*s; cv.height=H*s; const g=cv.getContext('2d'); g.scale(s,s);
-  const body=new Path2D('M14 37 C6 24 2 19 2 13 A12 12 0 1 1 26 13 C26 19 22 24 14 37 Z');
-  g.fillStyle='#c2ccd6'; g.fill(body);
-  g.lineWidth=2; g.strokeStyle='#0d1117'; g.stroke(body);
-  g.beginPath(); g.arc(14,13,4.3,0,Math.PI*2); g.fillStyle='#0d1117'; g.fill();
-  return g.getImageData(0,0,W*s,H*s);
-}
 // ikon kereta: panah kecil yang menunjuk arah gerak (diputar sesuai 'brg')
 function makeTrainIcon(col){
   const S=24,s=2,cv=document.createElement('canvas'); cv.width=S*s; cv.height=S*s;
   const g=cv.getContext('2d'); g.scale(s,s);
   const p=new Path2D('M12 3 L19 20 L12 16 L5 20 Z');           // kepala panah (navigasi)
-  g.lineJoin='round'; g.lineWidth=2.4; g.strokeStyle='#0d1117'; g.stroke(p);
+  g.lineJoin='round'; g.lineWidth=4; g.strokeStyle='#fff'; g.stroke(p);
   g.fillStyle=col; g.fill(p);
   return g.getImageData(0,0,S*s,S*s);
 }
+const ATR='Tiles © Esri · Jadwal: GAPEKA 2026 (KP DJKA 116/2026) · Koordinat: © OpenStreetMap';
+const gelap=()=>document.documentElement.dataset.tema==='gelap';
+// peta dasar dan warna rel mengikuti tema serta pilihan citra satelit
+function dandaniPeta(){
+  const G=gelap(), sat=$('#satBtn').classList.contains('on'), vis=(id,on)=>map.getLayer(id)&&map.setLayoutProperty(id,'visibility',on?'visible':'none');
+  vis('sat',sat); vis('rona',!sat); for(const k of ['base','ref']){ vis(k+'T',!sat&&!G); vis(k+'G',!sat&&G); }
+  map.setPaintProperty('rona','background-color',G?'#1c2c80':'#2f7cff'); map.setPaintProperty('rona','background-opacity',G?.3:.14);
+  if(map.getLayer('net')){ map.setPaintProperty('net','line-color',sat?'#ffd34d':G?'#8c9ff0':'#4a5fc0');
+    map.setPaintProperty('st','circle-stroke-color',G?'#8c9ff0':'#23389a'); map.setPaintProperty('st','circle-color',G?'#131c41':'#fff'); }
+}
+function pasangTema(){ const G=gelap(); $('#temaBtn').innerHTML=ik(G?'sun':'moon')+'<span>'+(G?'Terang':'Gelap')+'</span>'; $('#temaBtn').setAttribute('aria-label','Tampilan '+(G?'terang':'gelap')); }
 function buildMap(){
   map=new maplibregl.Map({
     container:'map',
     style:{
       version:8,
       sources:{
-        base:{type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'],
-          tileSize:256, attribution:'Tiles © Esri · Jadwal: GAPEKA 2026 (KP DJKA 116/2026) · Koordinat: © OpenStreetMap'},
+        baseT:{type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:16,attribution:ATR},
+        baseG:{type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:16, attribution:ATR},
         sat:{type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Citra © Esri, Maxar, Earthstar Geographics'},
-        ref:{type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'],tileSize:256}
+        refT:{type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:16},
+        refG:{type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:16}
       },
-      layers:[{id:'bg',type:'background',paint:{'background-color':'#0d1117'}},
-              {id:'base',type:'raster',source:'base'},
+      layers:[{id:'bg',type:'background',paint:{'background-color':'#dfe6f4'}},
+              {id:'baseT',type:'raster',source:'baseT',layout:{visibility:'none'}},
+              {id:'baseG',type:'raster',source:'baseG',layout:{visibility:'none'}},
+              {id:'rona',type:'background',paint:{'background-color':'#23389a','background-opacity':.08}},
               {id:'sat',type:'raster',source:'sat',layout:{visibility:'none'}},
-              {id:'ref',type:'raster',source:'ref'}]
+              {id:'refT',type:'raster',source:'refT',layout:{visibility:'none'}},
+              {id:'refG',type:'raster',source:'refG',layout:{visibility:'none'}}]
     },
     center:[110.0,-7.4], zoom:6.4, attributionControl:true
   });
@@ -319,6 +358,7 @@ function buildMap(){
   map.addControl(geoCtl,'bottom-right');
   popup=new maplibregl.Popup({closeButton:false,offset:12});
   map.on('load',()=>{
+    dandaniPeta();
     // jaringan rel asli (polyline OSM yang sudah di-route mengikuti lekuk rel)
     const feats=Object.values(RAIL).map(poly=>({type:'Feature',geometry:{type:'LineString',coordinates:poly}}));
     // fallback garis lurus hanya untuk pasangan stasiun yang tak punya jalur rel
@@ -334,16 +374,16 @@ function buildMap(){
       }
     }
     map.addSource('net',{type:'geojson',data:{type:'FeatureCollection',features:feats}});
-    map.addLayer({id:'net',type:'line',source:'net',paint:{'line-color':'#3a4e5f','line-width':['interpolate',['linear'],['zoom'],6,0.9,11,2.2,17,3]}});
+    map.addLayer({id:'net',type:'line',source:'net',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#4a5fc0','line-width':['interpolate',['linear'],['zoom'],6,1.3,11,2.8,17,4]}});
     // stations
     const sf=Object.entries(STATIONS).filter(([k,v])=>v.la!=null).map(([k,v])=>({type:'Feature',properties:{k,n:v.n},geometry:{type:'Point',coordinates:[v.lo,v.la]}}));
     map.addSource('st',{type:'geojson',data:{type:'FeatureCollection',features:sf}});
-    if(!map.hasImage('stpin')) map.addImage('stpin', makePin(), {pixelRatio:2});
-    map.addLayer({id:'st',type:'symbol',source:'st',layout:{
-      'icon-image':'stpin','icon-anchor':'bottom','icon-allow-overlap':true,'icon-ignore-placement':true,
-      'icon-size':['interpolate',['linear'],['zoom'],6,0.24,10,0.42,13,0.56]}});
     map.addSource('sel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-    map.addLayer({id:'sel',type:'line',source:'sel',paint:{'line-color':'#ff5964','line-width':3,'line-opacity':0.85}});
+    map.addLayer({id:'sel',type:'line',source:'sel',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#ff7f1f','line-width':['interpolate',['linear'],['zoom'],6,4,12,7]}});
+    // stasiun: titik di atas garis rel; lingkaran bening 'stk' memperluas daerah klik
+    map.addLayer({id:'st',type:'circle',source:'st',paint:{'circle-radius':['interpolate',['linear'],['zoom'],6,1,9,3,12,5.5],'circle-stroke-width':['interpolate',['linear'],['zoom'],6,.7,9,1.8,12,2.5]}});
+    map.addLayer({id:'stk',type:'circle',source:'st',paint:{'circle-radius':['interpolate',['linear'],['zoom'],6,4,9,10,12,15],'circle-opacity':0}});
+    dandaniPeta();
     // kereta berjalan sebagai layer titik (ringan untuk ratusan kereta); klik -> nama + detail
     map.addSource('trains',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     for(const k in KAT) if(!map.hasImage('tr-'+k)) map.addImage('tr-'+k, makeTrainIcon(KAT[k].c), {pixelRatio:2});
@@ -351,16 +391,16 @@ function buildMap(){
       'icon-image':['concat','tr-',['get','kat']],
       'icon-rotate':['get','brg'],'icon-rotation-alignment':'map',
       'icon-allow-overlap':true,'icon-ignore-placement':true,
-      'icon-size':['interpolate',['linear'],['zoom'],6,0.5,10,0.75,13,1.0]}});
+      'icon-size':['interpolate',['linear'],['zoom'],6,0.55,10,0.85,13,1.1]}});
     map.on('mouseenter','trains',e=>{ map.getCanvas().style.cursor='pointer'; const p=e.features[0].properties;
       popup.setLngLat(e.features[0].geometry.coordinates).setHTML('<b>KA '+p.no+'</b> '+p.nama).addTo(map); });
     map.on('mouseleave','trains',()=>{ if(!selTrain){ map.getCanvas().style.cursor=''; popup.remove(); } });
     map.on('click','trains',e=>{ const t=runningById[e.features[0].properties.id]; if(t) showTrain(t); });
-    map.on('mouseenter','st',e=>{map.getCanvas().style.cursor='pointer';
+    map.on('mouseenter','stk',e=>{map.getCanvas().style.cursor='pointer';
       const p=e.features[0].properties;
       popup.setLngLat(e.features[0].geometry.coordinates).setHTML('<b>'+p.n+'</b> ('+p.k+')').addTo(map);});
-    map.on('mouseleave','st',()=>{map.getCanvas().style.cursor='';popup.remove();});
-    map.on('click','st',e=>{ openStation(e.features[0].properties.k); });
+    map.on('mouseleave','stk',()=>{map.getCanvas().style.cursor='';popup.remove();});
+    map.on('click','stk',e=>{ if(map.queryRenderedFeatures(e.point,{layers:['trains']}).length) return; openStation(e.features[0].properties.k); });
     // fokus awal ke lokasi pengguna saat ini (memunculkan permintaan izin lokasi)
     setTimeout(()=>{ try{ geoCtl.trigger(); }catch(e){} }, 500);
   });
@@ -408,7 +448,7 @@ function loop(ts){
   if(playing){ const dt=(ts-lastTs)/1000; if(lastTs) simSec=(simSec+dt*speed)%86400; }
   lastTs=ts;
   $('#clock').firstChild.nodeValue=hhmmss(simSec);
-  $('#slider').value=Math.floor(simSec);
+  $('#slider').value=Math.floor(simSec); if(Math.floor(simSec/900)!==padatBin) lukisPadat();
   updateTrains(ts);
   rafId=requestAnimationFrame(loop);
 }
@@ -451,11 +491,10 @@ function bindUI(){
     document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
     el.classList.add('on'); curTab=el.dataset.tab; renderTab();
   });
-  $('#satBtn').onclick=()=>{ const on=$('#satBtn').classList.toggle('on');
-    map.setLayoutProperty('sat','visibility',on?'visible':'none'); map.setLayoutProperty('base','visibility',on?'none':'visible');
-    map.setLayoutProperty('ref','visibility',on?'none':'visible');
-    if(map.getLayer('net')) map.setPaintProperty('net','line-color',on?'#ffd34d':'#3a4e5f'); };
-  $('#play').onclick=()=>{ playing=!playing; $('#play').textContent=playing?'❚❚':'▶'; updSpeedLbl(); };
+  $('#satBtn').onclick=()=>{ $('#satBtn').classList.toggle('on'); dandaniPeta(); };
+  $('#temaBtn').onclick=()=>{ const G=!gelap(); document.documentElement.dataset.tema=G?'gelap':'terang'; localStorage.setItem('tema',G?'gelap':'terang'); pasangTema(); dandaniPeta(); lukisPadat(); }; pasangTema();
+  addEventListener('resize',lukisPadat); document.fonts.ready.then(lukisPadat);
+  $('#play').onclick=()=>{ playing=!playing; ikPlay(); updSpeedLbl(); };
   $('#now').onclick=()=>{ simSec=nowSec(); };
   $('#speed').onchange=e=>{ speed=+e.target.value; updSpeedLbl(); };
   $('#slider').oninput=e=>{ simSec=+e.target.value; };
@@ -466,19 +505,19 @@ function bindUI(){
 function syncMobileChrome(){
   const mob=window.innerWidth<=760, open=$('#panel').classList.contains('open');
   const mb=$('#menuBtn'), cp=$('#closeP');
-  if(mb) mb.style.display=(mob&&!open)?'block':'none';
-  if(cp) cp.style.display=(mob&&open)?'block':'none';
+  if(mb) mb.style.display=(mob&&!open)?'inline-flex':'none';
+  if(cp) cp.style.display=(mob&&open)?'inline-flex':'none';
 }
 function renderFilter(){
   const cnt={}; for(const k of KATORDER) cnt[k]=0;
   for(const t of TRAINS) if(cnt[t.kat]!=null) cnt[t.kat]++;
   $('#filter').innerHTML=KATORDER.map(k=>
-    '<div class="chip '+(katOn[k]?'on':'off')+'" data-k="'+k+'">'
-    +'<span class="cdot" style="background:'+KAT[k].c+'"></span>'+KAT[k].n
-    +' <span class="cn">'+cnt[k]+'</span></div>').join('');
+    '<button class="chip k-'+k+' '+(katOn[k]?'on':'off')+'" data-k="'+k+'" aria-pressed="'+katOn[k]+'">'
+    +'<span class="cdot"></span>'+KAT[k].n
+    +' <span class="cn">'+cnt[k]+'</span></button>').join('');
   $('#filter').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{
     const k=el.dataset.k; katOn[k]=!katOn[k];
-    el.classList.toggle('on',katOn[k]); el.classList.toggle('off',!katOn[k]);
+    el.classList.toggle('on',katOn[k]); el.classList.toggle('off',!katOn[k]); el.setAttribute('aria-pressed',katOn[k]); gambarPadat();
     lastList=0;   // paksa daftar + peta refresh pada frame berikutnya
   });
 }
@@ -489,18 +528,18 @@ function renderTab(){
   else renderRute();
 }
 function renderCariKA(){
-  $('#body').innerHTML='<label>Cari kereta (nama atau nomor)</label>'
+  $('#body').innerHTML='<label for="kasel">Cari kereta (nama atau nomor)</label>'
     +'<input id="kasel" autocomplete="off" placeholder="mis. Argo, Taksaka, 305…" />'
     +'<div id="kaac" class="acbox"></div>'
-    +'<div class="hint">Mencari semua kereta — baik yang sedang berjalan maupun tidak.</div>';
+    +'<div class="hint">Mencari semua kereta, baik yang sedang berjalan maupun tidak.</div>';
   const inp=$('#kasel'), ac=$('#kaac');
   const render=()=>{
     cariState=inp.value;
     const q=inp.value.trim().toLowerCase(); if(!q){ac.innerHTML='';return;}
     const res=TRAINS.filter(t=>t.nama.toLowerCase().includes(q)||t.no.toLowerCase().includes(q))
       .sort((a,b)=>a.nama.localeCompare(b.nama)||(+a.no-+b.no)).slice(0,25);
-    ac.innerHTML=res.map(t=>'<div class="aci" data-id="'+t.no+'|'+t.a+t.b+'|'+t.stops[0].dep+'">'
-      +'<b style="color:var(--acc)">KA '+t.no+'</b> '+t.nama+' <span>'+t.a+'→'+t.b+'</span></div>').join('')
+    ac.innerHTML=res.map(t=>'<div class="aci" tabindex="0" data-klik data-id="'+t.no+'|'+t.a+t.b+'|'+t.stops[0].dep+'">'
+      +'<b class="kn k-'+t.kat+'">KA '+t.no+'</b> '+t.nama+' <span>'+t.a+'→'+t.b+'</span></div>').join('')
       ||'<div class="aci muted">Tidak ada kereta cocok</div>';
     ac.querySelectorAll('.aci[data-id]').forEach(el=>el.onclick=()=>focusTrainById(el.dataset.id));
   };
@@ -521,15 +560,15 @@ function daopOf(lo,la){
   return 9;
 }
 let lastRunning=[];
-function katBadge(t){const c=KAT[t.kat].c;return '<span class="badge" style="color:'+c+';background:'+c+'22">'+KAT[t.kat].n+'</span>';}
+function katBadge(t){return '<span class="badge k-'+t.kat+'">'+KAT[t.kat].n+'</span>';}
 function cardHTML(t){
-  return '<div class="card" onclick="focusTrainById(\''+t.no+'|'+t.a+t.b+'|'+t.stops[0].dep+'\')">'
-    +'<div class="t1"><span class="knum">KA '+t.no+'</span><span class="kname">'+t.nama+'</span>'
+  return '<div class="card" tabindex="0" data-klik onclick="focusTrainById(\''+t.no+'|'+t.a+t.b+'|'+t.stops[0].dep+'\')">'
+    +'<div class="t1"><span class="kn k-'+t.kat+'">KA '+t.no+'</span><span class="kname">'+t.nama+'</span>'
     +katBadge(t)+'</div>'
     +'<div class="kmeta">'+statusText(t,t._pos)+'</div></div>';
 }
 function renderLive(running){
-  if(!running){ $('#body').innerHTML='<div class="hint">Kereta yang sedang berjalan, dikelompokkan per Daerah Operasi. Ketuk Daop untuk buka/tutup.</div><div id="livelist"></div>'; renderLive(lastRunning); return; }
+  if(!running){ $('#body').innerHTML='<div class="hint" style="margin-top:0">Dikelompokkan menurut Daerah Operasi. Ketuk salah satunya untuk melihat keretanya.</div><div id="livelist"></div>'; renderLive(lastRunning); return; }
   lastRunning=running;
   const list=$('#livelist'); if(!list) return;
   const groups={}; for(let d=1;d<=9;d++) groups[d]=[];
@@ -537,11 +576,13 @@ function renderLive(running){
   let html='';
   for(let d=1;d<=9;d++){ const g=groups[d]; if(!g.length) continue;
     const open=!!daopOpen[d];
-    html+='<div class="daop" data-d="'+d+'"><span>'+(open?'▾':'▸')+' '+DAOP[d]+'</span><span class="cnt">'+g.length+'</span></div>';
+    html+='<button class="daop" data-d="'+d+'" aria-expanded="'+open+'">'+ik('chevron-right')+'<span>'+DAOP[d]+'</span><span class="cnt">'+g.length+'</span></button>';
     if(open){ g.sort((a,b)=>a.nama.localeCompare(b.nama)); html+=g.map(cardHTML).join(''); }
   }
+  const fk=document.activeElement&&list.contains(document.activeElement)?[...list.querySelectorAll('.daop,.card')].indexOf(document.activeElement):-1;   // fokus papan ketik bertahan saat daftar disegarkan
   list.innerHTML=html||'<div class="hint">Tidak ada kereta berjalan pada jam ini.</div>';
   list.querySelectorAll('.daop').forEach(el=>el.onclick=()=>{ const d=+el.dataset.d; daopOpen[d]=!daopOpen[d]; renderLive(lastRunning); });
+  if(fk>=0){ const e=list.querySelectorAll('.daop,.card')[fk]; if(e) e.focus({preventScroll:true}); }
 }
 let selTrain=null, prevTab='live';
 window.focusTrainById=id=>{ const [no,ab,dep]=id.split('|'); const t=TRAINS.find(x=>x.no===no&&x.a+x.b===ab&&String(x.stops[0].dep)===dep); if(t)showTrain(t); };
@@ -570,16 +611,13 @@ function saranaHTML(t){
   if(!['jj','kom','brg'].includes(t.kat)) return '';
   const s=SARANA[t.no]; if(!s||!s.c||!s.c.length) return '';
   const chips=s.c.map(x=>'<span class="sar" title="'+(KODE[x[0]]||x[0])+'">'+x[0]+' <b>×'+x[1]+'</b></span>').join('');
-  return '<div class="detsar"><div class="sarhd">🚃 Sarana · '+(s.cars||s.c.reduce((a,x)=>a+x[1],0))+' kereta'
+  return '<div class="detsar"><div class="sarhd">Sarana · '+(s.cars||s.c.reduce((a,x)=>a+x[1],0))+' kereta'
     +(s.lok?' · Lok '+s.lok:'')+(s.dipo?' · Dipo '+s.dipo:'')+'</div>'
     +'<div class="sarwrap">'+chips+'</div>'
     +'<div class="sarnote">Rangkaian pokok GAPEKA 2026 (per 1 rangkaian'+(s.rangk>1?', dibagi '+s.rangk+' set':'')+'). Arahkan kursor ke kode untuk jenis keretanya.</div></div>';
 }
 const XT={
-  0:{i:'⊗',t:'Tunggu silang',  c:'#ff6b6b',w:1},
-  1:{i:'⊗',t:'Bersilang',      c:'#ff8f6b',w:0},
-  3:{i:'»',t:'Tunggu disusul', c:'#ff6b6b',w:1},
-  4:{i:'»',t:'Menyusul',       c:'#3fb950',w:0}
+  0:{t:'Tunggu silang'}, 1:{t:'Bersilang'}, 3:{t:'Tunggu disusul'}, 4:{t:'Menyusul'}
 };
 function renderDetail(t){
   const p=t._pos||positionAt(t,simSec);
@@ -588,23 +626,20 @@ function renderDetail(t){
   const rows=t.stops.map((s,i)=>{
     const t1=s.ls?'<span class="ls">'+(s.arr!=null?hhmm(s.arr):'Ls')+'</span>':(s.arr!=null?hhmm(s.arr):'–');
     const t2=s.ls?'':(s.dep!=null?hhmm(s.dep):'–');
-    const now = p && i===p.toIdx ? ' class="now"' : '';
-    const dot = p ? (i<=p.fromIdx?'●':'○') : '·';
+    const now=' class="'+(p&&i<=p.fromIdx?'lalu ':'')+(s.ls?'lewat ':'')+(p&&i===p.toIdx?'now':'')+'"';
     const evs=cmap[i]||[];
-    const wait=evs.some(e=>e[2]===0||e[2]===3);
     const xing=evs.map(e=>{const d=XT[e[2]]||XT[1], o=TRAINS[e[1]];
-      return '<div class="xing" style="color:'+d.c+'">'+d.i+' '+(d.w?'<b>'+d.t+'</b>':d.t)+' <b>KA '+o.no+'</b> '+o.nama+'</div>';}).join('');
-    return '<tr'+now+'><td>'+dot+'</td><td>'+(wait?'<span class="wpause">⏸</span> ':'')+s.n+xing+'</td><td class="tm">'+t1+'</td><td class="tm">'+t2+'</td></tr>';
+      return '<div class="xing w'+e[2]+'">'+(e[2]===0||e[2]===3?ik('hourglass'):'')+'<span>'+d.t+' KA '+o.no+' '+o.nama+'</span></div>';}).join('');
+    return '<tr'+now+'><td></td><td>'+s.n+xing+'</td><td class="tm">'+t1+'</td><td class="tm">'+t2+'</td></tr>';
   }).join('');
-  const xleg = ncross?'<div class="xleg">'+ncross+' papasan · <span style="color:#ff6b6b">⏸ tunggu</span> · <span style="color:#ff8f6b">⊗ bersilang</span> · <span style="color:#3fb950">» menyusul</span></div>':'';
-  $('#body').innerHTML='<div class="det"><div class="detbar"><button class="btn" id="detback">← Kembali</button></div>'
-    +'<div class="dethead"><span class="knum">KA '+t.no+'</span><span class="kname">'+t.nama+'</span>'
-    +katBadge(t)+'</div>'
+  const xleg = ncross?'<div class="xleg">Bersilang atau susul-menyusul '+ncross+' kali di perjalanan ini.</div>':'';
+  $('#body').innerHTML='<div class="det"><button class="btn" id="detback">'+ik('arrow-left')+' Kembali</button>'
+    +'<div class="dethead"><div class="baris"><span class="kn k-'+t.kat+'">KA '+t.no+'</span>'+katBadge(t)+'</div><h2>'+t.nama+'</h2></div>'
     +'<div class="detrel">'+(STATIONS[t.a]?STATIONS[t.a].n:t.a)+' → '+(STATIONS[t.b]?STATIONS[t.b].n:t.b)+' · '+t.stops.length+' perhentian</div>'
     +'<div class="detstatus" id="detStatus">'+(p?statusText(t,p):'Tidak sedang berjalan pada jam ini')+'</div>'
     +saranaHTML(t)
     +xleg
-    +'<table><thead><tr><th></th><th>Stasiun</th><th>Dtg</th><th>Brkt</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    +'<table class="lintas"><thead><tr><th></th><th>Stasiun</th><th>Tiba</th><th>Brkt</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
   $('#detback').onclick=closeDetail;
 }
 function closeDetail(){
@@ -620,12 +655,12 @@ function closeDetail(){
 function attachAC(inputSel, acSel, onPick){
   const inp=$(inputSel), ac=$(acSel);
   const render=q=>{
-    q=q.trim().toLowerCase();
+    q=q.trim().toLowerCase().replace(/ \([a-z0-9]+\)$/,'');   // isian hasil pilihan 'Nama (KODE)' tetap dikenali
     if(!q){ ac.innerHTML=''; return; }
     const res=Object.entries(STATIONS)
       .filter(([k,v])=>v.n.toLowerCase().includes(q)||k.toLowerCase()===q)
       .sort((a,b)=>a[1].n.localeCompare(b[1].n)).slice(0,14);
-    ac.innerHTML=res.map(([k,v])=>'<div class="aci" data-k="'+k+'">'+v.n+' <span>('+k+')</span></div>').join('')
+    ac.innerHTML=res.map(([k,v])=>'<div class="aci" tabindex="0" data-klik data-k="'+k+'">'+v.n+' <span>('+k+')</span></div>').join('')
       || '<div class="aci muted">Tidak ada stasiun cocok</div>';
     ac.querySelectorAll('.aci[data-k]').forEach(el=>el.onclick=()=>{
       const k=el.dataset.k; inp.value=STATIONS[k].n+' ('+k+')'; ac.innerHTML='';
@@ -636,7 +671,7 @@ function attachAC(inputSel, acSel, onPick){
   inp.onfocus=()=>render(inp.value);
 }
 function renderStasiun(){
-  $('#body').innerHTML='<label>Cari stasiun</label><input id="stsel" autocomplete="off" placeholder="Ketik nama stasiun…" />'
+  $('#body').innerHTML='<label for="stsel">Cari stasiun</label><input id="stsel" autocomplete="off" placeholder="Ketik nama stasiun…" />'
     +'<div id="stac" class="acbox"></div><div id="stout"></div>';
   attachAC('#stsel','#stac', openStation);
   if(staState && STATIONS[staState]) openStation(staState);   // muat ulang stasiun terakhir
@@ -659,16 +694,16 @@ function openStation(code){
     +'<table><thead><tr><th>Jam</th><th>KA</th><th>Kereta</th><th>Arah</th></tr></thead><tbody>'
     +rows.map(r=>{const s=r.s; const time=s.ls?'<span class="ls">'+(s.arr!=null?hhmm(s.arr):'Ls')+'</span>'
         :(s.dep!=null?hhmm(s.dep):(s.arr!=null?hhmm(s.arr):'–'));
-      return '<tr style="cursor:pointer" onclick="focusTrainById(\''+r.t.no+'|'+r.t.a+r.t.b+'|'+r.t.stops[0].dep+'\')">'
-        +'<td class="tm">'+time+'</td><td>'+r.t.no+'</td><td>'+r.t.nama+'</td><td>'+r.t.a+'→'+r.t.b+'</td></tr>';}).join('')
+      return '<tr tabindex="0" data-klik onclick="focusTrainById(\''+r.t.no+'|'+r.t.a+r.t.b+'|'+r.t.stops[0].dep+'\')">'
+        +'<td class="tm">'+time+'</td><td class="kn k-'+r.t.kat+'">'+r.t.no+'</td><td>'+r.t.nama+'</td><td>'+r.t.a+'→'+r.t.b+'</td></tr>';}).join('')
     +'</tbody></table>';
 }
 
 function renderRute(){
-  $('#body').innerHTML='<label>Stasiun asal</label><input id="ra" autocomplete="off" placeholder="ketik stasiun asal…" /><div id="raac" class="acbox"></div>'
-    +'<button class="btn" id="rswap" style="margin:6px 0;width:100%">⇅ Tukar asal ↔ tujuan</button>'
-    +'<label>Stasiun tujuan</label><input id="rb" autocomplete="off" placeholder="ketik stasiun tujuan…" /><div id="rbac" class="acbox"></div>'
-    +'<button class="btn pri" id="rgo" style="margin-top:10px;width:100%">Cari kereta</button><div id="rout"></div>';
+  $('#body').innerHTML='<label for="ra">Stasiun asal</label><input id="ra" autocomplete="off" placeholder="ketik stasiun asal…" /><div id="raac" class="acbox"></div>'
+    +'<button class="btn" id="rswap">'+ik('arrow-up-down')+' Tukar asal dan tujuan</button>'
+    +'<label for="rb">Stasiun tujuan</label><input id="rb" autocomplete="off" placeholder="ketik stasiun tujuan…" /><div id="rbac" class="acbox"></div>'
+    +'<button class="btn pri" id="rgo">Cari kereta</button><div id="rout"></div>';
   attachAC('#ra','#raac');
   attachAC('#rb','#rbac');
   $('#rgo').onclick=doRute;
@@ -691,7 +726,7 @@ let showTarif=localStorage.getItem('showTarif')==='1';   // harga tarif khusus: 
 function tarifTxt(p){ return ['Eks','Bis','Eko'].map((k,i)=>p[i]?k+' '+rp(p[i]):'').filter(Boolean).join(' · '); }
 function doRute(){
   const a=codeFromInput($('#ra').value), b=codeFromInput($('#rb').value);
-  if(!a||!b){ $('#rout').innerHTML='<div class="hint">Stasiun tidak dikenali.</div>'; return; }
+  if(!a||!b){ $('#rout').innerHTML='<div class="hint">Stasiun tidak dikenali. Ketik namanya, lalu pilih dari saran yang muncul.</div>'; return; }
   ruteState={a:$('#ra').value, b:$('#rb').value};   // simpan untuk dimuat ulang saat kembali
   const res=[];
   for(const t of TRAINS){
@@ -712,8 +747,8 @@ function doRute(){
       +'<label><input type="checkbox" id="tkchk"'+(showTarif?' checked':'')+'> Tampilkan harga</label></div>'
       +(showTarif?'<div class="hint">Tarif khusus dijual dari sisa kursi, mulai 2 jam sebelum berangkat (loket / Access by KAI), tidak dapat direduksi.</div>':''):'')
     +(res.length?'<table><thead><tr><th>KA</th><th>Kereta</th><th>Brkt</th><th>Tiba</th><th>Lama</th></tr></thead><tbody>'
-    +res.map(r=>'<tr style="cursor:pointer" onclick="focusTrainById(\''+r.t.no+'|'+r.t.a+r.t.b+'|'+r.t.stops[0].dep+'\')">'
-      +'<td>'+r.t.no+'</td><td>'+(r.tk?'<span class="tkn" title="Tarif khusus: '+tarifTxt(r.tk)+'">'+r.t.nama+'</span>'+(showTarif?'<div class="tkp">'+tarifTxt(r.tk)+'</div>':''):r.t.nama)+'</td><td class="tm">'+hhmm(r.dep)+'</td><td class="tm">'+hhmm(r.arr)+'</td>'
+    +res.map(r=>'<tr tabindex="0" data-klik onclick="focusTrainById(\''+r.t.no+'|'+r.t.a+r.t.b+'|'+r.t.stops[0].dep+'\')">'
+      +'<td class="kn k-'+r.t.kat+'">'+r.t.no+'</td><td>'+(r.tk?'<span class="tkn" title="Tarif khusus: '+tarifTxt(r.tk)+'">'+r.t.nama+'</span>'+(showTarif?'<div class="tkp">'+tarifTxt(r.tk)+'</div>':''):r.t.nama)+'</td><td class="tm">'+hhmm(r.dep)+'</td><td class="tm">'+hhmm(r.arr)+'</td>'
       +'<td>'+Math.floor(r.dur/3600)+'j '+pad(Math.floor(r.dur/60)%60)+'m</td></tr>').join('')
     +'</tbody></table>':'<div class="hint">Tidak ada kereta langsung untuk rute ini.</div>');
   const ck=$('#tkchk'); if(ck) ck.onchange=()=>{ showTarif=ck.checked; localStorage.setItem('showTarif',showTarif?'1':'0'); doRute(); };

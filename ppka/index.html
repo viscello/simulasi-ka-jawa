@@ -5,182 +5,234 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Meja PPKA · GAPEKA 2026</title>
 <link rel="icon" href="../icon.svg">
+<meta name="theme-color" content="#23389a">
+<link rel="stylesheet" href="../tema/tema.css">
+<script>document.documentElement.dataset.tema=localStorage.getItem('ppka_theme')==='terang'?'terang':'gelap';</script>
 <style>
-  :root{--bg:#0d1117;--panel:#161b22;--panel2:#1c232c;--line:#2b333d;--txt:#e6edf3;--mut:#8b949e;--acc:#f0a830;--ok:#3fb950;--bad:#ff5964;--yel:#e3b341}
-  *{box-sizing:border-box}
-  #boardwrap{background:#05070a}
-  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  a{color:var(--acc)}
-  #app{display:flex;flex-direction:column;height:100%}
-  #top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
-  #top h1{font-size:15px;margin:0;white-space:nowrap}
+  html,body{overflow:hidden;font-size:13.5px}
+  #app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+  #top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:9px 14px;background:var(--biru);color:#fff;border-bottom:4px solid var(--jingga)}
+  #top h1{display:flex;flex-direction:column;margin:0;font:700 19px/1.1 var(--f);white-space:nowrap}
+  #top h1 small{font:500 12.5px/1.2 var(--f);color:var(--dibiru)}
   #top .grp{display:flex;align-items:center;gap:6px}
-  .btn{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer;font:inherit}
-  .btn:hover{border-color:var(--acc)}
-  .btn.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
-  .btn.pri{background:var(--acc);color:#111;font-weight:700;border-color:var(--acc)}
-  select,input{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:inherit}
-  #clock{font:700 22px/1 ui-monospace,Consolas,monospace;color:var(--acc);min-width:110px}
-  .stat{font-size:12px;color:var(--mut)} .stat b{color:var(--txt);font-size:14px}
-  #main{flex:1;display:flex;min-height:0}
-  #boardwrap{flex:1;overflow:auto;position:relative;min-width:0}
+  #top .btn{padding:0 11px;min-height:34px}
+  #top .ujung{margin-left:auto}
+  #clock{font:700 30px/1 var(--fsc);font-variant-numeric:tabular-nums;min-width:112px}
+  #speeds{gap:0!important;background:rgba(255,255,255,.1);border-radius:var(--r)}
+  #speeds .btn{background:none;padding:0 9px}
+  #speeds .btn.on{background:#fff}
+  .angka{gap:16px!important}
+  .stat{display:flex;flex-direction:column;font:500 12.5px/1.15 var(--f);color:var(--dibiru)}
+  .stat b{font:700 17px/1.1 var(--fsc);font-variant-numeric:tabular-nums;color:#fff}
+  #main{flex:1;display:flex;min-height:0;position:relative}
+  #boardwrap{flex:1;overflow:auto;position:relative;min-width:0;background:#000}
   #board{display:block}
-  #side{width:380px;max-width:42vw;border-left:1px solid var(--line);display:flex;flex-direction:column;background:var(--panel);min-height:0}
-  #side h3{margin:0;padding:8px 10px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--line)}
+  #side{width:392px;max-width:42vw;display:flex;flex-direction:column;background:var(--panel);min-height:0;box-shadow:var(--bayang);z-index:2}
+  #side h2{margin:0;padding:12px 14px 7px;font:700 15px/1.2 var(--f)}
+  .stabs{display:none}
   #list{flex:1;overflow:auto;min-height:0}
-  #list table{width:100%;border-collapse:collapse;font-size:12px}
-  #list td,#list th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-  #list th{position:sticky;top:0;background:var(--panel);color:var(--mut);font-weight:600;font-size:11px}
-  #list tr.need{background:#ff596418}
+  #list td,#list th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  #list td:first-child,#list th:first-child{padding-left:14px}
+  #list th{position:sticky;top:0;background:var(--panel);color:var(--mut);font-weight:600;font-size:12.5px;z-index:1}
+  #list tr[data-id]{cursor:pointer} #list tr[data-id]:hover td{background:var(--panel2)}
+  #list tr.need td{background:var(--badbg)}
   #list tr.need td.st{color:var(--bad);font-weight:700}
-  #list tr.act td.st{color:var(--yel)}
-  #list tr.fin{opacity:.45}
-  #list .tm{font-variant-numeric:tabular-nums;color:var(--acc)}
-  #blk{border-bottom:1px solid var(--line);padding:6px 8px;display:flex;flex-direction:column;gap:6px;max-height:46%;overflow:auto}
-  .bl{border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:var(--panel2)}
-  .bl .hd{font-weight:700;font-size:12px;margin-bottom:3px;display:flex;justify-content:space-between}
-  .bl .r{display:flex;align-items:center;gap:6px;font-size:11.5px;margin:2px 0;flex-wrap:wrap}
-  .bl .r .lb{color:var(--mut);width:60px;flex:none;white-space:nowrap}
+  #list tr.act td.st{color:var(--yel);font-weight:600}
+  #list tr.fin td{color:var(--mut)} #list tr.fin .kn,#list tr.fin .tm{color:var(--mut)}
+  #list .tm,#dbody .tm{font-size:15px}
+  .kecil{color:var(--mut);font-size:12.5px}
+  #blk{border-bottom:1px solid var(--line);padding:0 14px 8px;max-height:44%;overflow:auto;flex:none}
+  .bl{padding:9px 0;border-top:1px solid var(--line)} .bl:first-child{border-top:0;padding-top:0}
+  .bl .hd{font-weight:700;font-size:14.5px;margin-bottom:4px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .bl .hd span+span{color:var(--mut);font-weight:500;font-size:12.5px}
+  .bl .r{display:flex;align-items:center;gap:8px;font-size:13px;margin:3px 0;flex-wrap:wrap}
+  .bl .r .lb{display:flex;align-items:center;gap:4px;color:var(--mut);width:66px;flex:none} .bl .r .lb .ik{width:14px;height:14px}
   .bl .r .sv{flex:1;min-width:120px}
   .bl .need{color:var(--yel);font-weight:600}
-  .bl button{font:600 11px system-ui;padding:3px 8px;border-radius:5px;border:1px solid var(--acc);background:#f0a83022;color:var(--acc);cursor:pointer}
-  .bl button.hot{background:var(--acc);color:#111;animation:pulse 1s infinite}
-  @keyframes pulse{50%{opacity:.55}}
-  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
-  #log .r{color:#79c0ff}
-  .shifts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:4px}
-  .shifts button{padding:8px 4px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);cursor:pointer;font:inherit;font-size:12px;line-height:1.3}
-  .shifts button.on{border-color:var(--acc);background:#f0a83022}
-  .shifts button b{display:block;font-size:13px}
-  .modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
-  .modes label{margin:0;display:block;border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer;color:var(--txt);font-size:12px}
-  .modes label.on{border-color:var(--acc);background:#f0a83022}
-  .modes input{width:auto;margin-right:4px}
-  .s40{font:700 11px system-ui;padding:2px 7px;border-radius:5px;border:0;background:#2ea043;color:#fff;cursor:pointer}
-  #cons{display:flex;flex-wrap:wrap;gap:4px;padding:5px 8px 3px;background:#b9bcc0;border-bottom:2px solid #6b6e72;color:#111}
-  .vg{display:flex;flex-direction:column;align-items:stretch;background:#d6d8db;border:1px solid #8a8d91;border-radius:2px;padding:3px 4px 1px}
-  .vg .vb{display:flex;gap:3px;align-items:center;flex:1}
-  .vg .vb.col{flex-direction:column;align-items:stretch;justify-content:center}
-  .vg .vb.grid2{display:grid;grid-template-columns:repeat(2,auto);gap:3px}
-  .vg .vb.grid3{display:grid;grid-template-columns:repeat(3,auto);gap:3px}
-  .vg .vb.grid4{display:grid;grid-template-columns:repeat(4,auto);gap:3px}
-  .vg .vt{font:600 8.5px/1.3 Arial,sans-serif;text-transform:uppercase;color:#333;text-align:center;margin-top:2px;letter-spacing:.03em}
-  .vg.g-rute{background:#21b14a;border-color:#127a30} .vg.g-sin{background:#e0262b;border-color:#94161a} .vg.g-wes{background:#2367d1;border-color:#173f86}
+  .bl button{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 11px;border-radius:var(--r);border:1px solid var(--line2);background:var(--panel);color:var(--txt);font:600 13px/1 var(--f);cursor:pointer}
+  .bl button:hover{border-color:var(--biru3)}
+  .bl button.hot{background:var(--jingga);border-color:var(--jingga);color:var(--tinta);font-weight:700;animation:pulse 1.2s infinite}
+  @keyframes pulse{50%{opacity:.62}}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:-1px;background:var(--line2)}
+  .dot.d-h{background:#22b56a} .dot.d-k{background:#f0b429} .dot.d-m{background:#ef3e4a}
+  .s40{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:0 10px;border-radius:var(--r);border:0;background:#0b7a48;color:#fff;font:700 13px/1 var(--f);cursor:pointer}
+  .s40:hover{filter:brightness(1.12)} .s40.umum{background:#8a5a00} .s40.lokg{background:#b3202c}
+  #log{height:148px;flex:none;overflow:auto;border-top:1px solid var(--line);background:var(--panel2);font-size:13px;padding:8px 14px}
+  #log div{display:flex;gap:7px;padding:2px 0;color:var(--mut)} #log time{font:600 13.5px/1.4 var(--fsc);font-variant-numeric:tabular-nums} #log .ik{width:15px;height:15px;margin-top:2px}
+  #log .r{color:var(--info)} #log .w{color:var(--yel)} #log .e{color:var(--bad)} #log .g{color:var(--ok)}
+  #app:has(#drawer:not([style*=none])) #log{display:none}   /* laci terbuka: ruang log dipakai daftar KA */
+  /* konsol tombol: warna kelompok mengikuti panel pelayanan (hijau rute, merah sinyal, biru wesel) */
+  #cons{display:flex;gap:6px;padding:7px 14px;background:var(--panel2);border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+  .vg{display:flex;flex-direction:column;flex:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 5px 3px}
+  .vg .vb{display:flex;gap:4px;align-items:stretch;flex:1}
+  .vg .vb.col{flex-direction:column}
+  .vg .vb.grid2{display:grid;grid-template-columns:repeat(2,auto)} .vg .vb.grid3{display:grid;grid-template-columns:repeat(3,auto)} .vg .vb.grid4{display:grid;grid-template-columns:repeat(4,auto)}
+  .vg .vt{font:600 11.5px/1.3 var(--f);color:var(--mut);text-align:center;margin-top:3px;white-space:nowrap}
+  .vg.g-rute{background:#0d7c40;border-color:#0d7c40} .vg.g-sin{background:#bd222d;border-color:#bd222d} .vg.g-wes{background:#2456c4;border-color:#2456c4}
   .vg.g-rute .vt,.vg.g-sin .vt,.vg.g-wes .vt{color:#fff}
-  .vg button{font:700 9.5px Arial,sans-serif;padding:4px 6px;border-radius:1px;border:1px solid #6c6f73;border-top-color:#fff;border-left-color:#fff;background:#e6e7e9;color:#111;cursor:pointer;min-width:36px;white-space:nowrap}
-  .vg button:active{border-color:#6c6f73;border-bottom-color:#fff;border-right-color:#fff}
-  .vg button.big{height:100%;min-width:46px;font-size:10.5px;line-height:1.15}
-  .vg button.on{background:#ffd400;color:#111;outline:2px solid #111}
-  .vg button.alert,.vg .al.alert{background:#ff2020;color:#fff;animation:pulse .7s infinite}
-  .cnt{display:flex;flex-direction:column;align-items:center;background:#111;color:#fff;border:1px solid #000;padding:0 5px;min-width:36px}
-  .cnt i{font:700 7.5px Arial,sans-serif;font-style:normal;color:#ff6;opacity:.9} .cnt b{font:700 11px Consolas,monospace}
-  .vclk .clk{display:flex;flex-direction:column;align-items:center;background:#111;border:1px solid #000;padding:2px 8px}
-  .vclk .clk b{font:700 17px Consolas,monospace;color:#fff;letter-spacing:.04em} .vclk .clk span{font:700 10px Consolas,monospace;color:#fff}
-  .vl{font:700 9.5px Arial,sans-serif;text-align:center;padding:4px 6px;border:1px solid #6c6f73;background:#9ea1a5;color:#333}
-  .vl.on-g{background:#17e04a;color:#063} .vl.on-y{background:#ffe23a;color:#5a4800}
-  .blk .al{font:700 9px Arial,sans-serif;text-align:center;padding:4px 6px;min-width:52px;background:#111;color:#e8e8e8;border:1px solid #000;border-radius:1px;cursor:default}
-  .blk button.al{cursor:pointer}
-  .blk .al.ok{background:#ffe23a;color:#111} .blk .al.bad{background:#ff2020;color:#fff;animation:pulse .7s infinite} .blk .al.warn{background:#ff9a1f;color:#111}
-  #drawer{height:36vh;min-height:180px;border-top:2px solid var(--line);background:var(--panel);display:flex;flex-direction:column}
-  .dtabs{display:flex;gap:2px;padding:4px 8px 0;border-bottom:1px solid var(--line)}
-  .dtabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);padding:6px 10px;cursor:pointer;font:600 12px system-ui}
-  .dtabs button.on{color:var(--acc);border-bottom-color:var(--acc)}
-  #dbody{flex:1;overflow:auto;padding:8px 10px;font-size:12px}
-  #dbody table{width:100%;border-collapse:collapse} #dbody td,#dbody th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-  #dbody th{position:sticky;top:0;background:var(--panel);color:var(--mut);font-size:11px}
-  #dbody tr.sel{background:#f0a83022} #dbody tr[data-id]{cursor:pointer}
-  #dbody .kv{display:grid;grid-template-columns:150px 1fr;gap:3px 10px} #dbody .kv div:nth-child(odd){color:var(--mut)}
-  #dbody .sys{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
-  #dbody .sys>div{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--panel2)}
-  #dbody label.opt{display:flex;gap:8px;align-items:flex-start;margin:6px 0;color:var(--txt);font-size:12.5px} #dbody label.opt input{width:auto;margin-top:3px}
-  .skg{display:grid;grid-template-columns:1fr 1fr;gap:8px} .skg>div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel2)}
-  .skg b{color:var(--acc)} .skg p{margin:4px 0 6px;color:var(--mut);font-size:12px}
-  @media (max-width:820px){ .skg{grid-template-columns:1fr} }
-  #log{height:150px;overflow:auto;border-top:1px solid var(--line);font-size:11.5px;padding:4px 8px;font-family:ui-monospace,Consolas,monospace}
-  #log div{padding:1px 0;color:var(--mut)} #log .w{color:var(--yel)} #log .e{color:var(--bad)} #log .g{color:var(--ok)}
-  #main{position:relative} #geo{flex:1;min-width:0;position:relative;background:#05070a}
-  .gl{font:700 11px system-ui;color:#fff;background:#000a;border-radius:4px;padding:1px 5px;white-space:nowrap;pointer-events:none} .gl.sp{color:#ffe600} .gl.ka{background:#c01212} .gl.pt{pointer-events:auto;cursor:pointer;border:1px solid #fff8}
-  #hint{z-index:3;position:absolute;left:10px;bottom:10px;background:#000a;border:1px solid var(--line);padding:6px 10px;border-radius:6px;font-size:12px;pointer-events:none;max-width:60%}
-  .modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:10}
-  .modal .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;max-width:560px;width:92%;max-height:90vh;overflow:auto}
-  .modal h2{margin:0 0 10px;font-size:18px}
-  .modal label{display:block;font-size:11px;color:var(--mut);margin:10px 0 3px}
-  .modal .row{display:flex;gap:10px} .modal .row>div{flex:1}
-  .modal select,.modal input{width:100%}
-  .modal ul{padding-left:18px;margin:6px 0} .modal li{margin:3px 0}
-  .key{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle;margin-right:3px}
-  @media (max-width:820px){ #main{flex-direction:column} #side{width:auto;max-width:none;height:42%;border-left:0;border-top:1px solid var(--line)} #boardwrap{flex:1.2} }
+  .vg button,.vl,.blk .al{display:flex;align-items:center;justify-content:center;min-height:25px;padding:0 8px;border-radius:4px;font:700 12px/1.1 var(--fsc);white-space:nowrap}
+  .vg button{min-width:38px;border:1px solid #aab4cc;background:#f4f6fb;color:#142048;cursor:pointer;transition:background-color .12s}
+  .vg button:hover{background:#fff;border-color:#142048} .vg button:active{background:#d5dcec}
+  .vg button.big{height:100%;min-width:50px}
+  .vg button.on{background:#ffd21f;border-color:#142048;box-shadow:inset 0 0 0 1px #142048}
+  .vg button.alert,.vg .al.alert{background:#ff3b3b;color:#fff;animation:pulse .7s infinite}
+  .cnt{display:flex;align-items:center;justify-content:center;gap:5px;background:#0b1026;color:#fff;border-radius:4px;padding:0 7px}
+  .cnt i{font:600 11px/1 var(--fsc);color:#ffe26a} .cnt b{font:700 13px/1 var(--fsc);font-variant-numeric:tabular-nums}
+  .vclk .clk{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b1026;color:#fff;border-radius:4px;padding:3px 12px}
+  .vclk .clk b{font:700 21px/1.1 var(--fsc)} .vclk .clk span{font:600 12px/1.2 var(--fsc);color:var(--dibiru)} .vclk .clk{font-variant-numeric:tabular-nums}
+  .vl{background:var(--panel2);border:1px solid var(--line2);color:var(--mut)}
+  .vl.on-g{background:#25c46f;border-color:#25c46f;color:#03260f} .vl.on-y{background:#ffd94a;border-color:#ffd94a;color:#3d2f00}
+  .blk .al{min-width:58px;background:#0b1026;border:1px solid #0b1026;color:#dde4f7}
+  .blk button.al:hover{background:#26305c;color:#fff}
+  .blk .al.ok{background:#ffd94a;border-color:#ffd94a;color:#3d2f00} .blk .al.bad{background:#e02a35;border-color:#e02a35;color:#fff;animation:pulse .7s infinite} .blk .al.warn{background:#ff9a3d;border-color:#ff9a3d;color:#1f1000}
+  .duo{display:flex;gap:4px} .duo button{flex:1}
+  #snd .ik{width:15px;height:15px}
+  #drawer{height:36vh;min-height:200px;border-top:1px solid var(--line2);background:var(--panel);display:flex;flex-direction:column;z-index:3}
+  .dtabs{display:flex;gap:2px;padding:6px 14px 0;border-bottom:1px solid var(--line);background:var(--panel2);overflow-x:auto;flex:none}
+  .dtabs button{background:none;border:0;border-radius:var(--r) var(--r) 0 0;color:var(--mut);padding:9px 13px;cursor:pointer;font:600 14px/1 var(--f);white-space:nowrap}
+  .dtabs button:hover{color:var(--txt)} .dtabs button.on{background:var(--panel);color:var(--acc);box-shadow:0 1px 0 var(--panel)}
+  #dbody{flex:1;overflow:auto;padding:12px 16px}
+  #dbody td,#dbody th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  #dbody th{position:sticky;top:-12px;background:var(--panel);color:var(--mut);font-size:12.5px;font-weight:600}
+  #dbody tr.sel td{background:var(--tint)} #dbody tr[data-id]{cursor:pointer} #dbody tr[data-id]:hover td{background:var(--panel2)}
+  #dbody .judul{font:700 20px/1.2 var(--f);margin-bottom:10px} #dbody .judul .kn{font-size:20px;margin-right:5px}
+  #dbody .kv{display:grid;grid-template-columns:minmax(130px,190px) minmax(0,72ch);gap:6px 14px} #dbody .kv div:nth-child(odd){color:var(--mut)}
+  #dbody .sys{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px 24px}
+  #dbody .sys b{display:block;font-size:14.5px}
+  label.opt{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px;cursor:pointer} label.opt input{margin-top:1px}
+  .aksi{display:flex;gap:8px;margin-top:12px}
+  .mut{color:var(--mut)}
+  #geo{flex:1;min-width:0;position:relative;background:#05070a}
+  .gl{font:700 12px/1.3 var(--fsc);color:#fff;background:rgba(8,14,40,.8);border-radius:4px;padding:1px 6px;white-space:nowrap;pointer-events:none} .gl.sp{color:#ffe23a} .gl.ka{background:#c81e2b} .gl.pt{pointer-events:auto;cursor:pointer;border:1px solid rgba(255,255,255,.6)}
+  #hint{z-index:1;position:absolute;left:12px;bottom:12px;background:#101a45;color:#fff;padding:9px 13px;border-radius:var(--r);font-size:13.5px;pointer-events:none;max-width:min(60%,620px)}
+  .modal{position:fixed;inset:0;background:rgba(6,11,36,.62);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+  .modal .box{background:var(--panel);border-radius:14px;box-shadow:var(--bayang);padding:24px 26px;max-width:560px;width:100%;max-height:100%;overflow:auto}
+  .modal h2{margin:0 0 6px;font:700 24px/1.15 var(--f);letter-spacing:-.01em}
+  .modal h3{margin:22px 0 8px;font:700 17px/1.2 var(--f)}
+  .modal .row{display:flex;gap:14px} .modal .row>div{flex:1;min-width:0}
+  .modal .kaki{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+  .lbl{display:block;font-weight:600;font-size:13.5px;margin:16px 0 6px}
+  .centang{display:flex;align-items:center;gap:9px;cursor:pointer;min-height:40px}
+  .skg{display:grid;grid-template-columns:1fr 1fr;gap:0 28px} .skg>div{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template:auto 1fr/1fr auto;gap:2px 12px;align-items:start}
+  .skg b{font-size:14.5px} .skg p{grid-column:1;margin:0;color:var(--mut)} .skg .btn{grid-column:2;grid-row:1/3}
+  /* mulai dinas: bidang biru memuat pilihan stasiun dan denahnya */
+  #startm .box{max-width:1060px;padding:0;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);overflow:hidden;height:min(740px,100%)}
+  .pilih{background:var(--biru);color:#fff;padding:26px 0 0;display:flex;flex-direction:column;min-height:0}
+  .pilih h2{padding:0 26px;font-size:28px} .pilih>p{margin:0;padding:0 26px;color:var(--dibiru);max-width:52ch}
+  #f_denah{flex:1;min-height:130px;margin:14px 0 0;background:var(--biru2);padding:16px 22px;display:flex;flex-direction:column}
+  #f_denah svg{flex:1;min-height:0;width:100%} #f_denah p{margin:8px 0 0;color:var(--dibiru);font-size:13.5px}
+  #f_st_l{overflow:auto;padding:12px 14px 14px;display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:none}
+  #f_st_l button{display:flex;flex-direction:column;gap:3px;justify-content:center;text-align:left;min-height:52px;padding:7px 12px;border:0;border-radius:var(--r);background:none;color:#fff;font:600 15px/1.15 var(--f);cursor:pointer;transition:background-color .15s}
+  #f_st_l button span{font:500 12.5px/1.2 var(--f);color:var(--dibiru)}
+  #f_st_l button:hover{background:var(--biru2)} #f_st_l button.on{background:var(--jingga);color:var(--tinta)} #f_st_l button.on span{color:var(--tinta)}
+  .atur{padding:10px 26px 20px;overflow:auto}
+  .shifts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .shifts button{padding:9px 2px;border-radius:var(--r);border:1px solid var(--line2);background:var(--panel);color:var(--mut);cursor:pointer;font:500 12px/1.3 var(--f)}
+  .shifts button b{display:block;font-size:14.5px;color:var(--txt)}
+  .shifts button:hover,.modes label:hover{border-color:var(--biru3)}
+  .shifts button.on,.modes label.on{border-color:var(--jingga);background:var(--tint);box-shadow:inset 0 0 0 1px var(--jingga)}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .modes label{display:grid;align-content:start;grid-template-columns:auto 1fr;gap:2px 9px;border:1px solid var(--line2);border-radius:var(--r);padding:10px 12px;cursor:pointer;font-size:13px;color:var(--mut)}
+  .modes label b{color:var(--txt);font-size:14.5px} .modes label span{grid-column:1/3}
+  #f_best{margin-top:12px;color:var(--mut)} #f_best:empty{display:none}
+  #helpm .box{max-width:820px} #helpm ul{padding-left:18px;margin:0;max-width:74ch;line-height:1.55} #helpm li{margin:0 0 9px} #helpm li::marker{color:var(--acc)}
+  #helpm .kaki{position:sticky;bottom:-24px;background:var(--panel);margin:12px -26px -24px;padding:12px 26px}
+  .key{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 5px 0 10px}
+  .poin{font:700 44px/1 var(--fsc);color:var(--acc)}
+  @media (max-width:820px){
+    #top{padding:8px 12px;gap:7px 12px} #top>.grp:not(.jam){overflow-x:auto} #top .angka{margin-left:auto} #top h1{font-size:18px} #clock{font-size:26px;min-width:0}
+    #top .btn{min-height:40px} .kontrol{flex:1 0 100%} .kontrol .teks{display:none} .kontrol .btn{flex:1 0 auto}
+    #top .menu{flex:1 1 0;margin:0;gap:4px} #top .menu .btn{flex:1 1 0;min-width:0;flex-direction:column;gap:4px;min-height:50px;padding:0 2px;font-size:12px;white-space:normal;line-height:1.05;text-align:center} #top .menu .ik{width:18px;height:18px} #top{column-gap:4px}
+    #cons{padding:6px 12px}
+    #main{flex-direction:column} #boardwrap,#geo{flex:1.15;min-height:0}
+    #side{width:auto;max-width:none;flex:1;min-height:0} #side h2{display:none}
+    .stabs{display:flex;flex:none;background:var(--panel2);border-bottom:1px solid var(--line)}
+    .stabs button{flex:1;min-height:42px;border:0;background:none;color:var(--mut);font:600 14px/1 var(--f)} .stabs button.on{background:var(--panel);color:var(--acc)}
+    #blk,#log{flex:1;max-height:none;height:auto;border:0;padding-top:10px}
+    #side[data-p=ka]>:is(#blk,#log),#side[data-p=blok]>:is(#list,#log),#side[data-p=log]>:is(#list,#blk){display:none}
+    .bl button{min-height:40px} .s40{min-height:36px}
+    #hint{left:8px;bottom:calc(46.5% + 8px);max-width:calc(100% - 16px);font-size:13px;padding:7px 11px}
+    #drawer{position:absolute;inset:auto 0 0;height:62dvh}
+    .modal{padding:0;align-items:stretch} .modal .box{border-radius:0;padding:20px 18px}
+    .skg{grid-template-columns:1fr}
+    #startm .box{display:block;height:auto;overflow:auto} .pilih{padding-top:20px} .pilih h2,.pilih>p{padding:0 18px} #f_denah{padding:12px 16px} #f_denah svg{height:120px;flex:none} #f_st_l{padding:10px}
+    .atur{padding:18px;overflow:visible} .shifts{grid-template-columns:repeat(3,1fr)} .shifts button{min-height:52px} .modes{grid-template-columns:1fr}
+    #startm .kaki{position:sticky;bottom:0;background:var(--panel);margin:14px -18px -18px;padding:12px 18px}
+    #helpm .kaki{bottom:-20px;margin:12px -18px -20px;padding:12px 18px}
+  }
 </style>
 </head>
 <body>
+<script src="../tema/ikon.js"></script>
 <div id="app">
-  <div id="top">
-    <h1>🚦 Meja PPKA <span id="stname" style="color:var(--acc)"></span></h1>
-    <div class="grp"><span id="clock">--:--:--</span></div>
-    <div class="grp" id="speeds"></div>
-    <div class="grp"><button class="btn" id="pause">❚❚</button><button class="btn" id="skip" title="Lompat ke kejadian berikutnya bila tak ada kereta bergerak">⏭ Lompat</button></div>
-    <div class="grp"><button class="btn" id="drw">📋 Laci</button><button class="btn" id="sat" title="Tampilkan emplasemen di atas citra satelit">🛰 Citra</button><button class="btn" id="skn">⚠ Skenario</button></div>
-    <div class="grp stat">Poin <b id="sc">0</b></div>
-    <div class="grp stat">Dilayani <b id="nd">0</b>/<b id="nt">0</b></div>
-    <div class="grp stat">Terlambat <b id="dl">0</b> mnt</div>
-    <div class="grp" style="margin-left:auto"><button class="btn" id="help">❔ Cara main</button><button class="btn" id="newg">⟲ Dinasan baru</button><a class="btn" href="../" style="text-decoration:none">← Peta</a></div>
+  <div id="top" class="dibiru">
+    <h1><span id="stname">GAPEKA 2026</span><small>Meja PPKA</small></h1>
+    <div class="grp jam"><span id="clock">--:--:--</span></div>
+    <div class="grp angka"><div class="stat">Poin<b id="sc">0</b></div><div class="stat">Dilayani<span><b id="nd">0</b><b>/</b><b id="nt">0</b></span></div><div class="stat">Telat (mnt)<b id="dl">0</b></div></div>
+    <div class="grp kontrol"><button class="btn pri" id="pause" aria-label="Jalankan atau jeda"><svg class="ik" aria-hidden="true"><use href="#i-play"/></svg></button><div class="grp" id="speeds"></div>
+      <button class="btn" id="skip" title="Lompat ke kejadian berikutnya bila tak ada kereta bergerak" aria-label="Lompat"><svg class="ik" aria-hidden="true"><use href="#i-skip-forward"/></svg><span class="teks">Lompat</span></button></div>
+    <div class="grp menu"><button class="btn" id="drw"><svg class="ik" aria-hidden="true"><use href="#i-clipboard-list"/></svg>Laci</button><button class="btn" id="sat" title="Tampilkan emplasemen di atas citra satelit"><svg class="ik" aria-hidden="true"><use href="#i-satellite"/></svg>Citra</button><button class="btn" id="skn"><svg class="ik" aria-hidden="true"><use href="#i-triangle-alert"/></svg>Skenario</button></div>
+    <div class="grp menu ujung"><button class="btn" id="help"><svg class="ik" aria-hidden="true"><use href="#i-circle-help"/></svg>Cara main</button><button class="btn" id="newg"><svg class="ik" aria-hidden="true"><use href="#i-rotate-ccw"/></svg>Dinasan baru</button><a class="btn" href="../"><svg class="ik" aria-hidden="true"><use href="#i-map"/></svg>Peta</a></div>
   </div>
   <div id="cons">
-    <div class="vg vclk"><div class="vb"><div class="clk"><b id="c_clk">--:--:--</b><span id="c_date">--/--/--</span></div></div><div class="vt">waktu &amp; tanggal</div></div>
-    <div class="vg"><div class="vb col"><span class="vl on-g" id="l_ken">SETEMPAT</span><span class="vl" id="l_ppka">PPKA</span></div><div class="vt">kendali</div></div>
-    <div class="vg"><div class="vb col"><span class="vl on-y" id="l_siang">SIANG</span><button id="c_pc" title="Pindah PC interlocking">PC-1</button></div><div class="vt">sinyal / pc</div></div>
+    <div class="vg vclk"><div class="vb"><div class="clk"><b id="c_clk">--:--:--</b><span id="c_date">--/--/--</span></div></div><div class="vt">Waktu dan tanggal</div></div>
+    <div class="vg"><div class="vb col"><span class="vl on-g" id="l_ken">SETEMPAT</span><span class="vl" id="l_ppka">PPKA</span></div><div class="vt">Kendali</div></div>
+    <div class="vg"><div class="vb col"><span class="vl on-y" id="l_siang">SIANG</span><button id="c_pc" title="Pindah PC interlocking">PC-1</button></div><div class="vt">Sinyal dan PC</div></div>
     <div class="vg g-rute"><div class="vb grid2">
       <button data-tool="TPRB" title="TPR Bantu: lepaskan rute yang kunci waktu">TPR BANTU</button><span class="cnt" title="Pencatat penggunaan TPR Bantu"><i>PPPR</i><b id="n_pppr">0</b></span>
-      <button data-tool="TPR" title="Tombol Penghapusan Rute">TPR</button><button data-tool="TUR" title="Tombol Ulang Rute (rute otomatis)">TUR</button></div><div class="vt">kelompok rute</div></div>
+      <button data-tool="TPR" title="Tombol Penghapusan Rute">TPR</button><button data-tool="TUR" title="Tombol Ulang Rute (rute otomatis)">TUR</button></div><div class="vt">Kelompok rute</div></div>
     <div class="vg g-sin"><div class="vb grid3">
       <span class="cnt" title="Pencatat berangkat dengan sinyal merah (TBMS)"><i>PPMS</i><b id="n_ppms">0</b></span><span class="cnt" title="Pencatat sinyal darurat (TSD)"><i>PPSD</i><b id="n_ppsd">0</b></span><button data-tool="TKS" title="Tutup sinyal tanpa menghapus rute">TKS</button>
-      <button data-tool="TBMS" title="Berangkat dengan sinyal merah saat blok putus">TBMS</button><button data-tool="TSD" title="Tombol Sinyal Darurat">TSD</button><button data-tool="TRKS" title="Normalkan sinyal setelah perbaikan">TRKS</button></div><div class="vt">kelompok sinyal</div></div>
+      <button data-tool="TBMS" title="Berangkat dengan sinyal merah saat blok putus">TBMS</button><button data-tool="TSD" title="Tombol Sinyal Darurat">TSD</button><button data-tool="TRKS" title="Normalkan sinyal setelah perbaikan">TRKS</button></div><div class="vt">Kelompok sinyal</div></div>
     <div class="vg g-wes"><div class="vb grid4">
       <span class="cnt" title="Pencatat wesel darurat (TBW)"><i>PPWD</i><b id="n_ppwd">0</b></span><span></span><button data-tool="TKGW" title="Kancing wesel">TKGW</button><span class="cnt" title="Pencatat wesel terlanggar (TWT)"><i>PPWT</i><b id="n_ppwt">0</b></span>
-      <button data-tool="TBW" title="Pelayanan wesel darurat">TBW</button><button data-tool="TKW" title="Balik wesel">TKW</button><button data-tool="TBKW" title="Buka kancing wesel">TBKW</button><button data-tool="TWT" title="Normalkan wesel terlanggar">TWT</button></div><div class="vt">kelompok wesel</div></div>
+      <button data-tool="TBW" title="Pelayanan wesel darurat">TBW</button><button data-tool="TKW" title="Balik wesel">TKW</button><button data-tool="TBKW" title="Buka kancing wesel">TBKW</button><button data-tool="TWT" title="Normalkan wesel terlanggar">TWT</button></div><div class="vt">Kelompok wesel</div></div>
     <div class="vg"><div class="vb"><button id="c_alm" class="big" title="Matikan alarm &amp; panggil teknisi">THB<br>ALM</button></div><div class="vt">&nbsp;</div></div>
     <div class="vg"><div class="vb grid2 blk">
       <span class="al" id="a_sis" title="Gangguan PC / logger">SISTEM</span><span class="al" id="a_sin" title="Gangguan sinyal">SINYAL</span>
-      <span class="al" id="a_wes" title="Gangguan wesel">WESEL</span><span class="al" id="a_cat" title="Gangguan catu daya">CATUDAYA</span></div><div class="vt">alarm</div></div>
+      <span class="al" id="a_wes" title="Gangguan wesel">WESEL</span><span class="al" id="a_cat" title="Gangguan catu daya">CATUDAYA</span></div><div class="vt">Alarm</div></div>
     <div class="vg"><div class="vb grid3 blk">
       <span class="al" id="l_ups">UPS</span><span class="al" id="l_blk" title="Hubungan blok ke stasiun sebelah">BLOK</span><button id="c_log" class="al" title="Jalankan ulang data logger">LOGGER</button>
-      <span class="al" id="l_pln">PLN</span><button id="c_gen" class="al" title="Hidupkan genset">GENSET</button><span class="al" id="l_bat">BATERAI</span></div><div class="vt">catudaya</div></div>
+      <span class="al" id="l_pln">PLN</span><button id="c_gen" class="al" title="Hidupkan genset">GENSET</button><span class="al" id="l_bat">BATERAI</span></div><div class="vt">Catu daya</div></div>
     <div class="vg"><div class="vb grid2">
-      <button id="c_bel" title="Bel kedatangan (setelah KA melewati sinyal masuk)">BEL</button><span style="display:flex;gap:3px"><button id="c_55a" title="Genta 55A: KA berangkat — 55A1 (1 seri) ke arah hilir, 55A2 (2 seri) ke arah udik; tiap seri 5 pukulan rangkap">55A</button><button id="c_55b" title="Genta 55B (4 seri): pembatalan semboyan genta / pemberangkatan yang sudah diberitahukan">55B</button></span>
-      <button id="snd" title="Suara aktif/mati">🔊</button><span style="display:flex;gap:3px"><button id="z_out" title="Perkecil">−</button><button id="z_in" title="Perbesar">+</button></span></div><div class="vt">suara / zoom</div></div>
+      <button id="c_bel" title="Bel kedatangan (setelah KA melewati sinyal masuk)">BEL</button><span class="duo"><button id="c_55a" title="Genta 55A: KA berangkat — 55A1 (1 seri) ke arah hilir, 55A2 (2 seri) ke arah udik; tiap seri 5 pukulan rangkap">55A</button><button id="c_55b" title="Genta 55B (4 seri): pembatalan semboyan genta / pemberangkatan yang sudah diberitahukan">55B</button></span>
+      <button id="snd" title="Suara aktif/mati" aria-label="Suara aktif atau mati"></button><span class="duo"><button id="z_out" title="Perkecil">−</button><button id="z_in" title="Perbesar">+</button></span></div><div class="vt">Suara dan zoom</div></div>
   </div>
   <div id="main">
     <div id="boardwrap"><canvas id="board"></canvas></div>
     <div id="geo" style="display:none"></div><div id="hint">Memuat data GAPEKA…</div>
-    <div id="side">
-      <h3>Blok &amp; warta petak jalan</h3>
+    <div id="side" data-p="ka">
+      <div class="stabs"><button data-p="ka" class="on">Daftar KA</button><button data-p="blok">Blok dan warta</button><button data-p="log">Log</button></div>
+      <h2>Blok dan warta petak jalan</h2>
       <div id="blk"></div>
-      <h3>Daftar KA dinasan ini</h3>
+      <h2>Daftar KA dinasan ini</h2>
       <div id="list"></div>
       <div id="log"></div>
     </div>
   </div>
   <div id="drawer" style="display:none">
-    <div class="dtabs"><button data-tab="jadwal" class="on">Jadwal</button><button data-tab="info">Info KA</button><button data-tab="buku">Buku warta</button><button data-tab="sistem">Status sistem</button><button data-tab="atur">Pengaturan</button><span style="flex:1"></span><button id="d_close" title="Tutup laci">✕</button></div>
+    <div class="dtabs"><button data-tab="jadwal" class="on">Jadwal</button><button data-tab="info">Info KA</button><button data-tab="buku">Buku warta</button><button data-tab="sistem">Status sistem</button><button data-tab="atur">Pengaturan</button><span style="flex:1"></span><button id="d_close" title="Tutup laci" aria-label="Tutup laci"><svg class="ik" aria-hidden="true"><use href="#i-x"/></svg></button></div>
     <div id="dbody"></div>
   </div>
 </div>
 
-<div class="modal" id="sknm" style="display:none"><div class="box" style="max-width:720px">
-  <h2>⚠ Skenario latihan</h2>
-  <div style="color:var(--mut);font-size:12px">Pilih satu untuk dimulai sekarang. Kelambatan yang datang dari luar tidak mengurangi poin; yang dinilai adalah cara Anda menanganinya.</div>
-  <label style="display:flex;align-items:center;gap:8px;color:var(--txt);font-size:13px;margin:10px 0"><input type="checkbox" id="k_rand" style="width:auto"> Gangguan acak selama dinas (muncul sendiri tiap ±1–2 jam)</label>
-  <div style="font-weight:700;margin:10px 0 6px">🕒 Kelambatan KA dan langsir</div><div id="skdlist" class="skg"></div>
-  <div style="font-weight:700;margin:14px 0 6px">⚡ Gangguan persinyalan &amp; listrik</div><div id="sknlist" class="skg"></div>
-  <div style="margin-top:12px;text-align:right"><button class="btn" id="k_close">Tutup</button></div>
+<div class="modal" id="sknm" role="dialog" aria-modal="true" aria-label="Skenario latihan" style="display:none"><div class="box" style="max-width:860px">
+  <h2>Skenario latihan</h2>
+  <div class="mut" style="max-width:70ch">Pilih satu untuk dimulai sekarang. Kelambatan yang datang dari luar tidak mengurangi poin; yang dinilai adalah cara Anda menanganinya.</div>
+  <label class="centang"><input type="checkbox" id="k_rand"> Gangguan acak selama dinas (muncul sendiri tiap ±1–2 jam)</label>
+  <h3 style="margin-top:10px">Kelambatan KA dan langsir</h3><div id="skdlist" class="skg"></div>
+  <h3>Gangguan persinyalan dan listrik</h3><div id="sknlist" class="skg"></div>
+  <div class="kaki"><button class="btn" id="k_close">Tutup</button></div>
 </div></div>
 
-<div class="modal" id="startm" style="display:none"><div class="box">
-  <h2>🚦 Dinasan PPKA baru</h2>
-  <div class="hint" style="color:var(--mut);font-size:12px">Atur wesel & sinyal di emplasemen sesuai jadwal GAPEKA 2026. Sambungan wesel, panjang sepur, peron, dan arah lengkung mengikuti geometri rel sebenarnya (OpenStreetMap).</div>
-  <label>Stasiun</label><select id="f_st"><option value="SLO">Solo Balapan (SLO) · Daop 6</option><option value="MN">Madiun (MN) · Daop 7</option><option value="YK">Yogyakarta dan Lempuyangan (YK, LPN) · Daop 6</option><option value="SGU">Surabaya Gubeng (SGU) · Daop 8</option><option value="SBI">Surabaya Pasarturi (SBI) · Daop 8</option><option value="KTS">Kertosono (KTS) · Daop 7</option><option value="CN2">Cirebon dan Cirebon Prujakan (CN, CNP) · Daop 3</option></select>
-  <div id="f_layan_w" style="display:none"><label>Stasiun yang dilayani</label><select id="f_layan"></select></div>
-  <label>Waktu dinas</label>
+<div class="modal" id="startm" role="dialog" aria-modal="true" aria-label="Dinasan PPKA baru" style="display:none"><div class="box">
+  <div class="pilih"><h2>Dinasan PPKA baru</h2>
+    <p>Atur wesel dan sinyal sesuai jadwal GAPEKA 2026. Denah mengikuti geometri rel sebenarnya (OpenStreetMap).</p>
+    <div id="f_denah"></div>
+    <select id="f_st" hidden><option value="SLO">Solo Balapan (SLO) · Daop 6</option><option value="MN">Madiun (MN) · Daop 7</option><option value="YK">Yogyakarta dan Lempuyangan (YK, LPN) · Daop 6</option><option value="SGU">Surabaya Gubeng (SGU) · Daop 8</option><option value="SBI">Surabaya Pasarturi (SBI) · Daop 8</option><option value="KTS">Kertosono (KTS) · Daop 7</option><option value="CN2">Cirebon dan Cirebon Prujakan (CN, CNP) · Daop 3</option></select><div id="f_st_l"></div></div>
+  <div class="atur">
+  <div id="f_layan_w" style="display:none"><label class="lbl" for="f_layan">Stasiun yang dilayani</label><select id="f_layan"></select></div>
+  <div class="lbl">Waktu dinas</div>
   <div class="shifts" id="f_shift">
     <button data-t="06:00" data-d="28800" class="on"><b>Pagi</b>06:00–14:00</button>
     <button data-t="14:00" data-d="28800"><b>Sore</b>14:00–22:00</button>
@@ -189,75 +241,94 @@
     <button data-t="" data-d=""><b>Bebas</b>atur sendiri</button>
   </div>
   <div class="row" id="f_custom" style="display:none">
-    <div><label>Mulai jam</label><input id="f_t0" type="time" value="06:00"></div>
-    <div><label>Lama dinas</label><select id="f_dur"><option value="3600">1 jam</option><option value="7200" selected>2 jam</option><option value="10800">3 jam</option><option value="21600">6 jam</option><option value="28800">8 jam</option><option value="43200">12 jam</option></select></div>
+    <div><label class="lbl" for="f_t0">Mulai jam</label><input id="f_t0" type="time" value="06:00"></div>
+    <div><label class="lbl" for="f_dur">Lama dinas</label><select id="f_dur"><option value="3600">1 jam</option><option value="7200" selected>2 jam</option><option value="10800">3 jam</option><option value="21600">6 jam</option><option value="28800">8 jam</option><option value="43200">12 jam</option></select></div>
   </div>
-  <label>Komunikasi antarstasiun</label>
+  <div class="lbl">Komunikasi antarstasiun</div>
   <div class="modes" id="f_mode">
-    <label class="on"><input type="radio" name="md" value="manual" checked><b>Warta manual</b><br><span style="color:var(--mut)">Minta/beri aman, warta berangkat & warta masuk Anda kirim sendiri.</span></label>
-    <label><input type="radio" name="md" value="auto"><b>Warta otomatis</b><br><span style="color:var(--mut)">Warta petak jalan diurus otomatis; Anda cukup membentuk rute.</span></label>
+    <label class="on"><input type="radio" name="md" value="manual" checked><b>Warta manual</b><span>Minta/beri aman, warta berangkat & warta masuk Anda kirim sendiri.</span></label>
+    <label><input type="radio" name="md" value="auto"><b>Warta otomatis</b><span>Warta petak jalan diurus otomatis. Anda cukup membentuk rute.</span></label>
   </div>
   <div class="row">
-    <div><label>Kecepatan awal</label><select id="f_sp"><option>1</option><option>5</option><option selected>10</option><option>30</option><option>60</option></select></div>
-    <div><label>Gangguan</label><label style="display:flex;align-items:center;gap:6px;margin:6px 0 0;color:var(--txt);font-size:12.5px"><input type="checkbox" id="f_fault" style="width:auto"> Gangguan acak (sinyal, wesel, listrik, blok)</label></div>
+    <div><label class="lbl" for="f_sp">Kecepatan awal</label><select id="f_sp"><option>1</option><option>5</option><option selected>10</option><option>30</option><option>60</option></select></div>
+    <div><div class="lbl">Gangguan</div><label class="centang"><input type="checkbox" id="f_fault"> Gangguan acak</label></div>
   </div>
-  <label>Kelambatan KA dari luar stasiun</label>
+  <label class="lbl" for="f_telat">Kelambatan KA dari luar stasiun</label>
   <select id="f_telat"><option value="0">Tidak ada, semua KA datang sesuai GAPEKA</option><option value="1">Ringan: sebagian kecil KA telat 3–10 menit</option><option value="2">Sedang: cukup banyak KA telat 5–25 menit</option><option value="3">Berat: sebagian besar KA telat 10–60 menit</option></select>
-  <label>Tampilan panel</label>
+  <div class="lbl">Tampilan panel</div>
   <div class="modes" id="f_theme">
-    <label class="on"><input type="radio" name="th" value="vdu" checked><b>Layar VDU gelap</b><br><span style="color:var(--mut)">Latar hitam, rel putih, rute kuning.</span></label>
-    <label><input type="radio" name="th" value="terang"><b>Panel mimik CBI</b><br><span style="color:var(--mut)">Papan abu-abu berkisi ubin, rel hitam dengan lampu LED seksi, tombol bulat putih.</span></label>
+    <label class="on"><input type="radio" name="th" value="vdu" checked><b>Layar VDU gelap</b><span>Latar hitam, rel putih, rute kuning.</span></label>
+    <label><input type="radio" name="th" value="terang"><b>Panel mimik CBI</b><span>Papan abu-abu berkisi ubin, rel hitam dengan lampu LED seksi, tombol bulat putih.</span></label>
   </div>
-  <div id="f_best" style="margin-top:10px;font-size:12px;color:var(--mut)"></div>
-  <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="f_help">Cara main</button><button class="btn pri" id="f_go">Mulai dinasan</button></div>
-</div></div>
+  <div id="f_best"></div>
+  <div class="kaki"><button class="btn" id="f_batal" hidden>Lanjutkan dinasan</button><button class="btn" id="f_help">Cara main</button><button class="btn pri" id="f_go">Mulai dinasan</button></div>
+</div></div></div>
 
-<div class="modal" id="helpm" style="display:none"><div class="box">
+<div class="modal" id="helpm" role="dialog" aria-modal="true" aria-label="Cara main" style="display:none"><div class="box">
   <h2>Cara main</h2>
+  <div class="mut">Warna rel:<span class="key" style="background:#c9ced6"></span>bebas<span class="key" style="background:#e3b341"></span>rute terkunci<span class="key" style="background:#ff5964"></span>terisi kereta. Baris merah di daftar berarti KA menunggu tindakan Anda.</div>
+  <h3>Membentuk rute</h3>
   <ul>
     <li><b>Membentuk rute:</b> klik <b>sinyal awal</b> (lingkaran kecil), lalu klik <b>tujuan</b>: sepur (untuk KA masuk) atau kotak arah keluar (untuk KA berangkat). Wesel bergerak sendiri dan rute terkunci (kuning).</li>
     <li><b>Memilih lintasan lain:</b> bila ada beberapa lintasan ke tujuan yang sama, permainan memakai yang paling sedikit melewati wesel belok. Untuk lintasan lain, klik sinyal awal, klik <b>wesel yang harus dilewati</b> (berbingkai kuning), lalu klik tujuan. Contoh di Solo Balapan: J10 ke sepur I lewat W1 belok kanan, atau klik W4 dulu agar lewat jalur atas.</li>
     <li><b>Sinyal masuk</b> (J10, J14, …) berdiri sebelum wesel pertama dari arah stasiun tetangga, didahului <b>sinyal muka</b> (MJ10, MJ14, …). <b>Sinyal keluar</b> (JL…) berdiri di kedua ujung tiap sepur, sebelum wesel. Semua sinyal digambar di sisi <b>kanan</b> rel menurut arah jalan KA: KA ke timur melihat sinyal di bawah rel, KA ke barat di atas rel.</li>
+    <li><b>Kunci waktu:</b> membatalkan rute saat sudah ada KA di depan sinyal membuat sinyal langsung merah, tetapi rute (dan weselnya) baru lepas setelah 60 detik.</li>
+    <li>Lajur: Indonesia memakai <b>jalan kanan</b> di jalur ganda.</li>
+    <li>Untuk <b>membatalkan</b> rute: tekan <b>TPR</b> lalu klik sinyal asalnya. Klik kanan / Esc membatalkan pilihan.</li>
+    <li>Interlocking mencegah rute yang bertabrakan, sepur terisi, atau petak jalan yang belum aman (blok).</li>
+  </ul>
+  <h3>Melayani KA</h3>
+  <ul>
     <li>KA yang <b>berhenti</b>: buat rute masuk ke sepur ber-peron. KA berangkat pada jam berangkatnya bila rute keluar sudah dibentuk.</li>
     <li>KA <b>langsung (Ls)</b>: bentuk rute masuk <i>dan</i> rute keluar sebelum KA tiba supaya tidak tertahan.</li>
     <li>KA <b>berangkat awal</b> datang dari <b>Dipo</b> ±25 menit sebelumnya; KA <b>berakhir</b> minta ditarik ke Dipo ±10 menit setelah tiba.</li>
+    <li><b>Prosedur berangkat (warta manual):</b> buka sinyal keluar → klik KA atau tombol <b>S.40</b> untuk izin berangkat, PPKA meniup peluit → kondektur meniup suling mulut (<b>S.41</b>) → masinis membunyikan klakson panjang (<b>S.35</b>) → KA bergerak. KA barang tanpa kondektur: setelah S.40 masinis langsung membunyikan S.35. Bunyi S.35 mengikuti lokomotif atau jenis kereta penggeraknya (rekaman S.40 dan S.41: Prasetyo Utomo; CC 201 dan CC 206: Dhanny Sobarna; CC 203: albertus, kataksaka40; KRD: @argowilis_; KRL: JIRCTRAINZ, Wikimedia Commons, CC BY-SA 4.0; <a href="suara/SUMBER.md" target="_blank" style="color:inherit">rincian sumber</a>).</li>
+    <li><b>Bel kedatangan:</b> setelah KA penumpang melewati sinyal masuk dan sebelum berhenti, tekan <b>BEL</b> (−5 bila lupa). Bisa dibuat otomatis di Laci → Pengaturan.</li>
+    <li><b>Kelambatan KA:</b> jam asli dicoret dan jam perkiraan tampil merah. Tekan <b>Umumkan</b> sebelum KA penumpang tiba (+2, −3 bila lupa). Waktu berhenti KA terlambat dipersingkat otomatis, dan Anda mendapat +3 bila kelambatannya berkurang ≥3 menit. Pilih tingkatnya saat memulai dinas atau jalankan kejadiannya dari menu <b>Skenario</b>.</li>
+    <li><b>KA barang panjang</b> (misalnya 30 gerbong datar, ±450 m): masukkan ke sepur yang memuatnya. Peringatan muncul saat KA mendekat dan saat rute dibentuk ke sepur yang lebih pendek dari rangkaian, karena ekornya akan menutup wesel. Klik KA untuk melihat sepur yang memuatnya.</li>
+  </ul>
+  <h3>Blok dan warta</h3>
+  <ul>
     <li><b>Blok & warta:</b> sebelum memberangkatkan KA, tekan <b>Minta aman</b> ke stasiun tujuan dan tunggu jawaban <b>AMAN</b>; tanpa itu sinyal keluar tidak bisa dibuka. Begitu S.40 diberikan, <b>Warta berangkat</b> dapat langsung dikirim (paling lambat 3 menit setelah KA meninggalkan emplasemen, −2 bila lupa). Petak kembali bebas setelah stasiun sebelah melapor KA sudah masuk.</li>
-    <li>Stasiun sebelah akan <b>minta aman</b> sebelum mengirim KA ke Anda — tekan <b>Beri aman</b>, kalau tidak KA tertahan di sana. Setelah KA masuk seluruhnya, kirim <b>Warta masuk</b> agar petak bebas untuk KA berikutnya.</li>
-    <li><b>Prosedur berangkat (warta manual):</b> buka sinyal keluar → klik KA atau tombol <b>🟢 S.40</b> untuk izin berangkat, PPKA meniup peluit → kondektur meniup suling mulut (<b>S.41</b>) → masinis membunyikan klakson panjang (<b>S.35</b>) → KA bergerak. KA barang tanpa kondektur: setelah S.40 masinis langsung membunyikan S.35. Bunyi S.35 mengikuti lokomotif atau jenis kereta penggeraknya (rekaman S.40 dan S.41: Prasetyo Utomo; CC 201 dan CC 206: Dhanny Sobarna; CC 203: albertus, kataksaka40; KRD: @argowilis_; KRL: JIRCTRAINZ, Wikimedia Commons, CC BY-SA 4.0; <a href="suara/SUMBER.md" target="_blank" style="color:inherit">rincian sumber</a>).</li>
+    <li>Stasiun sebelah akan <b>minta aman</b> sebelum mengirim KA ke Anda. Tekan <b>Beri aman</b>, kalau tidak KA tertahan di sana. Setelah KA masuk seluruhnya, kirim <b>Warta masuk</b> agar petak bebas untuk KA berikutnya.</li>
+    <li><b>Genta antarstasiun</b> (memberi tahu penjaga JPL & stasiun sebelah; satu seri = 5 pukulan rangkap): tombol <b>55A</b> saat KA berangkat, otomatis <b>55A1</b> (1 seri, ke arah hilir/timur) atau <b>55A2</b> (2 seri, ke arah udik/barat) menurut arah KA terakhir; tombol <b>55B</b> (4 seri) bila pemberangkatan yang sudah digentakan dibatalkan. Log memberi saran kapan membunyikannya; tidak ada penalti.</li>
+  </ul>
+  <h3>Panel, laci, dan citra</h3>
+  <ul>
     <li><b>Konsol tombol</b> (di bawah judul): tekan tombol perintah dulu, lalu klik sinyal atau tombol wesel (W…).
-      <b>TPR</b> menghapus rute · <b>TPR B</b> melepas rute yang sedang kunci waktu · <b>TUR</b> rute otomatis tiap ada KA · <b>TKS</b> memerahkan sinyal tanpa menghapus rute ·
+      <b>TPR</b> menghapus rute · <b>TPR BANTU</b> melepas rute yang sedang kunci waktu · <b>TUR</b> rute otomatis tiap ada KA · <b>TKS</b> memerahkan sinyal tanpa menghapus rute ·
       <b>TSD</b> sinyal darurat · <b>TBMS</b> berangkat saat blok putus · <b>TRKS</b> menormalkan sinyal yang sudah diperbaiki ·
       <b>TKW</b> membalik wesel · <b>TKGW/TBKW</b> mengancing/membuka kancing · <b>TBW</b> wesel terganjal · <b>TWT</b> wesel terlanggar.
       <b>THB ALM</b> mematikan alarm & memanggil teknisi. Pencatat PPPR/PPSD/PPMS/PPWD/PPWT menghitung pemakaian tombol khusus.</li>
-    <li><b>Bel kedatangan:</b> setelah KA penumpang melewati sinyal masuk dan sebelum berhenti, tekan <b>🔔 BEL</b> (−5 bila lupa). Bisa dibuat otomatis di Laci → Pengaturan.</li>
-    <li><b>Genta antarstasiun</b> (memberi tahu penjaga JPL & stasiun sebelah; satu seri = 5 pukulan rangkap): tombol <b>55A</b> saat KA berangkat — otomatis <b>55A1</b> (1 seri, ke arah hilir/timur) atau <b>55A2</b> (2 seri, ke arah udik/barat) menurut arah KA terakhir; tombol <b>55B</b> (4 seri) bila pemberangkatan yang sudah digentakan dibatalkan. Log memberi saran kapan membunyikannya; tidak ada penalti.</li>
-    <li><b>🛰 Citra</b> menampilkan emplasemen yang sama pada posisi rel sebenarnya di atas citra satelit. Sinyal, sepur, wesel, dan arah keluar bisa diklik seperti di panel.</li>
-    <li><b>📋 Laci</b> berisi jadwal lengkap (asal–tujuan akhir), info KA terpilih, buku warta, status sistem, dan pengaturan. <b>⚠ Skenario</b> untuk latihan gangguan.</li>
-    <li><b>Kelambatan KA:</b> jam asli dicoret dan jam perkiraan tampil merah. Tekan <b>📢 Umumkan</b> sebelum KA penumpang tiba (+2, −3 bila lupa). Waktu berhenti KA terlambat dipersingkat otomatis, dan Anda mendapat +3 bila kelambatannya berkurang ≥3 menit. Pilih tingkatnya saat memulai dinas atau jalankan kejadiannya dari menu <b>⚠ Skenario</b>.</li>
+    <li><b>Citra</b> menampilkan emplasemen yang sama pada posisi rel sebenarnya di atas citra satelit. Sinyal, sepur, wesel, dan arah keluar bisa diklik seperti di panel.</li>
+    <li><b>Laci</b> berisi jadwal lengkap (asal–tujuan akhir), info KA terpilih, buku warta, status sistem, dan pengaturan. <b>Skenario</b> untuk latihan gangguan.</li>
     <li><b>Skala denah:</b> satu ruas rel mewakili 30 m di semua stasiun, jadi panjang KA di denah tetap dari sinyal masuk sampai keluar. Angka di belakang nomor KA (misalnya <b>182 +4</b>) = jumlah ruas rangkaian yang masih di luar tepi denah. Panjang meter di bawah sepur adalah panjang nyata.</li>
-    <li><b>KA barang panjang</b> (misalnya 30 gerbong datar, ±450 m): masukkan ke sepur yang memuatnya. Peringatan ⚠ muncul saat KA mendekat dan saat rute dibentuk ke sepur yang lebih pendek dari rangkaian, karena ekornya akan menutup wesel. Klik KA untuk melihat sepur yang memuatnya.</li>
-    <li><b>Sambungan sepur mengikuti keadaan nyata</b>, jadi tidak semua sepur bisa ke semua arah. Solo Balapan: Kadipiro hanya tersambung ke sepur V–X, sedangkan Dipo ke sepur IV–X (sepur IV lewat W25). Sepur gudang semen (G1, G2) dilayani langsung dari Dipo. KA langsung Kadipiro ⇄ Solojebres tidak masuk sepur, tetapi lewat <b>segitiga pembalik</b>: klik sinyal masuk (J14 atau J24), lalu kotak arah tujuannya, setelah petak tujuan <b>AMAN</b>. Madiun: KA dari/ke Babadan hanya lewat sepur I–V, sedangkan VI–VIII hanya ke arah barat dan INKA. Sepur gudang (G1, G2) dicapai dari sepur I lewat sepur badug di timur. Sepur uji INKA dan rel depo kedua tergambar dengan weselnya, tetapi belum dilayani rute. Arahkan kursor ke sepur untuk melihat panjang dan arah keluarnya.</li>
-    <li><b>Langsir gudang</b> (Solo Balapan dan Madiun): mulai dari menu <b>⚠ Skenario</b>. Solo Balapan: sinyal JD → G1 atau G2, bongkar muat ±30 menit, lalu JG1 atau JG2 → Dipo. Madiun: rangkaian pendek (lokomotif dan 2 gerbong, karena sepur badugnya hanya ±60 m) disiapkan di sepur I. Klik sinyal timur sepur I (JL12B) → G1 atau G2, rangkaian maju ke sepur badug lalu mundur ke gudang. Pulangnya JG1 atau JG2 → sepur I, kemudian ditarik ke jalur keluar Magetan dan mundur ke Dipo. Langsiran ini tidak bernomor KA, tidak ada di Gapeka, dan tidak memengaruhi poin.</li>
+    <li><b>Gangguan</b> (opsional): tekan THB ALM, lalu tangani sesuai jenisnya. Lihat penjelasan tiap gangguan di menu Skenario.</li>
+  </ul>
+  <h3>Langsir</h3>
+  <ul>
+    <li><b>Langsir gudang</b> (Solo Balapan dan Madiun): mulai dari menu <b>Skenario</b>. Solo Balapan: sinyal JD → G1 atau G2, bongkar muat ±30 menit, lalu JG1 atau JG2 → Dipo. Madiun: rangkaian pendek (lokomotif dan 2 gerbong, karena sepur badugnya hanya ±60 m) disiapkan di sepur I. Klik sinyal timur sepur I (JL12B) → G1 atau G2, rangkaian maju ke sepur badug lalu mundur ke gudang. Pulangnya JG1 atau JG2 → sepur I, kemudian ditarik ke jalur keluar Magetan dan mundur ke Dipo. Langsiran ini tidak bernomor KA, tidak ada di Gapeka, dan tidak memengaruhi poin.</li>
     <li><b>Langsir gerbong ketel Madiun:</b> Terminal BBM hanya dapat dicapai dengan maju ke <b>sepur badug barat</b>, lalu mundur lewat wesel di ujungnya. Sepur badug itu memuat paling banyak <b>1 lokomotif dan 10 GK</b>, jadi KA ketel dilangsir sepotong demi sepotong. <b>KA ketel tiba:</b> masukkan ke sepur IV–VIII (dari Babadan sepur IV atau V). ±5 menit kemudian bentuk rute sinyal barat sepurnya, misalnya JL42A → kotak <b>BBM</b>. Lokomotif kembali sendiri untuk potongan berikutnya: JB → sepur yang sama, dirangkai ±3 menit, lalu JL42A → BBM lagi. <b>KA ketel berangkat:</b> ±60 menit sebelum jam berangkat, potongan pertama minta JB → sepur kosong yang tersambung ke tujuan KA. Lokomotifnya kembali ke BBM, mengambil potongan kedua, dan KA dapat diberi S.40 setelah rangkaian lengkap. Setiap langsiran juga menutup JPL Jl. Yos Sudarso.</li>
+  </ul>
+  <h3>Catatan tiap stasiun</h3>
+  <ul>
+    <li><b>Sambungan sepur mengikuti keadaan nyata</b>, jadi tidak semua sepur bisa ke semua arah. Solo Balapan: Kadipiro hanya tersambung ke sepur V–X, sedangkan Dipo ke sepur IV–X (sepur IV lewat W25). Sepur gudang semen (G1, G2) dilayani langsung dari Dipo. KA langsung Kadipiro ⇄ Solojebres tidak masuk sepur, tetapi lewat <b>segitiga pembalik</b>: klik sinyal masuk (J14 atau J24), lalu kotak arah tujuannya, setelah petak tujuan <b>AMAN</b>. Madiun: KA dari/ke Babadan hanya lewat sepur I–V, sedangkan VI–VIII hanya ke arah barat dan INKA. Sepur gudang (G1, G2) dicapai dari sepur I lewat sepur badug di timur. Sepur uji INKA dan rel depo kedua tergambar dengan weselnya, tetapi belum dilayani rute. Arahkan kursor ke sepur untuk melihat panjang dan arah keluarnya.</li>
     <li><b>Yogyakarta dan Lempuyangan:</b> pilih melayani dua stasiun sekaligus atau salah satunya. Bila hanya satu, stasiun satunya menjadi stasiun sebelah dengan warta seperti biasa, dan kedua rel di antaranya dipakai searah. Pada meja dua stasiun, denah dua tingkat, Yogyakarta di atas dan Lempuyangan di bawah, dihubungkan petak <b>utara</b> dan <b>selatan</b>. Rute dibentuk bertahap: sepur Yogyakarta → petak utara/selatan → sepur Lempuyangan → Maguwo, dan sebaliknya. Sinyal JA… di ujung petak adalah sinyal masuk stasiun berikutnya. Kedua petak dapat dipakai dua arah, jadi jangan memasukkan KA berlawanan arah ke petak yang sama. Tidak perlu warta untuk petak ini karena Anda memegang kedua stasiunnya. <b>Langsir ke Dipo Yogyakarta:</b> dari sepur I–VII bentuk rute ke petak utara atau selatan, tunggu rangkaian berhenti, lalu klik sinyal JA1A atau JA2A dan kotak Dipo. Di Lempuyangan, sepur V–VIII langsung ke Balai Yasa, sedangkan I–IV lewat jalur keluar Maguwo.</li>
     <li><b>Surabaya Gubeng:</b> utara di sebelah kanan. KA yang berakhir minta <b>dilangsir ke arah Surabaya Kota</b> ±10 menit setelah tiba: minta aman ke Surabaya Kota, lalu bentuk rute dari sepurnya ke kotak Surabaya Kota. Rangkaian KA berangkat awal juga datang dari arah itu ±25 menit sebelum berangkat, jadi siapkan rute masuknya. KA dari Ngagel tidak dapat masuk sepur I. Sidotopo hanya tersambung ke sepur III–VI.</li>
     <li><b>Surabaya Pasarturi:</b> selatan (Tandes) di sebelah kiri. Sepur I, II, VII, dan VIII buntu di sisi utara, jadi KA dari dan ke Surabaya Kota atau Mesigit memakai sepur <b>III–VI</b>. KA penumpang memakai sepur I–IV karena sepur V–VIII tanpa peron. Rangkaian yang berakhir dilangsir ke Dipo lewat jalur keluar Tandes, lalu mundur ke dipo kereta, jadi jalur keluar itu tertutup sementara bagi KA berangkat.</li>
     <li><b>Kertosono:</b> KA dari dan ke Kediri memakai petak Purwoasri. Di timur jembatan Kali Brantas, dua rel arah Kediri menyatu menjadi jalur tunggal, jadi hanya satu KA yang boleh berada di petak itu. Dari sepur V–VII ada dua lintasan ke Purwoasri, dan weselnya dapat diklik dulu untuk memilih. Commuter Line Dhoho dan Penataran datang dan berangkat lewat sisi timur, jadi <b>lokomotifnya harus diputar</b> selama KA berhenti. Setelah lokomotif dilepas (±3 menit), bentuk tiga rute langsir: (1) sinyal barat sepur KA, misalnya JL12A → sepur yang kosong; (2) sinyal timur sepur itu → kotak <b>Dipo</b>, lokomotif diputar di turntable ±6 menit; (3) sinyal JD → sepur rangkaiannya. Sinyal di depan lokomotif juga dapat dipilih dengan mengklik lokomotifnya. Wesel untuk gerak balik dilayani sendiri setelah lokomotif lewat. KA baru dapat diberi S.40 setelah lokomotif terpasang, jadi sisakan satu sepur kosong. Rangkaian yang dilangsir ke Dipo ditarik ke jalur keluar Sembung, lalu mundur ke dipo.</li>
     <li><b>Cirebon dan Cirebon Prujakan:</b> pilih melayani dua stasiun sekaligus atau salah satunya. Percabangan lintas utara (Waruduwur) dan selatan (Luwung) ada di Prujakan. Sepur I–V tersambung ke Waruduwur, sepur VI–IX ke Luwung, jadi pilih sepur sesuai tujuan KA. Pada meja dua stasiun, kedua rel di antara stasiun adalah sepur kembar yang dapat dipakai dua arah tanpa warta. Bila hanya satu stasiun yang dilayani, stasiun satunya menjadi stasiun sebelah dengan warta seperti biasa, dan kedua rel itu dipakai searah. Di Cirebon, rangkaian di sepur IV–VI dapat langsung dilangsir ke Dipo ke arah utara. Dari sepur I–III, rangkaian ditarik dulu ke arah Prujakan, lalu mundur.</li>
-    <li><b>Kunci waktu:</b> membatalkan rute saat sudah ada KA di depan sinyal membuat sinyal langsung merah, tetapi rute (dan weselnya) baru lepas setelah 60 detik.</li>
-    <li><b>Gangguan</b> (opsional): tekan THB ALM, lalu tangani sesuai jenisnya — lihat penjelasan tiap gangguan di menu ⚠ Skenario.</li>
-    <li>Lajur: Indonesia memakai <b>jalan kanan</b> di jalur ganda.</li>
-    <li>Untuk <b>membatalkan</b> rute: tekan <b>TPR</b> lalu klik sinyal asalnya. Klik kanan / Esc membatalkan pilihan.</li>
-    <li>Interlocking mencegah rute yang bertabrakan, sepur terisi, atau petak jalan yang belum aman (blok).</li>
+  </ul>
+  <h3>Penilaian</h3>
+  <ul>
     <li><b>Poin:</b> +10 per KA tepat waktu, −1 per menit terlambat, −15 bila KA penumpang berhenti di sepur tanpa peron, −5 bila rute keluar salah arah.</li>
   </ul>
-  <div style="font-size:12px;color:var(--mut)">Warna: <span class="key" style="background:#c9ced6"></span>bebas <span class="key" style="background:#e3b341"></span>rute terkunci <span class="key" style="background:#ff5964"></span>terisi kereta · Baris merah di daftar = KA menunggu tindakan Anda.</div>
-  <div style="margin-top:14px;text-align:right"><button class="btn pri" id="h_ok">Mengerti</button></div>
+  <div class="kaki"><button class="btn pri" id="h_ok">Mengerti</button></div>
 </div></div>
 
-<div class="modal" id="endm" style="display:none"><div class="box">
+<div class="modal" id="endm" role="dialog" aria-modal="true" aria-label="Dinasan selesai" style="display:none"><div class="box">
   <h2>Dinasan selesai</h2><div id="endtxt"></div>
-  <div style="margin-top:14px;text-align:right"><button class="btn" id="e_cont">Lanjut lihat</button> <button class="btn pri" id="e_new">Dinasan baru</button></div>
+  <div class="kaki"><button class="btn" id="e_cont">Lanjut lihat</button><button class="btn pri" id="e_new">Dinasan baru</button></div>
 </div></div>
 
 <script>
@@ -627,7 +698,9 @@ function newSession(code,T0,dur,sp,opts){ opts=opts||{};
   { const l=S.trains.filter(t=>t.dly); if(l.length) radio('PK Daop '+(LAYOUTS[S.code].daop),'Prakiraan kelambatan: '+l.slice(0,8).map(t=>'KA '+t.no+' ±'+mnt(t.dly)+' mnt').join(', ')+(l.length>8?', dan '+(l.length-8)+' KA lain':'')+'.','w'); }
   resize(); updList(true);
 }
-function log(m,c){ if(!S) return; m=String(m).replace(/(Langsiran )?KA (LGS \d+)/g,'Langsiran $2'); const d=document.createElement('div'); d.className=c||''; d.textContent=hhmm(S.now)+'  '+m; const L=$('#log'); L.prepend(d); while(L.children.length>200) L.lastChild.remove(); }
+const IK_LOG={'📢':'megaphone','🔧':'wrench','🚨':'siren','🚶':'footprints','📻':'radio','🔕':'bell-off','⛔':'ban','🔌':'plug','⚡':'zap','🆘':'siren','🔔':'bell','💡':'lightbulb','🟢':'whistle','📯':'megaphone','💻':'monitor','💾':'save','⏭':'skip-forward'};
+function log(m,c){ if(!S) return; m=String(m).replace(/(Langsiran )?KA (LGS \d+)/g,'Langsiran $2'); const d=document.createElement('div'); d.className=c||''; const e=m.match(/^(\p{Extended_Pictographic})\uFE0F? /u); if(e) m=m.slice(e[0].length);
+  d.innerHTML='<time>'+hhmm(S.now)+'</time>'+(e?ik(IK_LOG[e[1]]||'triangle-alert'):'')+'<span></span>'; d.lastChild.textContent=' '+m; const L=$('#log'); L.prepend(d); while(L.children.length>200) L.lastChild.remove(); }
 
 // --- kunci & okupansi
 function occMap(){ const o={}; for(const t of units()){ if(!t.path||t.stage==='wait'||t.stage==='done') continue;
@@ -718,7 +791,7 @@ const viaTxt=d=>Object.keys(d.sws).map(id=>G.SW[id].no+(d.sws[id]==='r'?' belok'
 function checkRoute(def){ const {start,end}=def;
   if(routeFrom(start)) return 'Sinyal ini sudah punya rute';
   const occ=occMap(); if(def.type==='lok') return checkLok(def,occ);
-  if(G.L.gudang){ const g=trainAtSignal(start), ke=G.N[end].kind==='ts'&&isGd(G.L,G.N[end].k); if(ke&&!(g&&g.gd)) return 'Sepur gudang hanya untuk langsiran gudang (mulai dari menu ⚠ Skenario)'; if(g&&g.gd&&g.gd.st===1&&!ke) return 'Langsiran ini menuju sepur gudang'; }
+  if(G.L.gudang){ const g=trainAtSignal(start), ke=G.N[end].kind==='ts'&&isGd(G.L,G.N[end].k); if(ke&&!(g&&g.gd)) return 'Sepur gudang hanya untuk langsiran gudang (mulai dari menu Skenario)'; if(g&&g.gd&&g.gd.st===1&&!ke) return 'Langsiran ini menuju sepur gudang'; }
   const dariSp=G.N[start].kind==='ts', own=dariSp&&trainAtSignal(start); if(own&&lokSibuk(own)) return 'Lokomotif KA '+own.no+' belum terpasang di ujung '+mataAngin(G.N[start].end);
     // ekor KA panjang masih menahan kunci rute masuknya sendiri
   for(const k of def.edges){ if(S.lock[k] && !(own&&(own.claims||[]).includes(S.lock[k]))) return 'Bertabrakan dengan rute lain'; const x=G.XS[k]; if(x&&(S.lock[x]||occ[x])) return 'Bertabrakan dengan rute lain di persilangan wesel'; }
@@ -1277,7 +1350,7 @@ const THEMES={
  terang:{panel:1,bg:'#dcdedb',grid:'#b3b7b3',free:'#121212',stub:'#3a3a3a',lock:'#ffc21a',occ:'#ff2a1a',chev:'#fff',txt:'#111111',mut:'#505456',pf:'#717477',pfTxt:'#717477',
    box:'#f4f4ef',boxLine:'#111',sigBg:'#1a1a1a',sigRing:'#111',sw:'#111',swTxt:'#222',out:'#111',warn:'#9a5200',jpl:'#0000'}};
 const LED_OFF='#5c5d5a', PNL_HI='#e07b00';
-function applyTheme(){ const P=THEMES[S&&S.theme]||THEMES.vdu; $('#boardwrap').style.background=P.bg; }
+function applyTheme(){ const P=THEMES[S&&S.theme]||THEMES.vdu; $('#boardwrap').style.background=P.bg; document.documentElement.dataset.tema=S&&S.theme==='terang'?'terang':'gelap'; }
 function draw(){
   const g=ctx; if(!G||!S){ g.clearRect(0,0,view.W,view.H); return; }
   const P=THEMES[S.theme]||THEMES.vdu, occ=occMap(), pocc=pcOcc(), L=G.L, now=performance.now(), blink=(now/400|0)%2;
@@ -1590,7 +1663,7 @@ let flashT=-1e4, flashM='';
 function flash(m,c){ flashM=m; flashT=performance.now(); log(m,c); setHint(); }
 function setHint(){ const el=$('#hint'); if(!S){ return; }
   let t='';
-  if(performance.now()-flashT<2500) t='⚠ '+flashM;
+  if(performance.now()-flashT<2500) t=ik('triangle-alert')+' '+flashM;
   else if(S.tool) t='<b>'+S.tool+'</b> — '+TOOLS[S.tool]+'. (Esc batal)';
   else if(S.sel&&hover&&hover.t==='W') t='Klik untuk '+(S.via.includes(hover.id)?'membatalkan lewat':'membentuk rute lewat')+' wesel <b>'+G.SW[hover.id].no+'</b>, lalu klik tujuan';
   else if(S.sel&&hoverRoute()){ const d=hoverRoute(); t='Rute ke <b>'+tujuan(d.end)+'</b> lewat '+viaTxt(d); }
@@ -1607,25 +1680,25 @@ function setHint(){ const el=$('#hint'); if(!S){ return; }
 let lastBlkT=0;
 function updBlk(force){
   if(!S) return; if(!force && performance.now()-lastBlkT<400) return; lastBlkT=performance.now();
-  const dot=c=>'<span class="dot" style="background:'+c+'"></span>';
+  const dot=c=>'<span class="dot '+c+'"></span>';
   let h='';
   for(const nb in S.blk){ const b=S.blk[nb], o=b.out, i=b.in;
     let os='', ob='';
-    if(o.st==='free'){ os=dot('#6e7681')+'Bebas — belum ada izin'; const want=wantOut(b,600);
-      ob='<button class="'+(want?'hot':'')+'" data-a="minta" data-nb="'+nb+'">📞 Minta aman</button>'; }
-    if(o.st==='req') os=dot('#e3b341')+'Menunggu jawaban PPKA '+nbName(nb)+'…';
-    if(o.st==='aman') os=dot('#3fb950')+'<b style="color:var(--ok)">AMAN</b> — boleh buka sinyal keluar';
-    if(o.st==='occ') os=dot('#ff5964')+'Terisi KA '+o.train.no+(o.clr<1e11?' · bebas ±'+Math.max(1,Math.ceil((o.clr-S.now)/60))+' mnt':'');
-    if(o.wb) ob+='<button class="hot" data-a="wb" data-nb="'+nb+'">📨 Warta berangkat KA '+o.wb.no+(o.wb.dl<Infinity?' ('+Math.max(0,Math.ceil((o.wb.dl-S.now)/60))+'m)':'')+'</button>';
+    if(o.st==='free'){ os=dot('')+'Bebas, belum ada izin'; const want=wantOut(b,600);
+      ob='<button class="'+(want?'hot':'')+'" data-a="minta" data-nb="'+nb+'">'+ik('phone')+'Minta aman</button>'; }
+    if(o.st==='req') os=dot('d-k')+'Menunggu jawaban PPKA '+nbName(nb)+'…';
+    if(o.st==='aman') os=dot('d-h')+'<b style="color:var(--ok)">AMAN</b>, boleh buka sinyal keluar';
+    if(o.st==='occ') os=dot('d-m')+'Terisi KA '+o.train.no+(o.clr<1e11?' · bebas ±'+Math.max(1,Math.ceil((o.clr-S.now)/60))+' mnt':'');
+    if(o.wb) ob+='<button class="hot" data-a="wb" data-nb="'+nb+'">'+ik('send')+'Warta berangkat KA '+o.wb.no+(o.wb.dl<Infinity?' ('+Math.max(0,Math.ceil((o.wb.dl-S.now)/60))+'m)':'')+'</button>';
     let is='', ib='';
-    if(i.st==='free') is=dot('#6e7681')+'Bebas';
-    if(i.st==='req'){ is='<span class="need">'+dot('#e3b341')+'PPKA '+nbName(nb)+' minta aman KA '+i.train.no+'</span>'; ib='<button class="hot" data-a="beri" data-nb="'+nb+'">✅ Beri aman</button>'; }
-    if(i.st==='aman') is=dot('#3fb950')+'Aman diberikan · KA '+i.train.no+' segera berangkat';
-    if(i.st==='occ') is=dot('#ff5964')+'KA '+i.train.no+' di petak menuju sini';
-    if(i.st==='wm'){ is='<span class="need">'+dot('#e3b341')+'KA '+i.train.no+' sudah masuk</span>'; ib='<button class="hot" data-a="wm" data-nb="'+nb+'">📨 Warta masuk</button>'; }
-    h+='<div class="bl"><div class="hd"><span>'+nbName(nb)+(nbName(nb)===nb?'':' ('+nb+')')+'</span><span style="color:var(--mut);font-weight:400">'+(nb==='INKA'?'sepur simpang':b.single?'jalur tunggal':'jalur ganda')+'</span></div>'
-      +'<div class="r"><span class="lb">Keluar ▶</span><span class="sv">'+os+'</span>'+(S.auto?'':ob)+'</div>'
-      +'<div class="r"><span class="lb">Masuk ◀</span><span class="sv">'+is+'</span>'+(S.auto?'':ib)+'</div></div>';
+    if(i.st==='free') is=dot('')+'Bebas';
+    if(i.st==='req'){ is='<span class="need">'+dot('d-k')+'PPKA '+nbName(nb)+' minta aman KA '+i.train.no+'</span>'; ib='<button class="hot" data-a="beri" data-nb="'+nb+'">'+ik('check')+'Beri aman</button>'; }
+    if(i.st==='aman') is=dot('d-h')+'Aman diberikan · KA '+i.train.no+' segera berangkat';
+    if(i.st==='occ') is=dot('d-m')+'KA '+i.train.no+' di petak menuju sini';
+    if(i.st==='wm'){ is='<span class="need">'+dot('d-k')+'KA '+i.train.no+' sudah masuk</span>'; ib='<button class="hot" data-a="wm" data-nb="'+nb+'">'+ik('send')+'Warta masuk</button>'; }
+    h+='<div class="bl"><div class="hd"><span>'+nbName(nb)+(nbName(nb)===nb?'':' ('+nb+')')+'</span><span>'+(nb==='INKA'?'sepur simpang':b.single?'jalur tunggal':'jalur ganda')+'</span></div>'
+      +'<div class="r"><span class="lb">Keluar'+ik('arrow-right')+'</span><span class="sv">'+os+'</span>'+(S.auto?'':ob)+'</div>'
+      +'<div class="r"><span class="lb">Masuk'+ik('arrow-left')+'</span><span class="sv">'+is+'</span>'+(S.auto?'':ib)+'</div></div>';
   }
   $('#blk').innerHTML=h;
 }
@@ -1642,31 +1715,31 @@ function trainStatus(t){
     if(t.stage==='zig') return [t.balik?'Mundur ke Sp '+R(t.track):'Maju ke sepur badug','act']; if(t.stage==='in') return ['Ke Sp '+R(t.track),'act']; if(t.stage==='out') return ['Ke '+nbName(t.toP),'act'];
     if(g.st===2) return ['Bongkar muat di Sp '+R(t.track)+' sampai '+hhmm(t.dep),'act'];
     return ['Minta langsir: '+(g.st===4?sigLabel(exitOf(t))+' → '+tujuanLgs(t.toP):gdRute(t)),'need']; }
-  if(t.annNeed && !S.auto && ['wait','approach','in'].includes(t.stage)) return ['<button class="s40" data-ann="'+t.id+'" style="background:#9e6a03">📢 Umumkan</button> telat ±'+mnt(t.dly)+' mnt','need'];
-  if(t.lok) return [t.lokT?'🔧 Lok pengganti siap '+hhmm(t.lokT):'<button class="s40" data-lok="'+t.id+'" style="background:#b62324">🔧 Lok pengganti</button> lokomotif gangguan',t.lokT?'act':'need'];
+  if(t.annNeed && !S.auto && ['wait','approach','in'].includes(t.stage)) return ['<button class="s40 umum" data-ann="'+t.id+'">'+ik('megaphone')+'Umumkan</button> telat ±'+mnt(t.dly)+' mnt','need'];
+  if(t.lok) return [t.lokT?'Lok pengganti siap '+hhmm(t.lokT):'<button class="s40 lokg" data-lok="'+t.id+'">'+ik('wrench')+'Lok pengganti</button> lokomotif gangguan',t.lokT?'act':'need'];
   if(t.stage==='wait'){ const bk=blkOf(t.fromP);
     if(bk && bk.in.train===t){ if(bk.in.st==='req') return ['PPKA '+t.prevN+' minta aman','need']; if(bk.in.st==='aman') return ['Aman diberikan','act']; if(bk.in.st==='occ') return ['Di petak dari '+t.prevN,'act']; }
     if(t.origin) return [S.now>=t.spawnT?'Menunggu sepur kosong':'Rangkaian disiapkan','act'];
     return [t.warta<=S.now && !bk?'Berangkat dari '+t.prevN:'Terjadwal','']; }
   if(t.stage==='approach'){ const r=routeFrom(t.fromP); if(S.fail[t.fromP]>S.now && r && !r.tl) return ['Sinyal masuk gangguan!','need']; if(isThru(t)&&!(r&&!r.tl)) return ['Minta lewat segitiga pembalik ke '+t.nextN,'need']; return [r&&!r.tl?'Masuk':'Minta masuk','need']; }
-  if(t.stage==='in' && t.belNeed && !t.belDone) return ['🔔 Bunyikan bel kedatangan!','need'];
+  if(t.stage==='in' && t.belNeed && !t.belDone) return ['Bunyikan bel kedatangan!','need'];
   if(t.stage==='in'&&t.track==null) return ['Lewat segitiga pembalik','act'];
   if(t.stage==='in'&&t.st==='MID') return ['Di petak '+R(t.track)+' · perlu sinyal masuk '+t.nextN,'need'];
   if(t.stage==='in') return [t.ls&&!t.flags.depClaimed?'Masuk Sp '+R(t.track)+' · perlu sinyal keluar':'Masuk Sp '+R(t.track), t.ls&&!t.flags.depClaimed?'need':'act'];
   if(t.stage==='platform'){
     if(t.mvT) return ['Dilangsir pindah sepur, ±'+Math.max(1,Math.ceil((t.mvT-S.now)/60))+' mnt','act'];
-    if(t.hold>S.now&&S.now>=t.dep-300) return ['⏳ '+t.holdR,'act'];
+    if(t.hold>S.now&&S.now>=t.dep-300) return [t.holdR,'act'];
     if(lokSibuk(t)) return lokTxt(t);
     if(t.flags.wrong) return ['Rute keluar salah!','need'];
     if(t.st==='MID'&&!t.shunt) return ['Tertahan di petak '+R(t.track)+' · perlu sinyal masuk '+t.nextN,'need'];
     if(t.term&&!t.shunt) return ['Di Sp '+R(t.track)+' (berakhir)','act'];
     if(t.s40 && !t.flags.depClaimed) return [t.s35?'S.35 · KA mulai bergerak':t.s41?'S.41 · menunggu S.35':'S.40 diberikan · menunggu '+(tanpaKdr(t)?'S.35':'S.41'),'act'];
-    if(needS40(t) && canS40(t)===null) return ['<button class="s40" data-id="'+t.id+'">🟢 S.40</button> '+'siap','need'];
+    if(needS40(t) && canS40(t)===null) return ['<button class="s40" data-id="'+t.id+'">'+ik('whistle')+'S.40</button> '+'siap','need'];
     if(S.now>=t.dep-120) return [(t.shunt?(viaLgs(t)?'Minta langsir ke '+nbName(t.toP)+' (rute ke '+(isMid(G.L,t.track)?tujuanTxt(t):tujuanLgs(t.toP))+')':'Minta ke '+nbName(t.toP)):'Siap berangkat')+' · Sp '+R(t.track),'need'];
     return ['Di Sp '+R(t.track),'act'];
   }
   if(t.stage==='out') return [t.shunt?'Ke '+nbName(t.toP):'Berangkat','act'];
-  if(t.stage==='done') return [t.score!=null?(t.score>=10?'✔ Tepat':'✔ +'+t.score+' (telat '+Math.floor((t.late||0)/60)+'m)'):'Selesai','fin'];
+  if(t.stage==='done') return [t.score!=null?(t.score>=10?'Tepat waktu':'+'+t.score+' (telat '+Math.floor((t.late||0)/60)+'m)'):'Selesai','fin'];
   return ['',''];
 }
 const jam=(sch,now,dl)=>sch==null?'–':(now!=null&&now-sch>=60?'<s style="opacity:.55">'+hhmm(sch)+'</s><br><b style="color:var(--bad)" title="terlambat '+mnt(now-sch)+' menit">'+hhmm(now)+'</b>':hhmm(sch));
@@ -1676,8 +1749,8 @@ function updList(force){
   if(!force && performance.now()-lastListT<500) return; lastListT=performance.now();
   const rows=S.trains.slice().sort((a,b)=>{ const ka=a.stage==='done'?1:0, kb=b.stage==='done'?1:0; if(ka!==kb) return ka-kb; return (a.arr??a.dep)-(b.arr??b.dep); });
   $('#list').innerHTML='<table><thead><tr><th>KA</th><th>Relasi</th><th>Tiba</th><th>Brkt</th><th>Status</th></tr></thead><tbody>'
-    +rows.map(t=>{ const [st,cl]=trainStatus(t); return '<tr data-id="'+t.id+'" style="cursor:pointer" class="'+cl+'"><td><b style="color:'+(KCOL[t.kat]||'#ccc')+'">'+t.no+'</b><br><span style="color:var(--mut);font-size:11px">'+t.nama+(t.legs?'<br>'+legsTxt(t):'')+'</span></td>'
-      +'<td style="font-size:11px">'+(t.origin&&!t.gd&&!t.kt?'<i>berangkat awal</i>':t.prevN)+' →<br>'+(t.term?nbName(yardOf(t)):t.nextN)+'</td>'
+    +rows.map(t=>{ const [st,cl]=trainStatus(t); return '<tr data-id="'+t.id+'" class="'+cl+'"><td><b class="kn k-'+t.kat+'">'+t.no+'</b><br><span class="kecil">'+t.nama+(t.legs?'<br>'+legsTxt(t):'')+'</span></td>'
+      +'<td>'+(t.origin&&!t.gd&&!t.kt?'<i>berangkat awal</i>':t.prevN)+' →<br>'+(t.term?nbName(yardOf(t)):t.nextN)+'</td>'
       +tdJam(t)+'<td class="st">'+st+'</td></tr>'; }).join('')
     +'</tbody></table>';
   $('#sc').textContent=S.score; $('#nd').textContent=S.done; $('#nt').textContent=S.trains.filter(t=>!t.gd).length; $('#dl').textContent=S.delay;
@@ -1758,13 +1831,13 @@ function checkEnd(){
   const st=hhmm(S.T0), key='ppka_best_'+S.code+'_'+(S.dur===28800&&['06:00','14:00','22:00'].includes(st)?st+S.dur:S.dur); const best=+localStorage.getItem(key)||null;
   if(best==null||S.score>best) localStorage.setItem(key,S.score);
   $('#endtxt').innerHTML='<p>Stasiun <b>'+LAYOUTS[S.code].name+'</b>, '+hhmm(S.T0)+'–'+hhmm(S.T0+S.dur)+'</p>'
-    +'<p style="font-size:22px;margin:6px 0">Poin <b style="color:var(--acc)">'+S.score+'</b>'+(best!=null&&S.score>best?' · 🏆 rekor baru!':(best!=null?' · rekor '+best:''))+'</p>'
+    +'<p style="margin:12px 0"><span class="poin">'+S.score+'</span> poin'+(best!=null&&S.score>best?' · rekor baru!':(best!=null?' · rekor '+best:''))+'</p>'
     +'<p>KA dilayani: '+served.length+' dari '+S.trains.filter(t=>!t.gd).length+' · tepat waktu: '+ontime+' ('+(served.length?Math.round(ontime/served.length*100):0)+'%)<br>Total keterlambatan akibat PPKA: '+S.delay+' menit</p>'
     +(()=>{ const l=S.trains.filter(t=>t.dly&&t.stage!=='wait'); if(!l.length) return ''; const p=l.reduce((a,t)=>a+Math.max(0,t.pulih||0),0); return '<p>Kelambatan bawaan dari luar: '+l.length+' KA, total '+mnt(l.reduce((a,t)=>a+t.dly,0))+' menit · dipulihkan di stasiun '+mnt(p)+' menit</p>'; })();
   $('#endm').style.display='flex';
 }
 function renderSpeeds(){ $('#speeds').innerHTML=[1,5,10,30,60].map(v=>'<button class="btn'+(v==speed?' on':'')+'" data-v="'+v+'">'+v+'×</button>').join('');
-  $('#pause').textContent=playing?'❚❚':'▶'; }
+  $('#pause').innerHTML=ik(playing?'pause':'play'); }
 $('#speeds').addEventListener('click',e=>{ const v=e.target.dataset.v; if(v){ speed=+v; renderSpeeds(); } });
 function togglePause(){ if(!S||S.ended) return; playing=!playing; renderSpeeds(); }
 $('#pause').onclick=togglePause;
@@ -1809,7 +1882,7 @@ $('#dbody').addEventListener('pointerdown',e=>{ if(!S) return; const b=e.target.
 $('#dbody').addEventListener('change',e=>{ const c=e.target; if(!S||!c.dataset.opt) return;
   if(c.dataset.opt==='theme'){ S.theme=c.value; localStorage.setItem('ppka_theme',c.value); applyTheme(); return; }
   if(c.dataset.opt==='auto') S.auto=c.checked; else if(c.dataset.opt==='fault') S.fault=c.checked; else S.opt[c.dataset.opt]=c.checked;
-  log('Pengaturan: '+c.parentElement.textContent.trim().split('—')[0].trim()+' '+(c.checked?'aktif':'mati'),''); updBlk(true); });
+  log('Pengaturan: '+c.parentElement.querySelector('b').textContent+' '+(c.checked?'aktif':'mati'),''); updBlk(true); });
 $('#list').addEventListener('click',e=>{ if(e.target.closest('button')) return; const tr=e.target.closest('tr[data-id]'); if(tr) openInfo(tr.dataset.id); });
 function updDrawer(force){
   if(!S||$('#drawer').style.display==='none') return; if(dTab==='atur'&&!force) return;
@@ -1818,12 +1891,12 @@ function updDrawer(force){
   if(dTab==='jadwal'){
     const rows=S.trains.slice().sort((a,b)=>(a.arr??a.dep)-(b.arr??b.dep));
     h='<table><thead><tr><th>KA</th><th>Nama</th><th>Asal → tujuan akhir</th><th>Dari / ke</th><th>Tiba</th><th>Brkt</th><th>Sepur</th><th>Status</th></tr></thead><tbody>'+
-      rows.map(t=>'<tr data-id="'+t.id+'" class="'+(t.id===S.selTrain?'sel':'')+'"><td><b style="color:'+(KCOL[t.kat]||'#ccc')+'">'+t.no+'</b></td><td>'+t.nama+'</td><td>'+t.orgN+' → '+t.dstN+'</td><td>'+(t.origin&&!t.gd&&!t.kt?'berangkat awal':t.prevN)+' / '+(t.term?nbName(yardOf(t)):t.nextN)+'</td>'+tdJam(t)+'<td>'+(t.track!=null?R(t.track):'–')+'</td><td>'+trainStatus(t)[0].replace(/<button[^>]*>(.*?)<\/button>/,'$1 ·')+'</td></tr>').join('')+'</tbody></table>';
+      rows.map(t=>'<tr data-id="'+t.id+'" class="'+(t.id===S.selTrain?'sel':'')+'"><td><b class="kn k-'+t.kat+'">'+t.no+'</b></td><td>'+t.nama+'</td><td>'+t.orgN+' → '+t.dstN+'</td><td>'+(t.origin&&!t.gd&&!t.kt?'berangkat awal':t.prevN)+' / '+(t.term?nbName(yardOf(t)):t.nextN)+'</td>'+tdJam(t)+'<td>'+(t.track!=null?R(t.track):'–')+'</td><td>'+trainStatus(t)[0].replace(/<button[^>]*>(.*?)<\/button>/,'$1 ·')+'</td></tr>').join('')+'</tbody></table>';
   }
   if(dTab==='info'){ const t=S.trains.find(x=>x.id===S.selTrain);
-    if(!t) h='<div style="color:var(--mut)">Klik salah satu KA di tabel Jadwal atau daftar di samping untuk melihat detailnya.</div>';
+    if(!t) h='<div class="mut">Klik salah satu KA di tabel Jadwal atau daftar di samping untuk melihat detailnya.</div>';
     else { const late=t.score!=null?Math.floor((t.late||0)/60)+' mnt':(t.stage==='platform'&&S.now>t.dep?Math.floor((S.now-t.dep)/60)+' mnt (berjalan)':'–');
-      h='<div style="font-size:15px;font-weight:700;margin-bottom:6px"><span style="color:'+(KCOL[t.kat]||'#ccc')+'">'+(t.gd?'':'KA ')+t.no+'</span> '+t.nama+'</div><div class="kv">'+
+      h='<div class="judul"><span class="kn k-'+t.kat+'">'+(t.gd?'':'KA ')+t.no+'</span> '+t.nama+'</div><div class="kv">'+
       '<div>Relasi</div><div>'+t.orgN+' → '+t.dstN+'</div><div>Jenis</div><div>'+({jj:'KA jarak jauh/menengah',kom:'KA lokal/komuter',krl:'KRL / Commuter Line',brg:'KA barang'}[t.kat])+(t.ls?' · langsung (Ls)':'')+'</div>'+
       '<div>Rangkaian</div><div>±'+t.len.m+' m'+(t.len.est?' (perkiraan)':'')+', '+t.len.n+' ruas · '+Math.round((t.cv||0)*72)+' km/jam</div>'+
       (t.kat==='brg'&&!t.gd?'<div>Sepur yang memuat</div><div>'+(sepurTuju(t,G.L.tracks.map(x=>x[0]).filter(k=>!isMid(G.L,k)&&!isGd(G.L,k))).filter(k=>muat(t,k)).map(R).join(', ')||'<b style="color:var(--yel)">tidak ada, jangan lama berhenti</b>')+'</div>':'')+
@@ -1834,17 +1907,17 @@ function updDrawer(force){
       '<div>Penggerak</div><div>'+penggerak(t).nm+(penggerak(t).est?' (perkiraan)':'')+'</div>'+
       '<div>S.40 → S.41 → S.35</div><div>'+[t.s40,tanpaKdr(t)?0:t.s41,t.s35].map((x,i)=>i===1&&tanpaKdr(t)?'tanpa kondektur':x?hhmmss(x):'–').join(' → ')+'</div>'+
       '<div>Kelambatan bawaan</div><div>'+(t.dly?mnt(t.dly)+' mnt ('+t.why+')'+(t.pulih!=null?', pulih '+mnt(Math.max(0,t.pulih))+' mnt':''):'–')+'</div><div>Kelambatan akibat PPKA</div><div>'+late+'</div><div>Poin</div><div>'+(t.score!=null?t.score:'–')+'</div></div>'+
-      '<div style="margin-top:8px;display:flex;gap:6px">'+(canS40(t)===null?'<button class="s40" data-act="s40">🟢 Beri S.40</button>':'')+(t.belNeed&&!t.belDone?'<button class="s40" data-act="bel" style="background:#9e7b1f">🔔 Bunyikan bel</button>':'')+'</div>'; } }
-  if(dTab==='buku'){ h='<table><thead><tr><th>Waktu</th><th>Dari</th><th>Isi warta</th></tr></thead><tbody>'+S.book.slice().reverse().map(w=>'<tr><td class="tm">'+hhmmss(w.t)+'</td><td>'+w.from+'</td><td>'+w.msg+'</td></tr>').join('')+'</tbody></table>'; if(!S.book.length) h='<div style="color:var(--mut)">Belum ada warta.</div>'; }
+      '<div class="aksi">'+(canS40(t)===null?'<button class="s40" data-act="s40">'+ik('whistle')+'Beri S.40</button>':'')+(t.belNeed&&!t.belDone?'<button class="s40" data-act="bel">'+ik('bell')+'Bunyikan bel</button>':'')+'</div>'; } }
+  if(dTab==='buku'){ h='<table><thead><tr><th>Waktu</th><th>Dari</th><th>Isi warta</th></tr></thead><tbody>'+S.book.slice().reverse().map(w=>'<tr><td class="tm">'+hhmmss(w.t)+'</td><td>'+w.from+'</td><td>'+w.msg+'</td></tr>').join('')+'</tbody></table>'; if(!S.book.length) h='<div class="mut">Belum ada warta.</div>'; }
   if(dTab==='sistem'){ const occ=occMap(); const nOcc=Object.keys(occ).length; const fs=Object.keys(S.fail).filter(id=>S.fail[id]>S.now), tr=Object.keys(S.needTrks), sw=Object.keys(S.swx).filter(id=>S.swx[id].ganjal||S.swx[id].langgar||S.swx[id].kancing);
-    const it=(t,v,ok)=>'<div><div style="color:var(--mut);font-size:11px">'+t+'</div><div style="font-weight:700;color:'+(ok?'var(--ok)':'var(--bad)')+'">'+v+'</div></div>';
+    const it=(t,v,ok)=>'<div><span class="mut">'+t+'</span><b style="color:'+(ok?'var(--ok)':'var(--bad)')+'">'+v+'</b></div>';
     h='<div class="sys">'+it('Interlocking','PC-'+S.pc.act+(S.pc.hang?' · TIDAK MERESPONS':' · normal'),!S.pc.hang)+it('Catu daya',S.pw.pln?'PLN 220 V normal':(S.pw.gen?'Genset':'Baterai '+Math.round(S.pw.bat)+'%'),S.pw.pln||S.pw.gen)+
       it('Sinyal',fs.length||tr.length?fs.map(sigName).concat(tr.map(x=>sigName(x)+' (perlu TRKS)')).join(', '):'semua normal',!fs.length&&!tr.length)+
       it('Wesel',sw.length?sw.map(id=>G.SW[id].no+' '+(S.swx[id].ganjal?'terganjal':S.swx[id].langgar?'terlanggar':'dikancing')).join(', '):'semua normal',!sw.some(id=>S.swx[id].ganjal||S.swx[id].langgar))+
       it('Sirkuit rel',nOcc+' seksi terisi',true)+it('Data logger',S.logger.ok?'merekam':'BERHENTI',S.logger.ok)+
       Object.values(S.blk).map(b=>it('Blok '+nbName(b.nb),(b.putus?'PUTUS · ':'')+'keluar: '+b.out.st+' · masuk: '+b.in.st,!b.putus)).join('')+
       it('Alarm belum diakui',S.alarms.filter(a=>!a.ack).length+'',!S.alarms.some(a=>!a.ack))+'</div>'; }
-  if(dTab==='atur'){ const ck=(k,v,t,d)=>'<label class="opt"><input type="checkbox" data-opt="'+k+'"'+(v?' checked':'')+'><span><b>'+t+'</b> — <span style="color:var(--mut)">'+d+'</span></span></label>';
+  if(dTab==='atur'){ const ck=(k,v,t,d)=>'<label class="opt"><input type="checkbox" data-opt="'+k+'"'+(v?' checked':'')+'><span><b>'+t+'</b><br><span class="mut">'+d+'</span></span></label>';
     h=ck('auto',S.auto,'Warta otomatis','minta/beri aman, warta berangkat & masuk diurus otomatis (S.40 dan bel juga otomatis)')+
       ck('autoS40',S.opt.autoS40,'S.40 otomatis','KA berangkat sendiri begitu sinyal keluar aman dan jam berangkat tiba')+
       ck('autoBel',S.opt.autoBel,'Bel kedatangan otomatis','bel berbunyi sendiri saat KA melewati sinyal masuk')+
@@ -1854,13 +1927,13 @@ function updDrawer(force){
   B.innerHTML=h; }
 // --- skenario
 $('#skn').onclick=()=>{ if(!S) return; $('#k_rand').checked=S.fault;
-  $('#sknlist').innerHTML=SKN.map(x=>'<div><b>'+x.n+'</b><p>'+x.d+'</p><button class="btn pri" data-k="'+x.k+'">Mulai</button></div>').join(''); $('#skdlist').innerHTML=(G.L.gudang?[...SKD,SKG]:SKD).map(x=>'<div><b>'+x.n+'</b><p>'+x.d+'</p><button class="btn pri" data-k="'+x.k+'">Mulai</button></div>').join(''); $('#sknm').style.display='flex'; };
+  $('#sknlist').innerHTML=SKN.map(x=>'<div><b>'+x.n+'</b><p>'+x.d+'</p><button class="btn" data-k="'+x.k+'">Mulai</button></div>').join(''); $('#skdlist').innerHTML=(G.L.gudang?[...SKD,SKG]:SKD).map(x=>'<div><b>'+x.n+'</b><p>'+x.d+'</p><button class="btn" data-k="'+x.k+'">Mulai</button></div>').join(''); $('#sknm').style.display='flex'; };
 $('#skdlist').addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(!b||!S||S.ended) return; const m=startDelay(b.dataset.k); if(m) flash(m,'e'); $('#sknm').style.display='none'; });
 $('#sknlist').addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(!b||!S) return; const m=startFault(b.dataset.k); if(m) flash(m,'e'); $('#sknm').style.display='none'; });
 $('#k_rand').onchange=e=>{ if(S){ S.fault=e.target.checked; log('Gangguan acak '+(S.fault?'aktif':'mati'),''); } };
 $('#k_close').onclick=()=>{ $('#sknm').style.display='none'; };
 let soundOn=localStorage.getItem('ppka_sound')!=='0', AC=null;
-function renderSnd(){ $('#snd').textContent=soundOn?'🔊':'🔇'; } renderSnd();
+function renderSnd(){ $('#snd').innerHTML=ik(soundOn?'volume-2':'volume-x'); } renderSnd();
 $('#snd').onclick=()=>{ soundOn=!soundOn; localStorage.setItem('ppka_sound',soundOn?'1':'0'); renderSnd(); if(soundOn) bell('ding'); };
 // Bunyi logam sintetis: beberapa parsial sinus inharmonik dengan peluruhan eksponensial (parsial tinggi lebih cepat padam).
 function bellStrike(t0,f,amp,dur,parts){ const out=AC.destination;
@@ -1928,26 +2001,42 @@ $('#skip').onclick=()=>{ if(!S) return;
   const nx=Math.min(...cand.filter(x=>x>S.now+5)); if(isFinite(nx)){ step(Math.max(0,nx-S.now-30)); log('⏭ Lompat ke '+hhmm(S.now),''); } };
 $('#help').onclick=$('#f_help').onclick=()=>{ $('#helpm').style.display='flex'; };
 $('#h_ok').onclick=()=>{ $('#helpm').style.display='none'; };
+document.querySelector('.stabs').addEventListener('click',e=>{ const p=e.target.dataset.p; if(!p) return; $('#side').dataset.p=p; document.querySelectorAll('.stabs button').forEach(x=>x.classList.toggle('on',x===e.target)); });
+$('#f_batal').onclick=()=>{ $('#startm').style.display='none'; applyTheme(); playing=true; renderSpeeds(); };
 $('#newg').onclick=openStart; $('#e_new').onclick=()=>{ $('#endm').style.display='none'; openStart(); };
 $('#e_cont').onclick=()=>{ $('#endm').style.display='none'; };
 function wibNow(){ const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date());
   const v=k=>+p.find(x=>x.type===k).value; return (v('hour')%24)*3600+v('minute')*60+v('second'); }
 setInterval(()=>{ const n=wibNow(); $('#f_nowt').textContent=pad(Math.floor(n/3600))+':'+pad(Math.floor(n/60)%60); },1000);
 function openStart(){ playing=false; renderSpeeds(); { const n=wibNow(); $('#f_nowt').textContent=pad(Math.floor(n/3600))+':'+pad(Math.floor(n/60)%60); }
-  const d=new Date(); $('#f_t0').value=pad(d.getHours())+':'+pad(d.getMinutes()); showBest(); $('#startm').style.display='flex'; }
+  const d=new Date(); $('#f_t0').value=pad(d.getHours())+':'+pad(d.getMinutes()); showBest(); $('#f_batal').hidden=!S||!!S.ended; pilihTema(); gambarDenah(); $('#startm').style.display='flex'; }
 // Meja yang dapat melayani dua stasiun sekaligus atau salah satunya saja
 const LAYAN={YK:[['YK','Dua stasiun: Yogyakarta dan Lempuyangan'],['YK1','Yogyakarta saja'],['LPN','Lempuyangan saja']],
   CN2:[['CN2','Dua stasiun: Cirebon dan Cirebon Prujakan'],['CN','Cirebon saja'],['CNP','Cirebon Prujakan saja']]};
 const stDipilih=()=>LAYAN[$('#f_st').value]?$('#f_layan').value:$('#f_st').value;
 function setLayan(){ const o=LAYAN[$('#f_st').value]; $('#f_layan_w').style.display=o?'':'none'; if(o) $('#f_layan').innerHTML=o.map(([v,n])=>'<option value="'+v+'">'+n+'</option>').join(''); }
 function showBest(){ const k='ppka_best_'+stDipilih()+'_'+(typeof shiftSel!=='undefined'&&shiftSel?shiftSel.t+shiftSel.d:$('#f_dur').value); const b=localStorage.getItem(k); $('#f_best').textContent=b!=null?'Rekor untuk pilihan ini: '+b+' poin':''; }
-$('#f_st').onchange=()=>{ setLayan(); showBest(); }; $('#f_layan').onchange=$('#f_dur').onchange=showBest; setLayan();
+// pratinjau denah stasiun terpilih, digambar dari data emplasemen yang sama dengan panel
+const DENAH={};
+function gambarDenah(){ const k=stDipilih(), L=LAYOUTS&&LAYOUTS[k]; if(!L) return;
+  if(!DENAH[k]){ const g=buildGraph(L), sp=L.tracks.filter(x=>!isMid(L,x[0])&&!isGd(L,x[0])), q=pts=>pts.map(p=>(p[0]*10).toFixed(1)+' '+(p[1]*17.3).toFixed(1)).join('L');
+    const gr=(pts)=>{ let d='',a=[pts[0]]; for(let i=1;i<pts.length;i++){ if(lompat(pts[i-1],pts[i])){ if(a.length>1) d+='M'+q(a); a=[]; } a.push(pts[i]); } return a.length>1?d+'M'+q(a):d; };
+    let rel='', per=''; for(const e of Object.values(g.E)) rel+=gr(e.line.pts); for(const [t] of sp) if(!L.noPf.includes(t)) per+=gr(g.E[g.ek('T'+t+'w','T'+t+'e')].line.pts);
+    const X=Object.values(g.N).map(n=>n.x*10), Y=Object.values(g.N).map(n=>n.y*17.3), x0=Math.min(...X)-6, y0=Math.min(...Y)-10;
+    DENAH[k]='<svg viewBox="'+[x0,y0,Math.max(...X)-x0+6,Math.max(...Y)-y0+10].map(Math.round).join(' ')+'" role="img" aria-label="Denah '+L.name+'" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="'+rel+'" stroke="#fff" stroke-width="2.2" vector-effect="non-scaling-stroke"/><path d="'+per+'" stroke="#ff7f1f" stroke-width="5" vector-effect="non-scaling-stroke"/></svg>'
+      +'<p>'+sp.length+' sepur, '+Object.keys(g.SW).length+' wesel. Sepur terpanjang ±'+Math.max(...sp.map(x=>x[4]))+' m. Jingga berarti sepur berperon.</p>'; }
+  $('#f_denah').innerHTML=DENAH[k]; }
+$('#f_st_l').innerHTML=[...$('#f_st').options].map(o=>{ const [n,d]=o.textContent.split(' · '), m=n.match(/^(.*) \((.*)\)$/); return '<button data-st="'+o.value+'">'+m[1]+'<span>'+m[2]+' · '+d+'</span></button>'; }).join('');
+const tandaiSt=()=>document.querySelectorAll('#f_st_l button').forEach(b=>{ b.classList.toggle('on',b.dataset.st===$('#f_st').value); b.setAttribute('aria-pressed',b.dataset.st===$('#f_st').value); });
+$('#f_st_l').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b){ $('#f_st').value=b.dataset.st; $('#f_st').onchange(); } });
+const pilihTema=()=>{ document.documentElement.dataset.tema=document.querySelector('#f_theme input:checked').value==='terang'?'terang':'gelap'; };
+$('#f_st').onchange=()=>{ setLayan(); showBest(); tandaiSt(); gambarDenah(); }; $('#f_layan').onchange=()=>{ showBest(); gambarDenah(); }; $('#f_dur').onchange=showBest; setLayan(); tandaiSt();
 let shiftSel={t:'06:00',d:28800};
 $('#f_shift').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
   document.querySelectorAll('#f_shift button').forEach(x=>x.classList.toggle('on',x===b));
   shiftSel=b.dataset.t?{t:b.dataset.t,d:+b.dataset.d}:null; $('#f_custom').style.display=shiftSel?'none':'flex';
   if(b.dataset.t==='now') $('#f_sp').value='1'; showBest(); });
-$('#f_theme').addEventListener('change',()=>{ document.querySelectorAll('#f_theme label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked)); });
+$('#f_theme').addEventListener('change',()=>{ document.querySelectorAll('#f_theme label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked)); pilihTema(); });
 $('#f_mode').addEventListener('change',()=>{ document.querySelectorAll('#f_mode label').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked)); });
 $('#f_go').onclick=()=>{ const tt=shiftSel?shiftSel.t:$('#f_t0').value, dur=shiftSel?shiftSel.d:+$('#f_dur').value;
   const t0=tt==='now'?wibNow():(()=>{ const [h,m]=tt.split(':').map(Number); return h*3600+m*60; })(); $('#startm').style.display='none';
@@ -1958,7 +2047,7 @@ window.addEventListener('resize',()=>{ if(G) resize(); });
 // ===================== MUAT DATA =====================
 Promise.all([fetch('../app_stations.json').then(r=>r.json()),fetch('../app_trains.json').then(r=>r.json()),fetch('../app_sarana.json').then(r=>r.json()).catch(()=>({})),fetch('emplasemen.json').then(r=>r.json())])
   .then(([st,tr,sa,em])=>{ LAYOUTS=em; STATIONS=st; for(const [k,n] of [['SB','Surabaya Kota'],['SGU','Surabaya Gubeng'],['SBI','Surabaya Pasarturi'],['STM','Surabaya Kota']]) if(st[k]) st[k].n=n; TRAINS_ALL=tr; SARANA=sa||{}; $('#hint').textContent='Siap.'; G=buildGraph(LAYOUTS.SLO); resize(); openStart(); requestAnimationFrame(loop); })
-  .catch(e=>{ $('#hint').innerHTML='<span style="color:#ff5964">Gagal memuat data jadwal: '+e+'</span>'; });
+  .catch(e=>{ $('#hint').innerHTML='Data jadwal gagal dimuat. Periksa koneksi, lalu muat ulang halaman. ('+e+')'; });
 </script>
 </body>
 </html>
