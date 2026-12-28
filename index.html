@@ -122,11 +122,13 @@
   .muat{width:180px;height:4px;background:var(--biru2);border-radius:2px;overflow:hidden}
   .muat::after{content:'';display:block;width:40%;height:100%;background:var(--jingga);border-radius:2px;animation:jalan 1.1s ease-in-out infinite alternate}
   @keyframes jalan{from{transform:translateX(0)}to{transform:translateX(150%)}}
-  #menuBtn,#closeP{display:none}
+  #menuBtn{display:none;position:absolute;top:14px;left:14px;z-index:4} #closeP{width:36px;padding:0}
+  .maplibregl-popup,.maplibregl-popup *{pointer-events:none!important} .maplibregl-popup.tunjuk{z-index:3}
+  @media(min-width:761px){ body.tanpaPanel #panel{display:none} body.tanpaPanel #menuBtn{display:inline-flex} }
   @media(max-width:760px){
     #panel{position:absolute;inset:0;width:auto;min-width:0;transform:translateX(-102%);visibility:hidden;transition:transform .24s cubic-bezier(.2,.8,.2,1),visibility .24s}
     #panel.open{transform:none;visibility:visible}
-    #menuBtn{position:absolute;top:12px;left:12px;z-index:4}
+    #menuBtn{top:12px;left:12px} #closeP{width:auto;padding:0 14px}
     body.detail #tabs,body.detail #filter{display:none}
     body.detail #head .sub{margin-bottom:14px}
     #alat{top:12px;right:12px;gap:6px} #alat .btn span{display:none} #alat .btn{width:42px;padding:0}
@@ -146,7 +148,7 @@
     <div id="head" class="dibiru">
       <div class="atas"><h1>GAPEKA 2026</h1>
         <a class="btn pri" href="ppka/"><svg class="ik" aria-hidden="true"><use href="#i-train-track"/></svg> Main PPKA</a>
-        <button id="closeP" class="btn" aria-label="Tutup panel"><svg class="ik" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+        <button id="closeP" class="btn" title="Sembunyikan panel" aria-label="Sembunyikan panel"><svg class="ik" aria-hidden="true"><use href="#i-x"/></svg></button></div>
       <div class="sub">Simulasi Kereta Api Jawa · <span id="statcount">…</span></div>
       <div id="tabs">
         <button class="tab on" data-tab="live"><svg class="ik" aria-hidden="true"><use href="#i-train-front"/></svg>Berjalan</button>
@@ -193,14 +195,16 @@ const KAT={
   kom: {n:'KA Komuter',      c:'#0f9d6c'},
   jogja:{n:'KRL Solo–Yogya', c:'#0a8fc9'},
   brg: {n:'KA Barang',       c:'#96602f'},
-  jabo:{n:'KRL Jabodetabek', c:'#7d4ff0'}
+  jabo:{n:'KRL Jabodetabek', c:'#7d4ff0'},
+  tmb: {n:'Tambahan/Fakultatif',     c:'#d81b72'}
 };
-const KATORDER=['jj','kom','jogja','brg','jabo'];
+const KATORDER=['jj','tmb','kom','jogja','brg','jabo'];
 const _FR=['cargo','tanker','parcel','service',' trans'];
 function catOf(t){
   const n=t.nama.toLowerCase();
   if(_FR.some(k=>n.includes(k))) return 'brg';
   if(t.jb) return 'jabo';
+  if(t.plb||/F$/.test(t.no)&&!/commuter line/i.test(t.nama)) return 'tmb';   // KA tambahan (PLB) dan fakultatif penumpang
   if(t.jenis==='Komuter'){
     const co=t.stops.filter(s=>s.la!=null);
     if(co.length){ const inb=co.filter(s=>s.lo>=109.4&&s.lo<=111.05&&s.la>=-7.95&&s.la<=-7.40).length;
@@ -210,9 +214,9 @@ function catOf(t){
   return 'jj';
 }
 // KRL Jabodetabek mati secara default (jumlahnya besar, beban render tinggi)
-const katOn={jj:true,kom:true,jogja:true,brg:true,jabo:false};
+const katOn={jj:true,tmb:true,kom:true,jogja:true,brg:true,jabo:false};
 
-let STATIONS={}, TRAINS=[], RAIL={}, SARANA={}, CROSS=[], TARIF={}, map, markers={}, popup, runningById={}, daopOpen={};
+let STATIONS={}, TRAINS=[], RAIL={}, SARANA={}, CROSS=[], TARIF={}, TAMBAHAN=null, map, markers={}, popup, popSel, runningById={}, daopOpen={};
 let simSec=nowSec(), playing=false, speed=300, lastTs=0, lastList=0, selectedTrain=null, rafId=null;
 
 // Dual-mode: pakai data ter-embed (Apps Script) bila ada, selain itu fetch file JSON (lokal)
@@ -223,7 +227,11 @@ const dataSrc = (window.STASIUN && window.KERETA)
                  fetch('app_sarana.json').then(r=>r.json()).catch(()=>({})),
                  fetch('app_cross.json').then(r=>r.json()).catch(()=>[]),
                  fetch('app_tarif.json').then(r=>r.json()).catch(()=>({}))]);
-dataSrc.then(([st,tr,rp,sa,cx,tf])=>{ STATIONS=st; TRAINS=tr; RAIL=rp||{}; SARANA=sa||{}; CROSS=cx||[]; TARIF=tf||{}; init(); })
+// KA tambahan musiman (Natal dan Tahun Baru): hanya dimuat pada masa angkutannya
+const tambahanSrc=fetch('app_tambahan.json').then(r=>r.json()).catch(()=>null);
+const hariIni=()=>{ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const dalamMasa=x=>!!x&&hariIni()>=x.masa[0]&&hariIni()<=x.masa[1];
+Promise.all([dataSrc,tambahanSrc]).then(([[st,tr,rp,sa,cx,tf],tb])=>{ STATIONS=st; TAMBAHAN=dalamMasa(tb)?tb:null; TRAINS=TAMBAHAN?tr.concat(tb.ka):tr; RAIL=rp||{}; SARANA=sa||{}; CROSS=cx||[]; TARIF=tf||{}; init(); })
   .catch(e=>{ $('#loading').innerHTML='<div style="padding:20px;text-align:center">Data GAPEKA gagal dimuat. Periksa koneksi, lalu muat ulang halaman.<br><small>'+e+'</small></div>'; });
 
 // ambil polyline rel antar-stasiun (A->B), balik urutannya bila tersimpan sebagai B->A
@@ -356,7 +364,9 @@ function buildMap(){
   map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
   const geoCtl=new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true,timeout:9000},trackUserLocation:false,showUserLocation:true,showAccuracyCircle:true});
   map.addControl(geoCtl,'bottom-right');
-  popup=new maplibregl.Popup({closeButton:false,offset:12});
+  // popup: label titik yang ditunjuk; popSel: label KA terpilih yang ikut bergerak bersama keretanya
+  popup=new maplibregl.Popup({closeButton:false,closeOnClick:false,offset:12,className:'tunjuk'});
+  popSel=new maplibregl.Popup({closeButton:false,closeOnClick:false,offset:12});
   map.on('load',()=>{
     dandaniPeta();
     // jaringan rel asli (polyline OSM yang sudah di-route mengikuti lekuk rel)
@@ -380,9 +390,8 @@ function buildMap(){
     map.addSource('st',{type:'geojson',data:{type:'FeatureCollection',features:sf}});
     map.addSource('sel',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     map.addLayer({id:'sel',type:'line',source:'sel',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#ff7f1f','line-width':['interpolate',['linear'],['zoom'],6,4,12,7]}});
-    // stasiun: titik di atas garis rel; lingkaran bening 'stk' memperluas daerah klik
+    // stasiun: titik di atas garis rel
     map.addLayer({id:'st',type:'circle',source:'st',paint:{'circle-radius':['interpolate',['linear'],['zoom'],6,1,9,3,12,5.5],'circle-stroke-width':['interpolate',['linear'],['zoom'],6,.7,9,1.8,12,2.5]}});
-    map.addLayer({id:'stk',type:'circle',source:'st',paint:{'circle-radius':['interpolate',['linear'],['zoom'],6,4,9,10,12,15],'circle-opacity':0}});
     dandaniPeta();
     // kereta berjalan sebagai layer titik (ringan untuk ratusan kereta); klik -> nama + detail
     map.addSource('trains',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
@@ -392,18 +401,40 @@ function buildMap(){
       'icon-rotate':['get','brg'],'icon-rotation-alignment':'map',
       'icon-allow-overlap':true,'icon-ignore-placement':true,
       'icon-size':['interpolate',['linear'],['zoom'],6,0.55,10,0.85,13,1.1]}});
-    map.on('mouseenter','trains',e=>{ map.getCanvas().style.cursor='pointer'; const p=e.features[0].properties;
-      popup.setLngLat(e.features[0].geometry.coordinates).setHTML('<b>KA '+p.no+'</b> '+p.nama).addTo(map); });
-    map.on('mouseleave','trains',()=>{ if(!selTrain){ map.getCanvas().style.cursor=''; popup.remove(); } });
-    map.on('click','trains',e=>{ const t=runningById[e.features[0].properties.id]; if(t) showTrain(t); });
-    map.on('mouseenter','stk',e=>{map.getCanvas().style.cursor='pointer';
-      const p=e.features[0].properties;
-      popup.setLngLat(e.features[0].geometry.coordinates).setHTML('<b>'+p.n+'</b> ('+p.k+')').addTo(map);});
-    map.on('mouseleave','stk',()=>{map.getCanvas().style.cursor='';popup.remove();});
-    map.on('click','stk',e=>{ if(map.queryRenderedFeatures(e.point,{layers:['trains']}).length) return; openStation(e.features[0].properties.k); });
+    map.on('mousemove',e=>{ if(!matchMedia('(hover:hover)').matches) return; kursor=e.point; labelTunjuk(); });
+    map.on('mouseout',()=>{ kursor=null; labelTunjuk(); });
+    map.on('move',labelTunjuk);
+    map.on('click',e=>{ const x=titikDi(e.point,matchMedia('(hover:hover)').matches?14:22); if(!x) return; x.t?showTrain(x.t):openStation(x.k); });
     // fokus awal ke lokasi pengguna saat ini (memunculkan permintaan izin lokasi)
     setTimeout(()=>{ try{ geoCtl.trigger(); }catch(e){} }, 500);
   });
+}
+
+// ---- label penunjuk ----
+// Kereta atau stasiun yang paling dekat dengan kursor (jarak piksel di layar), paling jauh r piksel.
+let kursor=null;
+function titikDi(pt,r){
+  let x=null, d0=r;
+  const coba=(lo,la,o)=>{ const q=map.project([lo,la]), d=Math.hypot(q.x-pt.x,q.y-pt.y); if(d<d0){ d0=d; x=Object.assign(o,{lo,la}); } };
+  for(const k in runningById){ const t=runningById[k]; coba(t._pos.lo,t._pos.la,{t}); }
+  if(x) d0=Math.max(0,d0-4);          // hampir berimpit: kereta didahulukan
+  for(const k in STATIONS){ const v=STATIONS[k]; if(v.la!=null) coba(v.lo,v.la,{k}); }
+  return x;
+}
+function labelTunjuk(){
+  const x=kursor&&titikDi(kursor,14);
+  map.getCanvas().style.cursor=x?'pointer':'';
+  if(!x||x.t&&x.t===selTrain){ if(popup.isOpen()) popup.remove(); popup._isi=''; return; }
+  const h=x.t?'<b>KA '+x.t.no+'</b> '+x.t.nama:'<b>'+STATIONS[x.k].n+'</b> ('+x.k+')';
+  popup.setLngLat([x.lo,x.la]);
+  if(popup._isi!==h){ popup.setHTML(h); popup._isi=h; }
+  if(!popup.isOpen()) popup.addTo(map);
+}
+function labelPilih(){
+  const p=selTrain&&positionAt(selTrain,simSec);
+  if(!p){ popSel.remove(); return; }
+  popSel.setLngLat([p.lo,p.la]);
+  if(!popSel.isOpen()) popSel.setHTML('<b>KA '+selTrain.no+'</b> '+selTrain.nama).addTo(map);
 }
 
 // ---- simulation ----
@@ -476,8 +507,10 @@ function updateTrains(ts){
   }
   if(map.getSource('trains')) map.getSource('trains').setData({type:'FeatureCollection',features:feats});
   if(selTrain){ const sp=positionAt(selTrain,simSec); const ds=$('#detStatus');
-    if(sp){ selTrain._pos=sp; if(ds) ds.innerHTML=statusText(selTrain,sp); if(popup.isOpen()) popup.setLngLat([sp.lo,sp.la]); }
-    else if(ds) ds.innerHTML='Tidak sedang berjalan pada jam ini'; }
+    if(sp){ selTrain._pos=sp; if(ds) ds.innerHTML=statusText(selTrain,sp); }
+    else if(ds) ds.innerHTML='Tidak sedang berjalan pada jam ini';
+    labelPilih(); }
+  if(kursor) labelTunjuk();            // kereta bergerak di bawah kursor yang diam
   if(curTab==='live' && ts-lastList>900){ lastList=ts; renderLive(running); }
 }
 
@@ -486,7 +519,7 @@ let curTab='live';
 let ruteState=null, staState=null, cariState=null;  // ingat pencarian terakhir tiap tab
 function bindUI(){
   document.querySelectorAll('.tab').forEach(el=>el.onclick=()=>{
-    selTrain=null; if(map.getSource('sel')) map.getSource('sel').setData({type:'FeatureCollection',features:[]}); popup.remove();
+    selTrain=null; if(map.getSource('sel')) map.getSource('sel').setData({type:'FeatureCollection',features:[]}); popSel.remove();
     document.body.classList.remove('detail');
     document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
     el.classList.add('on'); curTab=el.dataset.tab; renderTab();
@@ -498,15 +531,21 @@ function bindUI(){
   $('#now').onclick=()=>{ simSec=nowSec(); };
   $('#speed').onchange=e=>{ speed=+e.target.value; updSpeedLbl(); };
   $('#slider').oninput=e=>{ simSec=+e.target.value; };
-  $('#menuBtn').onclick=()=>{ $('#panel').classList.add('open'); syncMobileChrome(); };
-  $('#closeP').onclick=()=>{ $('#panel').classList.remove('open'); document.body.classList.remove('detail'); syncMobileChrome(); };
+  $('#menuBtn').onclick=()=>{ $('#panel').classList.add('open'); aturPanel(true,true); syncMobileChrome(); };
+  $('#closeP').onclick=()=>{ if(window.innerWidth>760){ aturPanel(false,true); $('#menuBtn').focus(); return; } $('#panel').classList.remove('open'); document.body.classList.remove('detail'); syncMobileChrome(); };
   addEventListener('resize',syncMobileChrome); syncMobileChrome();
+  if(localStorage.getItem('panel')==='tutup') aturPanel(false);
+}
+// panel kiri di layar lebar: tampil atau sembunyi, pilihan pengguna diingat
+function aturPanel(tampil,simpan){
+  document.body.classList.toggle('tanpaPanel',!tampil); if(map) map.resize(); lukisPadat();
+  if(simpan) localStorage.setItem('panel',tampil?'':'tutup');
 }
 function syncMobileChrome(){
   const mob=window.innerWidth<=760, open=$('#panel').classList.contains('open');
   const mb=$('#menuBtn'), cp=$('#closeP');
-  if(mb) mb.style.display=(mob&&!open)?'inline-flex':'none';
-  if(cp) cp.style.display=(mob&&open)?'inline-flex':'none';
+  if(mb) mb.style.display=!mob?'':open?'none':'inline-flex';
+  if(cp) cp.style.display=!mob?'':open?'inline-flex':'none';
 }
 function renderFilter(){
   const cnt={}; for(const k of KATORDER) cnt[k]=0;
@@ -596,25 +635,33 @@ function trainRouteFC(t){
 }
 function showTrain(t){
   if(curTab!=='detail') prevTab=curTab;
-  selTrain=t; curTab='detail';
+  selTrain=t; curTab='detail'; aturPanel(true);
   if(map.getSource('sel')) map.getSource('sel').setData(trainRouteFC(t));
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
   renderDetail(t);
   const p=t._pos||positionAt(t,simSec);
-  if(p){ map.flyTo({center:[p.lo,p.la],zoom:9.5}); popup.setLngLat([p.lo,p.la]).setHTML('<b>KA '+t.no+'</b> '+t.nama).addTo(map); }
+  if(p){ map.flyTo({center:[p.lo,p.la],zoom:9.5}); }
+  popSel.remove(); labelPilih();
   document.body.classList.add('detail');
   if(window.innerWidth<=760) $('#panel').classList.add('open');
   syncMobileChrome();
 }
 const KODE={'T':'Kereta premium (Luxury/Imperial/Panoramic/Priority)','K1 WIS':'Eksekutif Wisata','K1 LUX 18':'Luxury 18 kursi','K1 LUX 26':'Luxury 26 kursi','K1 SS':'Eksekutif Stainless Steel','K1 SS(NG)':'Eksekutif Stainless New Generation','K1 NI':'Eksekutif New Image','K1 (NG)':'Eksekutif New Generation','K1':'Eksekutif','K2':'Bisnis','K3 SS':'Ekonomi Stainless Steel','K3 SS(NG)':'Ekonomi Stainless New Generation','K3 PREM 64':'Ekonomi Premium 64','K3 PREM 80':'Ekonomi Premium 80','K3 NI 64':'Ekonomi New Image 64','K3 NI 80':'Ekonomi New Image 80','K3 PETANI':'Ekonomi (tarif khusus)','K3 K':'Ekonomi K','K3 R':'Ekonomi R','K3 (NG)':'Ekonomi New Generation','K3 SPLIT':'Ekonomi Split','K3':'Ekonomi','M1 SS(NG)':'Makan Stainless New Generation','M1':'Kereta Makan','KMP2':'Makan-Pembangkit Bisnis','KMP3':'Makan-Pembangkit Ekonomi','KP3':'Pembangkit Ekonomi','MP1':'Makan-Pembangkit Eksekutif','MP2':'Makan-Pembangkit Bisnis','MP3':'Makan-Pembangkit Ekonomi','P SS(NG)':'Pembangkit Stainless New Generation','P':'Kereta Pembangkit','B / BP':'Bagasi / Bagasi-Pembangkit'};
 function saranaHTML(t){
-  if(!['jj','kom','brg'].includes(t.kat)) return '';
+  if(!['jj','tmb','kom','brg'].includes(t.kat)) return '';
   const s=SARANA[t.no]; if(!s||!s.c||!s.c.length) return '';
   const chips=s.c.map(x=>'<span class="sar" title="'+(KODE[x[0]]||x[0])+'">'+x[0]+' <b>×'+x[1]+'</b></span>').join('');
   return '<div class="detsar"><div class="sarhd">Sarana · '+(s.cars||s.c.reduce((a,x)=>a+x[1],0))+' kereta'
     +(s.lok?' · Lok '+s.lok:'')+(s.dipo?' · Dipo '+s.dipo:'')+'</div>'
     +'<div class="sarwrap">'+chips+'</div>'
     +'<div class="sarnote">Rangkaian pokok GAPEKA 2026 (per 1 rangkaian'+(s.rangk>1?', dibagi '+s.rangk+' set':'')+'). Arahkan kursor ke kode untuk jenis keretanya.</div></div>';
+}
+function tambahanHTML(t){
+  if(t.kat!=='tmb') return '';
+  const s=t.plb?'KA tambahan masa Natal dan Tahun Baru, 17 Desember 2026–3 Januari 2027. Tanggal operasi tiap KA dapat berbeda. Jadwal dari <a href="'+TAMBAHAN.sumber+'" target="_blank" rel="noopener">BTHunter</a>, bukan rilis resmi KAI.'
+    +(t.kira?' <b>Hanya jam berangkat dan tiba yang diketahui.</b> Jam lewat di stasiun antara adalah perkiraan dari KA reguler di lintas yang sama, dan stasiun pemberhentiannya belum diketahui.':'')
+    :'KA fakultatif, hanya berjalan bila dioperasikan KAI. '+(!TAMBAHAN?'':TAMBAHAN.fakultatif.includes(t.no)?'KA ini masuk daftar perjalanan Natal dan Tahun Baru 2026/2027.':'KA ini tidak ditemukan dalam daftar perjalanan Natal dan Tahun Baru 2026/2027 yang dirujuk.');
+  return '<div class="sarnote tmbnote">'+s+'</div>';
 }
 const XT={
   0:{t:'Tunggu silang'}, 1:{t:'Bersilang'}, 3:{t:'Tunggu disusul'}, 4:{t:'Menyusul'}
@@ -635,8 +682,9 @@ function renderDetail(t){
   const xleg = ncross?'<div class="xleg">Bersilang atau susul-menyusul '+ncross+' kali di perjalanan ini.</div>':'';
   $('#body').innerHTML='<div class="det"><button class="btn" id="detback">'+ik('arrow-left')+' Kembali</button>'
     +'<div class="dethead"><div class="baris"><span class="kn k-'+t.kat+'">KA '+t.no+'</span>'+katBadge(t)+'</div><h2>'+t.nama+'</h2></div>'
-    +'<div class="detrel">'+(STATIONS[t.a]?STATIONS[t.a].n:t.a)+' → '+(STATIONS[t.b]?STATIONS[t.b].n:t.b)+' · '+t.stops.length+' perhentian</div>'
+    +'<div class="detrel">'+(STATIONS[t.a]?STATIONS[t.a].n:t.a)+' → '+(STATIONS[t.b]?STATIONS[t.b].n:t.b)+' · '+t.stops.length+' stasiun</div>'
     +'<div class="detstatus" id="detStatus">'+(p?statusText(t,p):'Tidak sedang berjalan pada jam ini')+'</div>'
+    +tambahanHTML(t)
     +saranaHTML(t)
     +xleg
     +'<table class="lintas"><thead><tr><th></th><th>Stasiun</th><th>Tiba</th><th>Brkt</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
@@ -646,7 +694,7 @@ function closeDetail(){
   selTrain=null; curTab=prevTab;
   document.body.classList.remove('detail');
   if(map.getSource('sel')) map.getSource('sel').setData({type:'FeatureCollection',features:[]});
-  popup.remove();
+  popSel.remove();
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===prevTab));
   renderTab();
 }
@@ -677,7 +725,7 @@ function renderStasiun(){
   if(staState && STATIONS[staState]) openStation(staState);   // muat ulang stasiun terakhir
 }
 function openStation(code){
-  staState=code;
+  staState=code; aturPanel(true);
   document.body.classList.remove('detail');
   if(curTab!=='stasiun'){ document.querySelector('.tab[data-tab=stasiun]').click(); }
   if(window.innerWidth<=760){ $('#panel').classList.add('open'); syncMobileChrome(); }
