@@ -122,6 +122,7 @@
   #runcount{display:flex;align-items:baseline;gap:7px;min-height:36px;padding:0 14px;background:var(--panel);border-radius:var(--r);box-shadow:var(--bayang);font-weight:500}
   #runcount b{font:700 22px/36px var(--fsc);font-variant-numeric:tabular-nums;color:var(--jam)}
   #clockbar{position:absolute;left:14px;right:14px;bottom:14px;z-index:4;display:flex;align-items:center;gap:10px;padding:10px 18px 10px 16px;background:var(--panel);border-radius:12px;box-shadow:var(--bayang)}
+  #jamBtn{display:none} #jamBtn.on{background:var(--biru);color:#fff}
   #clock{font:700 34px/1 var(--fsc);font-variant-numeric:tabular-nums;min-width:138px}
   #clock small{display:block;margin-top:3px;font:500 13px/1.2 var(--f);color:var(--mut)}
   #play{width:46px;height:46px;padding:0;border-radius:50%} #play .ik{width:20px;height:20px}
@@ -148,10 +149,12 @@
     body.detail #head .sub{margin-bottom:14px}
     #alat{top:12px;right:12px;gap:6px} #alat .btn span{display:none} #alat .btn{width:42px;padding:0}
     #runcount{min-height:42px;padding:0 11px} #runcount b{line-height:42px}
-    #clockbar{left:8px;right:8px;bottom:8px;flex-wrap:wrap;padding:10px 12px;gap:8px}
+    #jamBtn{display:inline-flex}
+    #clockbar{left:8px;right:8px;bottom:8px;flex-wrap:wrap;padding:10px 12px;gap:8px;display:none}
+    body.jamTampil #clockbar{display:flex}
     #garis{order:-1;flex:0 0 100%;margin:0}
     #clock{font-size:29px;min-width:0;flex:1} select.sp{min-height:42px}
-    .maplibregl-ctrl-bottom-right{bottom:146px}
+    .maplibregl-ctrl-bottom-right{bottom:20px} body.jamTampil .maplibregl-ctrl-bottom-right{bottom:146px}
   }
 </style>
 </head>
@@ -180,6 +183,7 @@
       <div id="runcount"><b id="rc">0</b> kereta berjalan</div>
       <button class="btn" id="satBtn" title="Ganti peta dasar atau citra satelit" aria-label="Citra satelit"><svg class="ik" aria-hidden="true"><use href="#i-satellite"/></svg><span>Satelit</span></button>
       <button class="btn" id="temaBtn"></button>
+      <button class="btn" id="jamBtn" title="Tampilkan jam dan kecepatan" aria-label="Jam dan kecepatan" aria-pressed="false"><svg class="ik" aria-hidden="true"><use href="#i-clock"/></svg></button>
     </div>
     <div id="clockbar">
       <button class="btn pri" id="play" aria-label="Jalankan atau jeda"><svg class="ik" aria-hidden="true"><use href="#i-play"/></svg></button>
@@ -557,6 +561,7 @@ function bindUI(){
     el.classList.add('on'); curTab=el.dataset.tab; renderTab();
   });
   $('#satBtn').onclick=()=>{ $('#satBtn').classList.toggle('on'); dandaniPeta(); };
+  $('#jamBtn').onclick=()=>{ const on=!document.body.classList.contains('jamTampil'); document.body.classList.toggle('jamTampil',on); localStorage.setItem('jam',on?'1':'0'); $('#jamBtn').classList.toggle('on',on); $('#jamBtn').setAttribute('aria-pressed',on); if(on) lukisPadat(); };
   $('#temaBtn').onclick=()=>{ const G=!gelap(); document.documentElement.dataset.tema=G?'gelap':'terang'; localStorage.setItem('tema',G?'gelap':'terang'); pasangTema(); dandaniPeta(); lukisPadat(); }; pasangTema();
   addEventListener('resize',lukisPadat); document.fonts.ready.then(lukisPadat);
   $('#play').onclick=()=>{ playing=!playing; ikPlay(); updSpeedLbl(); };
@@ -567,6 +572,7 @@ function bindUI(){
   $('#closeP').onclick=()=>{ if(window.innerWidth>760){ aturPanel(false,true); $('#menuBtn').focus(); return; } $('#panel').classList.remove('open'); document.body.classList.remove('detail'); syncMobileChrome(); };
   addEventListener('resize',syncMobileChrome); syncMobileChrome();
   if(localStorage.getItem('panel')==='tutup') aturPanel(false);
+  if(localStorage.getItem('jam')==='1'){ document.body.classList.add('jamTampil'); $('#jamBtn').classList.add('on'); $('#jamBtn').setAttribute('aria-pressed','true'); }
 }
 // panel kiri di layar lebar: tampil atau sembunyi, pilihan pengguna diingat
 function aturPanel(tampil,simpan){
