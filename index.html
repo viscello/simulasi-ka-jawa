@@ -464,7 +464,7 @@ function buildMap(){
 // ---- label penunjuk ----
 // Kereta atau stasiun yang paling dekat dengan kursor (jarak piksel di layar), paling jauh r piksel.
 let kursor=null;
-let naik=null,naikPos=null,naikTik=null,gpsW=null,gpsWake=null,gpsTerima=0,gpsPasang=0,jalur=null,calon=null,tampil=null,kamera=null,naikIkon=null,naikRinci=0,naikZoom=false,naikPantau=true,naikCubit=false,jariPeta=new Set(),jedaKamera=0,naikForm=false,sesi=null,sesiSimpan=0,gpsGalat='',obHTML='';   // naikPos = posisi KA yang dinaiki, selalu dari GPS
+let naik=null,naikPos=null,naikTik=null,gpsW=null,gpsWake=null,gpsTerima=0,gpsPasang=0,gpsSumber=null,jalur=null,calon=null,tampil=null,kamera=null,naikIkon=null,naikRinci=0,naikZoom=false,naikPantau=true,naikCubit=false,jariPeta=new Set(),jedaKamera=0,naikForm=false,sesi=null,sesiSimpan=0,gpsGalat='',obHTML='';   // naikPos = posisi KA yang dinaiki, selalu dari GPS
 function titikDi(pt,r){
   let x=null, d0=r;
   const coba=(lo,la,o)=>{ const q=map.project([lo,la]), d=Math.hypot(q.x-pt.x,q.y-pt.y); if(d<d0){ d0=d; x=Object.assign(o,{lo,la}); } };
@@ -862,17 +862,20 @@ function mulaiNaik(t,lama){ if(naik) return;
   obHTML='<div class="obwait">Menunggu GPS… izinkan akses lokasi bila diminta.</div>';
   $('#nbKA').textContent='KA '+t.no+' '+t.nama; $('#nbV').textContent='–'; $('#nbKe').textContent='Menunggu GPS…'; $('#naikBar').hidden=false; aturIkut(true);
   gambarRute(); if(selTrain===t) renderDetail(t);
-  gpsTerima=Date.now(); pasangGPS(); jagaLayar();
-  naikTik=setInterval(()=>{ if(Date.now()-Math.max(gpsTerima,gpsPasang)>60000) pasangGPS(); gambarNaik(); },1000); }
+  gpsTerima=Date.now(); gpsSumber={n:0,satelit:false,acc:Infinity}; pasangGPS(); jagaLayar();
+  naikTik=setInterval(()=>{ if(Date.now()-Math.max(gpsTerima,gpsPasang)>(APEL?20000:60000)) pasangGPS(); gambarNaik(); },1000); }
 // catat awal dan kemajuan perjalanan sepanjang rute, hanya dari posisi yang sudah mantap
 function catatSesi(){ const kini=Date.now(), baru=sesi.dMulai==null;
   if(baru) sesi.dMulai=jalur.d0;
   if(baru||Math.abs(jalur.d-sesi.dAkhir)>200){ sesi.dAkhir=jalur.d; sesi.tAkhir=kini; }
   sesi.tGps=kini; sesi.tFix=jalur.t; if(baru||kini-sesiSimpan>10000) simpanSesi(); }
-// pemantauan GPS dipasang ulang bila macet 60 detik, atau saat halaman dibuka kembali; yang baru dipasang dahulu agar pencarian satelit tidak terputus
-function pasangGPS(){ const lama=gpsW; gpsPasang=Date.now();
+// Pemantauan GPS dipasang ulang bila macet, atau saat halaman dibuka kembali. Di Safari yang lama dilepas dahulu, sebab pembacaan
+// lokasi baru dimulai ulang bila tidak ada pemantau tersisa; di peramban lain yang baru dipasang dahulu agar pencarian satelit tidak terputus.
+const APEL=/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+function pasangGPS(){ const lama=gpsW, lepas=()=>{ if(lama!=null) navigator.geolocation.clearWatch(lama); }; gpsPasang=Date.now();
+  if(APEL) lepas();
   gpsW=navigator.geolocation.watchPosition(onGPS,onGpsErr,{enableHighAccuracy:true,maximumAge:0,timeout:60000});
-  if(lama!=null) navigator.geolocation.clearWatch(lama); }
+  if(!APEL) lepas(); }
 function jagaLayar(){ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(w=>{ if(naik) gpsWake=w; else w.release(); }).catch(()=>{}); }
 
 // ——— Riwayat perjalanan (tersimpan di perangkat ini saja) ———
@@ -949,6 +952,7 @@ function layakGanti(c,j){ if(!j) return true;
 function onGPS(pos){ if(!naik) return;
   const c=pos.coords, acc=c.accuracy||30, f={lo:c.longitude,la:c.latitude,acc,r:Math.max(8,acc)**2,v:c.speed!=null&&c.speed>=0?c.speed:null,t:(pos.timestamp||Date.now())/1000}, R=ruteGeom(naik);
   gpsTerima=Date.now(); gpsGalat='';
+  gpsSumber.n++; gpsSumber.acc=Math.min(gpsSumber.acc,acc); if(c.speed!=null&&c.speed>=0) gpsSumber.satelit=true;   // lokasi dari Wi-Fi tidak pernah menyertakan kecepatan
   if(jalur&&f.t<=jalur.t||calon&&f.t<=calon.t) return;        // titik lama yang dikirim ulang
   const j=jalur&&lanjutJalur(R,jalur,f);
   if(j){ jalur=j; jalur.terima=gpsTerima; calon=null; }
@@ -1027,7 +1031,9 @@ function gambarNaik(){ if(!naik||!naikPos) return;
   if(gpsGalat) h+=gpsGalat;
   else if(jalur&&jalur.pulih) h+=obPeringatan('Perjalanan dilanjutkan, menunggu GPS. Yang tampil posisi terakhir yang tercatat.');
   else if(umur>20){ const lama=umur<90?umur+' detik':Math.round(umur/60)+' menit', loncat=Date.now()-gpsTerima<10000;
-    h+=obPeringatan((loncat?'Titik GPS melompat dan diabaikan sejak '+lama+' lalu. ':'Sinyal GPS hilang sejak '+lama+' lalu. ')
+    const wifi=gpsSumber.n>=3&&!gpsSumber.satelit&&gpsSumber.acc>20;      // ciri perangkat tanpa penerima satelit, misalnya iPad model Wi-Fi
+    if(wifi&&!loncat) h+=obPeringatan('Lokasi belum terbaca lagi sejak '+lama+' lalu. Perangkat ini tampaknya memakai lokasi Wi-Fi, bukan satelit GPS, sehingga pembacaannya jarang. Gunakan ponsel agar lebih lancar.');
+    else h+=obPeringatan((loncat?'Titik GPS melompat dan diabaikan sejak '+lama+' lalu. ':'Sinyal GPS hilang sejak '+lama+' lalu. ')
       +(umur<=TERUS_MAKS?'Posisi diperkirakan dari kecepatan terakhir.':'Posisi terakhir yang ditampilkan. Dekatkan ponsel ke jendela dan biarkan layar menyala.')); }
   segarkanNaik(h); }
 function renderDetail(t){
