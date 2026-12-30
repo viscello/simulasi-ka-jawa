@@ -12,7 +12,15 @@
 <meta name="apple-mobile-web-app-title" content="GAPEKA 2026" />
 <link rel="apple-touch-icon" href="icon.svg" />
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
-<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+<script>
+// Versi baru: halaman yang baru dibuka atau sedang tidak terlihat langsung dimuat ulang, selain itu ditawarkan lewat tombol.
+if('serviceWorker' in navigator){ const sw=navigator.serviceWorker; let siap=false;
+  sw.onmessage=e=>{ if(e.data!=='versi-baru') return; if(e.ports[0]) e.ports[0].postMessage('ya');
+    if(document.hidden||performance.now()<15000){ location.reload(); return; }
+    siap=true; const b=document.getElementById('versi'); if(b) b.hidden=false; };
+  addEventListener('load',()=>{ sw.register('sw.js').then(r=>{ let cek=Date.now(); const periksa=()=>{ if(siap||Date.now()-cek<300000) return; cek=Date.now(); r.update().catch(()=>{}); };
+    r.update().catch(()=>{}); setInterval(periksa,600000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) periksa(); else if(siap) location.reload(); }); }).catch(()=>{}); }); }
+</script>
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <link rel="stylesheet" href="tema/tema.css" />
@@ -103,10 +111,15 @@
   .obc{display:flex;flex-direction:column;gap:1px} .obc .obk{font-size:12px;opacity:.82;text-transform:uppercase;letter-spacing:.04em} .obc b{font-size:16px;font-weight:700} .obc i{font-style:normal;font-size:13px;opacity:.92}
   .obpap b{color:#ffd34d}
   .obwait{opacity:.92} .obwarn{margin-top:10px;background:rgba(255,255,255,.14);border-radius:8px;padding:8px 10px;font-size:13px;display:flex;gap:6px;align-items:center}
-  #naikBar{position:absolute;top:64px;left:14px;z-index:4;display:flex;align-items:center;gap:8px;max-width:min(420px,calc(100% - 28px));padding-right:8px;background:var(--biru);color:#fff;border-radius:var(--r);box-shadow:var(--bayang)}
-  #naikBar[hidden],#naikIkutBtn[hidden]{display:none}
+  #kiriAtas{position:absolute;top:64px;left:14px;z-index:4;display:grid;justify-items:start;gap:8px;width:min(380px,calc(100% - 28px));pointer-events:none} #kiriAtas>*{pointer-events:auto}
+  #naikBar,#versi{background:var(--biru);color:#fff;border-radius:var(--r);box-shadow:var(--bayang)} #naikBar{width:100%;cursor:pointer} #naikBar.ringkas{width:auto;max-width:100%}
+  #naikBar[hidden],#naikIkutBtn[hidden],#versi[hidden],#naikBar.ringkas #nbRinci{display:none}
+  #versi{display:flex;align-items:center;gap:12px;padding:6px 6px 6px 14px;font:500 14px/1.3 var(--f)}
+  .nbAtas{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-right:8px}
   #naikBuka{display:flex;align-items:baseline;gap:5px;min-width:0;min-height:52px;padding:6px 8px 6px 14px;border:0;background:none;color:inherit;font:500 13px/1.3 var(--f);text-align:left;cursor:pointer}
   #nbV{font:700 30px/1 var(--fsc);font-variant-numeric:tabular-nums} #naikBuka small{font-size:12px;opacity:.85} #naikBuka span{min-width:0;margin-left:9px;align-self:center} #naikBuka span>*{display:block;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #nbRinci{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;margin:0 14px;padding:9px 0 11px;border-top:1px solid rgba(255,255,255,.22);font:500 13px/1.35 var(--f)} #nbRinci:empty{display:none}
+  #nbRinci>span{opacity:.85} #nbRinci b{font-size:14px} #nbRinci i{display:block;font-style:normal;opacity:.92} #nbRinci .pap b{color:#ffd34d}
   .naikIkon{display:grid;place-items:center;width:46px;height:46px;border:2px solid #1e63ff;border-radius:50%;background:rgba(30,99,255,.25);pointer-events:none;transition:border-color .6s,background-color .6s} .naikIkon canvas{width:27px;height:27px}
   .naikIkon.kira{border-color:#7c879c;background:rgba(124,135,156,.28)}
   #clockbar :disabled{opacity:.45;cursor:not-allowed}
@@ -199,7 +212,10 @@
       <button class="btn" id="temaBtn"></button>
       <button class="btn" id="jamBtn" title="Tampilkan jam dan kecepatan" aria-label="Jam dan kecepatan" aria-pressed="false"><svg class="ik" aria-hidden="true"><use href="#i-clock"/></svg></button>
     </div>
-    <div id="naikBar" hidden><button id="naikBuka" title="Buka perjalanan"><b id="nbV">–</b><small>km/jam</small><span><b id="nbKA"></b><i id="nbKe"></i></span></button><button class="btn pri" id="naikIkutBtn" hidden>Ikuti</button></div>
+    <div id="kiriAtas">
+      <div id="naikBar" hidden><div class="nbAtas"><button id="naikBuka" title="Buka perjalanan"><b id="nbV">–</b><small>km/jam</small><span><b id="nbKA"></b><i id="nbKe"></i></span></button><button class="btn pri" id="naikIkutBtn" hidden>Ikuti</button></div><div id="nbRinci"></div></div>
+      <div id="versi" role="status" hidden>Versi baru sudah siap.<button class="btn pri" id="versiBtn">Perbarui</button></div>
+    </div>
     <div id="clockbar">
       <button class="btn pri" id="play" aria-label="Jalankan atau jeda"><svg class="ik" aria-hidden="true"><use href="#i-play"/></svg></button>
       <div id="clock">--:--:--<small id="speedlbl">jeda</small></div>
@@ -589,8 +605,8 @@ function bindUI(){
   $('#now').onclick=()=>{ simSec=nowSec(); };
   $('#speed').onchange=e=>{ speed=+e.target.value; updSpeedLbl(); };
   $('#slider').oninput=e=>{ simSec=+e.target.value; };
-  $('#naikBuka').onclick=()=>{ if(naik) showTrain(naik); };
-  $('#naikIkutBtn').onclick=()=>aturIkut(true);
+  $('#naikBar').onclick=e=>{ if(e.target.closest('#naikIkutBtn')) aturIkut(true); else if(naik) showTrain(naik); };
+  $('#versiBtn').onclick=()=>location.reload();
   $('#menuBtn').onclick=()=>{ $('#panel').classList.add('open'); aturPanel(true,true); syncMobileChrome(); };
   $('#closeP').onclick=()=>{ if(window.innerWidth>760){ aturPanel(false,true); $('#menuBtn').focus(); return; } $('#panel').classList.remove('open'); document.body.classList.remove('detail'); syncMobileChrome(); };
   addEventListener('resize',syncMobileChrome); syncMobileChrome();
@@ -860,7 +876,7 @@ function mulaiNaik(t,lama){ if(naik) return;
   if(sesi.dMulai!=null) jalur={d:sesi.dAkhir,v:0,pdd:90000,pdv:0,pvv:400,t:sesi.tFix||sesi.tGps/1000,t0:sesi.mulai/1000,d0:sesi.dMulai,n:5,sat:0,acc:100,terima:sesi.tGps,pulih:true,henti:hentiBerikut(t,ruteGeom(t),sesi.dAkhir)};
   playing=true; speed=1; $('#speed').value='1'; ikPlay(); updSpeedLbl(); kunciJam(true);
   obHTML='<div class="obwait">Menunggu GPS… izinkan akses lokasi bila diminta.</div>';
-  $('#nbKA').textContent='KA '+t.no+' '+t.nama; $('#nbV').textContent='–'; $('#nbKe').textContent='Menunggu GPS…'; $('#naikBar').hidden=false; aturIkut(true);
+  $('#nbKA').textContent='KA '+t.no+' '+t.nama; $('#nbV').textContent='–'; $('#nbKe').textContent='Menunggu GPS…'; $('#nbRinci').innerHTML=''; $('#naikBar').classList.remove('ringkas'); $('#naikBar').hidden=false; aturIkut(true);
   gambarRute(); if(selTrain===t) renderDetail(t);
   gpsTerima=Date.now(); gpsSumber={n:0,satelit:false,acc:Infinity}; pasangGPS(); jagaLayar();
   naikTik=setInterval(()=>{ if(Date.now()-Math.max(gpsTerima,gpsPasang)>(APEL?20000:60000)) pasangGPS(); gambarNaik(); },1000); }
@@ -1026,7 +1042,15 @@ function gambarNaik(){ if(!naik||!naikPos) return;
   if(q.perp>Math.max(2000,1.5*q.acc)) h+=obPeringatan('Posisi Anda '+komaKm(q.perp)+' dari lintas KA ini. Pastikan KA yang dipilih benar.');
   $('#nbV').textContent=v==null?'–':kira&&v?'±'+Math.round(v/5)*5:Math.round(v);
   const usai=!q.ns||Date.now()-sesi.mulai>(naik.t1-naik.t0+10800)*1000;
-  $('#nbKe').textContent=usai?'Sudah tiba? Ketuk untuk mengakhiri':'Menuju '+naik.stops[q.ns.i].n+' · '+komaKm(q.ns.jarak);
+  // bilah di peta memuat isi kartu, kecuali di layar lebar saat kartunya sendiri sedang terbuka
+  const ringkas=innerWidth>760&&selTrain===naik&&!document.body.classList.contains('tanpaPanel'), tunda=mt>0?'Terlambat '+mt+' menit':mt<0?'Lebih awal '+(-mt)+' menit':'Sesuai jadwal';
+  $('#naikBar').classList.toggle('ringkas',ringkas);
+  $('#nbKe').textContent=usai?'Sudah tiba? Ketuk untuk mengakhiri':ringkas?'Menuju '+naik.stops[q.ns.i].n+' · '+komaKm(q.ns.jarak)
+    :gpsGalat?'Izin lokasi ditolak':jalur&&jalur.pulih?'Menunggu GPS…':umur>20?'GPS hilang '+(umur<90?umur+' detik':Math.round(umur/60)+' menit'):tunda;
+  let r=''; if(q.ns&&!usai){ const st=naik.stops[q.ns.i], j=st.arr!=null?st.arr:st.dep;
+    r='<span>Menuju</span><div><b>'+st.n+'</b> · '+komaKm(q.ns.jarak)+(j!=null?'<i>jadwal '+hhmm(j)+(mt&&!basi?' · perkiraan '+hhmm(j+telat):'')+'</i>':'')+'</div>';
+    if(!basi) r+='<span>Papasan</span><div class="pap">'+(sil?'<b>KA '+sil.o.no+' '+sil.o.nama+'</b> · ~'+hhmm(sil.tMeet)+'<i>'+sil.tempat+' · '+komaKm(Math.max(0,sil.dMeet-q.d))+' lagi</i>':'Tidak ada dalam 2 jam ke depan')+'</div>'; }
+  if($('#nbRinci').innerHTML!==r) $('#nbRinci').innerHTML=r;
   if(usai) h+=obPeringatan('Sudah tiba? Ketuk "Akhiri perjalanan" agar tersimpan di riwayat.');
   if(gpsGalat) h+=gpsGalat;
   else if(jalur&&jalur.pulih) h+=obPeringatan('Perjalanan dilanjutkan, menunggu GPS. Yang tampil posisi terakhir yang tercatat.');
