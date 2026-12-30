@@ -1,7 +1,7 @@
 """Isi CACHE dan ASET di sw.js dengan sidik jari berkas yang sekarang. Jalankan sebelum setiap penerbitan; `--cek` hanya memeriksa."""
 import hashlib, pathlib, re, sys
 akar = pathlib.Path(__file__).parent
-BERKAS = ['index.html', 'app_stations.json', 'app_trains.json', 'app_tambahan.json', 'app_rail.json', 'app_sarana.json', 'app_cross.json',
+BERKAS = ['index.html', 'app_stations.json', 'app_trains.json', 'app_tambahan.json', 'app_whoosh.json', 'app_rail.json', 'app_sarana.json', 'app_cross.json',
           'app_tarif.json', 'manifest.webmanifest', 'icon.svg', 'tema/tema.css', 'tema/ikon.js', 'tema/barlow-400.woff2', 'tema/barlow-500.woff2',
           'tema/barlow-600.woff2', 'tema/barlow-700.woff2', 'tema/barlow-sc-600.woff2', 'tema/barlow-sc-700.woff2',
           'ppka/index.html', 'ppka/emplasemen.json']

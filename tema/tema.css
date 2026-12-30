@@ -12,7 +12,7 @@
   --biru:#23389a; --biru2:#1a2b7c; --biru3:#3f56c4; --dibiru:#cdd7ff;
   --jingga:#ff7f1f; --jingga2:#ff9442; --tinta:#1f1000;
   --ok:#0b7a48; --bad:#c81e2b; --yel:#8a5a00; --info:#1f5fae; --badbg:#fdeced;
-  --k-jj:#b93d00; --k-kom:#0b7a54; --k-jogja:#0873a1; --k-brg:#84532c; --k-jabo:#6b3fd4; --k-tmb:#b8125d; --k-lok:#b0208a;
+  --k-jj:#b93d00; --k-kom:#0b7a54; --k-jogja:#0873a1; --k-brg:#84532c; --k-jabo:#6b3fd4; --k-tmb:#b8125d; --k-wsh:#b3001b; --k-lok:#b0208a;
   --bayang:0 6px 20px rgba(20,32,72,.16);
   --f:Barlow,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; --fsc:'Barlow SC',Barlow,system-ui,sans-serif;
   --r:8px;
@@ -23,7 +23,7 @@
   --txt:#e9eefc; --mut:#a5b2da; --acc:#ffa15c; --tint:#3a2a3c; --jam:#ffbf8f;
   --biru:#1c2c80; --biru2:#15215f; --biru3:#4a62d8; --dibiru:#cdd7ff;
   --ok:#55d391; --bad:#ff8088; --yel:#f5c65a; --info:#8dbcff; --badbg:#43203f;
-  --k-jj:#ffa15c; --k-kom:#48d3a2; --k-jogja:#62c6ee; --k-brg:#d9ad84; --k-jabo:#bda4ff; --k-tmb:#ff8fbd; --k-lok:#ff93df;
+  --k-jj:#ffa15c; --k-kom:#48d3a2; --k-jogja:#62c6ee; --k-brg:#d9ad84; --k-jabo:#bda4ff; --k-tmb:#ff8fbd; --k-wsh:#ff8c96; --k-lok:#ff93df;
   --bayang:0 8px 26px rgba(3,6,20,.5);
 }
 *{box-sizing:border-box}
@@ -49,7 +49,7 @@ input::placeholder{color:var(--mut);opacity:1}
 input[type=checkbox],input[type=radio]{accent-color:var(--biru3);width:17px;height:17px;flex:none;margin:0}
 table{border-collapse:collapse;width:100%}
 .tm,.num{font-family:var(--fsc);font-weight:600;font-variant-numeric:tabular-nums;color:var(--jam)}
-.k-jj{--kc:var(--k-jj)} .k-kom{--kc:var(--k-kom)} .k-jogja,.k-krl{--kc:var(--k-jogja)} .k-brg{--kc:var(--k-brg)} .k-jabo{--kc:var(--k-jabo)} .k-tmb{--kc:var(--k-tmb)} .k-lok{--kc:var(--k-lok)}
+.k-jj{--kc:var(--k-jj)} .k-kom{--kc:var(--k-kom)} .k-jogja,.k-krl{--kc:var(--k-jogja)} .k-brg{--kc:var(--k-brg)} .k-jabo{--kc:var(--k-jabo)} .k-tmb{--kc:var(--k-tmb)} .k-wsh{--kc:var(--k-wsh)} .k-lok{--kc:var(--k-lok)}
 .kn{font:700 15px/1.2 var(--fsc);color:var(--kc,var(--txt))}
 .maplibregl-ctrl-group{border-radius:var(--r)!important;overflow:hidden}
 .maplibregl-popup-content{background:var(--panel);color:var(--txt);border-radius:var(--r);box-shadow:var(--bayang);font:500 14px/1.3 var(--f);padding:8px 12px}
