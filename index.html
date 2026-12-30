@@ -320,6 +320,7 @@ function init(){
     t.stops=t.s.map(a=>{const st=STATIONS[a[0]];return {k:a[0],n:st?st.n:a[0],arr:a[1],dep:a[2],ls:!!a[3],la:st?st.la:null,lo:st?st.lo:null};});
     t.kat=catOf(t);
   }
+  if(TAMBAHAN) TAMBAHAN.ka.forEach(waktuTunggu);
   // precompute timelines — sisipkan titik polyline rel antar stasiun agar ikut lekuk rel
   for(const t of TRAINS){
     const base=[];
@@ -328,6 +329,7 @@ function init(){
       if(s.la==null) continue;
       if(s.arr!=null) base.push({t:s.arr,la:s.la,lo:s.lo,idx:i,k:s.k,stop:!s.ls});
       if(s.dep!=null && s.dep!==s.arr) base.push({t:s.dep,la:s.la,lo:s.lo,idx:i,k:s.k,stop:!s.ls});
+      if(s.tunggu!=null){ base[base.length-1].stop=true; base.push({t:s.tunggu,la:s.la,lo:s.lo,idx:i,k:s.k,stop:true}); }
     }
     base.sort((a,b)=>a.t-b.t);
     // lintasan rel antarwaktu disimpan bersama (cache) dan dilewatkan stasiun antara yang tidak bertanda waktu
@@ -499,7 +501,7 @@ function labelTunjuk(){
   if(!popup.isOpen()) popup.addTo(map);
 }
 function labelPilih(){
-  const t=selTrain||naik, p=t&&(t===naik?naikPos:positionAt(t,simSec));
+  const t=selTrain||naik, p=t&&(t===naik?naikPos:posisiKini(t));
   if(!p){ popSel.remove(); return; }
   popSel.setLngLat([p.lo,p.la]);
   if(!popSel.isOpen()) popSel.setHTML('<b>KA '+t.no+'</b> '+t.nama).addTo(map);
@@ -538,9 +540,11 @@ function nextStop(t,idx,cand){
 }
 function statusText(t,pos){
   const a=t.stops[pos.fromIdx], b=t.stops[pos.toIdx];
-  if(pos.fromIdx===pos.toIdx || (a.k===b.k)) return 'Berhenti di <b>'+a.n+'</b>';
+  const g=keadaanGeser(t), telat=g&&g.telat>0?' · perkiraan terlambat '+g.telat+' menit':'';      // menyesuaikan KA yang sedang dinaiki
+  if(g&&g.st) return 'Berhenti di <b>'+g.st+'</b> · menunggu KA '+g.oleh.no+telat;
+  if(pos.fromIdx===pos.toIdx || (a.k===b.k)) return 'Berhenti di <b>'+a.n+'</b>'+telat;
   const ns=nextStop(t,pos.toIdx,pos.cand);
-  return a.n+' → '+b.n+(ns&&ns.arr!=null?' · tiba <b>'+ns.n+'</b> '+hhmm(ns.arr):'');
+  return a.n+' → '+b.n+(ns&&ns.arr!=null?' · tiba <b>'+ns.n+'</b> '+hhmm(ns.arr+tundaTiba(t,t.stops.indexOf(ns))):'')+telat;
 }
 
 function loop(ts){
@@ -568,7 +572,7 @@ function updateTrains(ts){
   for(const t of naik&&!TRAINS.includes(naik)?TRAINS.concat(naik):TRAINS){
     if(t.t0==null) continue;
     if(!katOn[t.kat]&&t!==naik) continue;          // filter kategori tampilan
-    const pos=t===naik?naikPos:positionAt(t,simSec);   // KA yang dinaiki: posisi GPS, bukan jadwal
+    const pos=t===naik?naikPos:posisiKini(t);   // KA yang dinaiki: posisi GPS, bukan jadwal
     if(pos){ t._pos=pos; running.push(t); }
   }
   $('#rc').textContent=running.length;
@@ -578,7 +582,7 @@ function updateTrains(ts){
     feats.push({type:'Feature',properties:{id,no:t.no,nama:t.nama,jenis:t.jenis,kat:t.kat,brg:Math.round(t._pos.brg||0)},geometry:{type:'Point',coordinates:[t._pos.lo,t._pos.la]}});
   }
   if(map.getSource('trains')) map.getSource('trains').setData({type:'FeatureCollection',features:feats});
-  if(selTrain && naik!==selTrain){ const sp=positionAt(selTrain,simSec); const ds=$('#detStatus');
+  if(selTrain && naik!==selTrain){ const sp=posisiKini(selTrain); const ds=$('#detStatus');
     if(sp){ selTrain._pos=sp; if(ds) ds.innerHTML=statusText(selTrain,sp); }
     else if(ds) ds.innerHTML='Tidak sedang berjalan pada jam ini';
   }
@@ -723,7 +727,7 @@ function showTrain(t){
   gambarRute();
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
   renderDetail(t);
-  const p=t===naik?null:(t._pos||positionAt(t,simSec));
+  const p=t===naik?null:(t._pos||posisiKini(t));
   if(p){ map.flyTo({center:[p.lo,p.la],zoom:9.5}); }
   popSel.remove(); labelPilih();
   document.body.classList.add('detail');
@@ -782,50 +786,163 @@ function jarakPadaWaktu(A,R,t){ const a=tdTable(A,R); if(a.length<2) return null
   return null; }
 function aktifDekat(B,ta,tb){ if(B.t0==null) return false; for(const sh of [0,86400,-86400]) if(Math.max(ta,B.t0+sh)<Math.min(tb,B.t1+sh)) return true; return false; }
 // petak jalur tunggal: pada jadwal KA pokok ada KA dari kedua arah, tetapi tidak pernah dua KA berlawanan arah di petak itu bersamaan
-const petakTunggal={};
+const petakTunggal={}; let isiPetak=null;
+function jadwalPetak(a,b){       // semua perjalanan KA pokok di petak a–b: [arah menurut abjad kode, arah sebaliknya], masing-masing [masuk, keluar]
+  if(!isiPetak){ isiPetak={}; for(const T of POKOK) for(let i=1;i<T.stops.length;i++){ const x=T.stops[i-1],y=T.stops[i], m=jamPergi(x), n=jamTiba(y); if(m==null||n==null||n<=m) continue;
+    const maju=x.k<y.k, k=maju?x.k+'|'+y.k:y.k+'|'+x.k; (isiPetak[k]=isiPetak[k]||[[],[]])[maju?0:1].push([m%86400,m%86400+n-m]); } }
+  return isiPetak[a<b?a+'|'+b:b+'|'+a]||[[],[]]; }
+// jalur ganda yang tidak terbaca dari jadwal karena KA di petak itu sedikit: Andir–Ciroyom, Jakarta Kota–Kampung Bandan, Kedinding–Tarik
+const REL_GANDA=new Set(['AND|CIR','JAKK|KPB','KDN|TRK']);
 function jalurTunggal(a,b){ const kunci=a<b?a+'|'+b:b+'|'+a; if(kunci in petakTunggal) return petakTunggal[kunci];
-  const pergi=[],pulang=[];
-  for(const T of POKOK) for(let i=1;i<T.stops.length;i++){ const x=T.stops[i-1],y=T.stops[i], maju=x.k===a&&y.k===b; if(!maju&&!(x.k===b&&y.k===a)) continue;
-    const m=x.dep!=null?x.dep:x.arr, n=y.arr!=null?y.arr:y.dep; if(m==null||n==null||n<=m) continue; (maju?pergi:pulang).push([m%86400,m%86400+n-m]); }
-  const bareng=pergi.some(p=>pulang.some(q=>[0,86400,-86400].some(g=>Math.min(p[1],q[1]+g)-Math.max(p[0],q[0]+g)>30)));
-  return petakTunggal[kunci]=pergi.length>0&&pulang.length>0&&!bareng; }
+  const [pergi,pulang]=jadwalPetak(a,b), bareng=pergi.some(p=>pulang.some(q=>[0,86400,-86400].some(g=>Math.min(p[1],q[1]+g)-Math.max(p[0],q[0]+g)>30)));
+  return petakTunggal[kunci]=pergi.length>0&&pulang.length>0&&!bareng&&!REL_GANDA.has(kunci); }
+// Jadwal KA tambahan hanya memuat satu jam untuk stasiun yang dilewati, padahal KA itu kadang menunggu lama di sana. Bila waktu tempuhnya
+// jauh melebihi kelaziman KA pokok di petak itu, kelebihannya dianggap waktu menunggu di stasiun, bukan berjalan lambat di petak.
+function waktuTunggu(T){ for(let i=1;i<T.stops.length;i++){ const x=T.stops[i-1], y=T.stops[i], m=jamPergi(x), n=jamTiba(y); if(m==null||n==null||x.la==null) continue;
+    const l=jadwalPetak(x.k,y.k)[x.k<y.k?0:1].map(p=>p[1]-p[0]).sort((p,q)=>p-q), lazim=l.length>2?l[l.length>>1]:null; if(lazim&&n-m-lazim>240&&n-m>1.8*lazim) x.tunggu=n-lazim; } }
 // nama tempat di jarak d: di stasiun bila dekat, selain itu "antara X dan Y"; di jalur tunggal persilangan hanya mungkin di salah satu stasiunnya
 function tempatDi(A,R,d){ const s=A.stops; let prev=null,prevD=null;
   for(let i=0;i<s.length;i++){ if(R.sidx[i]==null) continue; const di=R.cum[R.sidx[i]];
-    if(di>=d-1){ if(prev==null||Math.abs(di-d)<200) return 'di '+s[i].n; if(Math.abs(prevD-d)<200) return 'di '+prev.n; return jalurTunggal(prev.k,s[i].k)?'di '+prev.n+' atau '+s[i].n:'antara '+prev.n+' dan '+s[i].n; }
+    if(di>=d-1){ if(prev==null||Math.abs(di-d)<200) return 'di '+s[i].n; if(Math.abs(prevD-d)<200) return 'di '+prev.n; return jalurTunggal(prev.k,s[i].k)?geser.has(A)?'di '+(d-prevD<di-d?prev:s[i]).n:'di '+prev.n+' atau '+s[i].n:'antara '+prev.n+' dan '+s[i].n; }
     prev=s[i]; prevD=di; }
   return prev?'mendekati '+prev.n:''; }
+const jamTiba=s=>s.arr!=null?s.arr:s.dep, jamPergi=s=>s.tunggu!=null?s.tunggu:s.dep!=null?s.dep:s.arr;
 function waktuDi(A,R,d){ const s=A.stops; let pi=null,ni=null;
-  for(let i=0;i<s.length;i++){ if(R.sidx[i]==null) continue; const di=R.cum[R.sidx[i]]; if(di<=d) pi=i; if(di>=d){ ni=i; break; } }
-  if(pi==null){ const x=s.find(z=>z.arr!=null||z.dep!=null)||s[0]; return x.dep!=null?x.dep:x.arr; }
-  if(ni==null||ni===pi){ const x=s[pi]; return x.dep!=null?x.dep:x.arr; }
-  const d0=R.cum[R.sidx[pi]], d1=R.cum[R.sidx[ni]], t0=s[pi].dep!=null?s[pi].dep:s[pi].arr, t1=s[ni].arr!=null?s[ni].arr:s[ni].dep;
+  for(let i=0;i<s.length;i++){ if(R.sidx[i]==null||jamTiba(s[i])==null) continue;      // perhentian tanpa jam dilewati
+    const di=R.cum[R.sidx[i]]; if(di<=d) pi=i; if(di>=d){ ni=i; break; } }
+  if(pi==null) return jamPergi(s.find(z=>jamTiba(z)!=null)||s[0]);
+  if(ni==null||ni===pi) return jamPergi(s[pi]);
+  const d0=R.cum[R.sidx[pi]], d1=R.cum[R.sidx[ni]], t0=jamPergi(s[pi]), t1=jamTiba(s[ni]);
   return t0+(t1-t0)*(d1>d0?(d-d0)/(d1-d0):0); }
 // selisih jam nyata terhadap jadwal di posisi ini (detik, + = terlambat); selama masih dalam jam berhenti di stasiun = 0
 function telatDi(A,R,d,kini){ const beda=x=>mod86(kini-x+43200)-43200;
   for(let i=0;i<A.stops.length;i++){ const s=A.stops[i]; if(R.sidx[i]==null||Math.abs(R.cum[R.sidx[i]]-d)>300) continue;
-    const a=s.arr!=null?s.arr:s.dep, b=s.dep!=null?s.dep:s.arr; if(a==null) continue;
+    const a=jamTiba(s), b=jamPergi(s); if(a==null) continue;
     return beda(a)<0?beda(a):beda(b)>0?beda(b):0; }
   return beda(waktuDi(A,R,d)); }
 let papCache={};
-// sapu waktu ke depan dari jam nyata; KA kita bergeser sebesar keterlambatannya (telat, detik), KA lain dianggap sesuai jadwal
+// sapu waktu ke depan dari jam nyata; KA kita dan KA lain bergerak menurut rencana silang (geser), atau KA kita sekadar bergeser sebesar telat (detik)
 // papasan = KA lain dalam ~350 m dan arahnya berlawanan (>120°)
 const mod86=x=>((x%86400)+86400)%86400;
 function cariPapasan(A,R,dNow,aNow,telat){ const WIN=7200, STEP=6, TOL=350;
   if(A._selintas!==TRAINS){ const st=new Set(A.stops.map(x=>x.k)); A._selintas=TRAINS; A._tetangga=TRAINS.filter(B=>B!==A&&B.stops.some(x=>st.has(x.k))); }
-  const cand=A._tetangga.filter(B=>aktifDekat(B,aNow,aNow+WIN));
+  const cand=A._tetangga.filter(B=>aktifDekat(B,aNow-(geser.has(B)?7200:0),aNow+WIN));
   // langkah kecil agar dua KA cepat tak saling terlewati di antara sampel
-  for(let t=aNow+STEP;t<=aNow+WIN;t+=STEP){ const dgate=jarakPadaWaktu(A,R,mod86(t-telat)); if(dgate==null||dgate<dNow-500) continue;
-    const pa=positionAt(A,mod86(t-telat)); if(!pa) continue;
-    for(const B of cand){ const pb=positionAt(B,t%86400); if(!pb) continue;
+  for(let t=aNow+STEP;t<=aNow+WIN;t+=STEP){ const w=geser.has(A)?waktuKA(A,mod86(t)):mod86(t-telat), dgate=jarakPadaWaktu(A,R,w); if(dgate==null||dgate<dNow-500) continue;
+    const pa=positionAt(A,w); if(!pa) continue;
+    for(const B of cand){ const pb=positionAt(B,waktuKA(B,t%86400)); if(!pb) continue;
       if(hav(pa.la,pa.lo,pb.la,pb.lo)>TOL) continue;
       if(Math.abs((pb.brg-pa.brg+540)%360-180)<120) continue;      // harus lawan arah, bukan searah (susul)
-      const dM=proyeksi(R,pa.lo,pa.la).dAlong; if(dM<=dNow+20) continue;   // jarak pertemuan dengan ukuran yang sama seperti posisi kita
+      const dM=proyeksi(R,pa.lo,pa.la).dAlong; if(dM<dNow-350) continue;   // jarak pertemuan dengan ukuran yang sama seperti posisi kita
+      if(dM<=dNow+350){ const kb=positionAt(B,waktuKA(B,mod86(aNow))), pr=kb&&proyeksi(R,kb.lo,kb.la); if(!pr||pr.perp<500&&pr.dAlong<=dNow+20) continue; }      // sudah berpapasan
       return [{o:B,d:dM-dNow,dMeet:dM,tMeet:t,tempat:tempatDi(A,R,dM)}]; } }
   return []; }
 function papasanBerikut(A,R,dNow,telat){ const now=performance.now();
   if(papCache.A===A && Math.abs(dNow-papCache.d)<400 && now-papCache.t<12000) return papCache.list;
   const list=cariPapasan(A,R,dNow,nowSec(),telat); papCache={A,d:dNow,t:now,list}; return list; }
+// ——— Penyesuaian silang: selama naik KA, KA lain menunggu di stasiun atau maju lebih dahulu sesuai posisi KA kita, sehingga
+// tidak ada dua KA berlawanan arah di petak jalur tunggal yang sama ———
+// Dipilih persilangan yang paling sedikit menambah waktu tunggu kedua KA. KA lain tidak pernah berangkat sebelum jadwalnya.
+// geser: KA yang menyimpang dari jadwal → {sh, a:[tiba], b:[berangkat] tiap simpul, tahan:{simpul: KA yang ditunggu}}, dalam detik mutlak
+let geser=new Map(), silangKini=0, janjiSilang=new Map(), diamSejak=null, tibaDi=null, tungguDi=null, nomorId=0, petakIsi={};
+const jamMutlak=()=>{ const s=nowSec(); return Math.round((Date.now()/1000-new Date().getTimezoneOffset()*60-s)/86400)*86400+s; };
+const SINGKAT=120, JEDA_SILANG=30, JARAK_KA=180;      // lama berhenti tersingkat bila terlambat; jeda sesudah bersilang; jarak dua KA searah (detik)
+// stasiun yang menurut jadwal pernah ditempati dua KA sekaligus; hanya di sana KA ditahan untuk bersilang
+let huniStasiun=null; const tempatSilang={};
+function bisaSilang(k){ if(k in tempatSilang) return tempatSilang[k];
+  if(!huniStasiun){ huniStasiun={}; for(const T of semuaKA()) for(const s of T.stops){ const a=jamTiba(s); if(a!=null) (huniStasiun[s.k]=huniStasiun[s.k]||[]).push([a%86400,a%86400+(s.dep!=null?Math.max(0,s.dep-a):0)]); } }
+  const h=(huniStasiun[k]||[]).sort((p,q)=>p[0]-q[0]); let akhir=Math.max(-1e9,...h.map(x=>x[1]-86400));      // termasuk yang melewati tengah malam
+  return tempatSilang[k]=h.some(([a,b])=>{ const ya=a-akhir<=60; akhir=Math.max(akhir,b); return ya; }); }
+// simpul perjalanan KA: stasiun berjam beserta petak tunggal menuju ke sana; blok = dari satu tempat bersilang ke tempat bersilang berikutnya
+function simpulKA(T){ if(T._simpul) return T._simpul; const n=[]; let antara=[];
+  T.stops.forEach((s,i)=>{ if(s.la==null) return; const a=jamTiba(s), b=jamPergi(s); if(a==null){ antara.push(s.k); return; }
+    const p=n[n.length-1], pt=[]; if(p){ const j=[p.k,...antara,s.k]; for(let x=1;x<j.length;x++) if(j[x]!==j[x-1]&&jalurTunggal(j[x-1],j[x])) pt.push(j[x-1]<j[x]?[j[x-1]+'|'+j[x],1]:[j[x]+'|'+j[x-1],-1]); }
+    n.push({i,k:s.k,a,b,ls:s.ls,pt}); antara=[]; });
+  n.forEach((x,j)=>{ x.tepi=!j||j===n.length-1||!x.pt.length||!n[j+1].pt.length||bisaSilang(x.k); });
+  let c=0; n.forEach((x,j)=>{ x.c=c; if(x.tepi&&j){ n[c].m=j; n[c].pb=[].concat(...n.slice(c+1,j+1).map(y=>y.pt)); c=j; } });
+  n.tunggal=n.some(x=>x.pt.length); return T._simpul=n; }
+// waktu jadwal yang setara dengan posisi KA T pada jam nyata (sama bila KA itu tidak menyimpang)
+function waktuKA(T,sek){ const g=geser.get(T); if(!g) return sek;
+  const t=jamMutlak()+mod86(sek-nowSec()+43200)-43200, n=simpulKA(T), {a,b,sh}=g, akhir=n.length-1; let w;
+  if(t<b[0]) w=Math.min(t-sh,n[0].b); else if(t>=a[akhir]) w=n[akhir].b+t-a[akhir];
+  else { let j=0; while(j<akhir&&t>=a[j+1]) j++; w=t<b[j]?Math.min(n[j].b,n[j].a+t-a[j]):n[j].b+(t-b[j])*(n[j+1].a-n[j].b)/Math.max(1,a[j+1]-b[j]); }
+  return mod86(w); }
+// posisi yang digambar; perubahan rencana disusul dengan halus, bukan meloncat
+function posisiKini(T){ const w=waktuKA(T,simSec), kini=performance.now(), l=T._susul; if(!l&&!geser.has(T)) return positionAt(T,w);
+  const dt=l?(kini-l.kini)/1000:9; let x=w; if(dt<3){ const beda=mod86(l.w+dt-w+43200)-43200; if(Math.abs(beda)>3) x=mod86(w+beda*Math.exp(-dt/1.2)); }
+  T._susul=x===w&&!geser.has(T)?null:{w:x,kini}; return positionAt(T,x); }
+// lama tunggu di simpul j karena KA lain (detik), di luar lama berhentinya sendiri
+const lamaTahan=(T,g,j)=>{ const x=simpulKA(T)[j]; return g.b[j]-Math.max(x.b+g.sh,g.a[j]+Math.min(x.b-x.a,SINGKAT)); };
+// keadaan KA yang menyimpang: st = stasiun tempatnya ditahan, oleh = KA yang ditunggu, telat dalam menit
+function keadaanGeser(T){ const g=geser.get(T); if(!g||T===naik) return null; const t=jamMutlak(), n=simpulKA(T); let j=0; while(j<n.length-1&&t>=g.a[j+1]) j++;
+  const diam=t<g.b[j], x=diam?j:Math.min(n.length-1,j+1), lama=g.tahan[j]?lamaTahan(T,g,j):0;
+  return {st:diam&&lama>=30&&t>=g.b[j]-lama?T.stops[n[j].i].n:null,oleh:g.tahan[j],telat:Math.round((diam?g.b[x]-n[x].b-g.sh:g.a[x]-n[x].a-g.sh)/60)}; }
+// siapa menunggu siapa pada persilangan berikutnya dengan KA kita
+function ketSilang(A,B){ const t=jamMutlak(); for(const [T,X,awal] of [[B,A,'KA '+B.no+' diperkirakan menunggu'],[A,B,'KA Anda diperkirakan menunggu']]){ const g=geser.get(T); if(!g) continue;
+    for(const j in g.tahan) if(g.tahan[j]===X&&g.b[j]>t){ const m=Math.round(lamaTahan(T,g,+j)/60); if(m>0) return awal+' ±'+m+' menit'; } }
+  return ''; }
+const tundaTiba=(T,i)=>{ const g=geser.get(T), j=g?simpulKA(T).findIndex(x=>x.i===i):-1; return j<0?0:Math.max(0,g.a[j]-simpulKA(T)[j].a-g.sh); };
+// susun ulang rencana dari keadaan sekarang; yang sudah terjadi tidak diubah. A = KA kita, d = jaraknya, telat dalam detik
+function susunSilang(A,R,d,telat){ const now=jamMutlak(), DEPAN=9000, U=[], usai=[], lintas=new Map();
+  if(Math.abs(telat)>14400){ geser=new Map(); return; }
+  const tahanKA=u=>{ if(!u.a){ u.a=u.n.map(x=>x.a+u.sh); u.b=u.n.map(x=>x.b+u.sh); } u.kena=true; };
+  const masukBlok=(u,c,masuk,keluar)=>{ u.blok[c]={masuk,keluar}; u.j=u.n[c].m; };
+  const siapDi=(u,j,tiba)=>u.kita&&u.n[j].ls?tiba:Math.max(u.n[j].b+u.sh,tiba+Math.min(u.n[j].b-u.n[j].a,SINGKAT));
+  if(petakIsi.dari!==TRAINS){ petakIsi={dari:TRAINS,ka:new Map()}; for(const T of TRAINS) for(const x of simpulKA(T)) for(const [p] of x.pt){ if(!petakIsi.ka.has(p)) petakIsi.ka.set(p,new Set()); petakIsi.ka.get(p).add(T); } }
+  const peserta=new Set([A]); for(const T of [A,...geser.keys()]) for(const x of simpulKA(T)) for(const [p] of x.pt) for(const X of petakIsi.ka.get(p)||[]) peserta.add(X);      // hanya KA yang berbagi petak tunggal dengan KA kita atau KA yang menyimpang
+  for(const T of peserta){ const n=simpulKA(T), kita=T===A, l=geser.get(T); if(n.length<2) continue;
+    const ujung=n.length-1, sh=l?l.sh:kita?Math.round((now-telat-(waktuDi(A,R,d)))/86400)*86400:[0,-86400,86400].map(x=>x+now-mod86(now)).find(x=>n[0].a+x<now+DEPAN&&n[ujung].a+x>now-60);
+    if(sh==null) continue; const u={T,n,sh,kita,id:T._id||(T._id=++nomorId),kena:kita,blok:{},tahan:{},j:0};
+    if(kita){ tahanKA(u); let j=n.length-1; while(j>0&&R.cum[R.sidx[n[j].i]]>d+300) j--;      // simpul terakhir yang sudah dicapai
+      u.di=Math.abs(R.cum[R.sidx[n[j].i]]-d)<=300?j:-1;
+      if(tibaDi==null||tibaDi.T!==A||tibaDi.j!==u.di) tibaDi={T:A,j:u.di,t:now};
+      for(let x=0;x<n.length;x++){ u.a[x]=n[x].a+sh+telat; u.b[x]=n[x].b+sh+telat; if(x<=j){ u.a[x]=Math.min(u.a[x],now); u.b[x]=Math.min(u.b[x],now); } }
+      if(u.di>=0&&n[j].tepi){ u.j=j; u.a[j]=Math.min(now,tibaDi.t); const patut=n[j].ls?(diamSejak||now):Math.max(n[j].b+sh,u.a[j]+Math.min(n[j].b-n[j].a,SINGKAT));
+        u.siap=Math.max(now,patut); u.nunggu=!!diamSejak&&now-Math.max(diamSejak,patut)>60; if(u.nunggu) tungguDi={T:A,j,t:now}; }
+      else if(j<ujung||u.di>=0){ const c=n[j].tepi?j:n[j].c, m=n[c].m; u.kini=c; masukBlok(u,c,Math.min(now,u.b[c]),Math.max(now+5,n[m].a+sh+telat)); u.siap=siapDi(u,m,u.blok[c].keluar); }
+      else continue; }
+    else { const aa=x=>l?l.a[x]:n[x].a+sh, bb=x=>l?l.b[x]:n[x].b+sh; let j=0; while(j<ujung&&aa(j+1)<=now) j++;
+      if(j===ujung){ if(l&&now<n[ujung].b+sh+60) usai.push([T,l]); continue; }      // sudah tiba lebih awal di stasiun akhir
+      if(l){ tahanKA(u); for(let x=0;x<=j;x++){ if(l.tahan[x]) u.tahan[x]=l.tahan[x]; u.a[x]=l.a[x]; if(l.b[x]<=now) u.b[x]=l.b[x]; } }
+      if(n[j].tepi&&now<bb(j)){ u.j=j; u.siap=l?Math.max(now,siapDi(u,j,aa(j))):n[j].b+sh; }
+      else { const c=n[j].tepi?j:n[j].c, m=n[c].m; if(l) for(let x=c;x<=m;x++){ if(x>c) u.a[x]=l.a[x]; if(x<m) u.b[x]=l.b[x]; } masukBlok(u,c,bb(c),aa(m)); u.kini=c; u.siap=siapDi(u,m,aa(m)); }
+      u.kena=Math.abs(u.siap-n[u.j].b-sh)>5||u.kini!=null&&Math.abs(bb(u.kini)-n[u.kini].b-sh)>5; }
+    U.push(u); for(let c=u.kini!=null?u.kini:u.j;c<ujung;c=n[c].m){ if(n[c].b+sh>now+DEPAN) break; for(const [p,arah] of n[c].pb){ if(!lintas.has(p)) lintas.set(p,[]); lintas.get(p).push({u,arah,c}); } } }
+  const kita=U.find(u=>u.kita); if(!kita){ geser=new Map(); return; }
+  // KA kita sudah berada di blok tunggal: KA lawan yang menurut rencana juga di sana dikembalikan ke stasiun asalnya, atau dianggap sudah bersilang
+  if(kita.kini!=null) for(const [p,arah] of kita.n[kita.kini].pb) for(const x of lintas.get(p)){ const v=x.u; if(x.arah===arah||v.kini!==x.c||!v.blok[x.c]) continue;
+    const pos=positionAt(v.T,waktuKA(v.T,nowSec())), sudah=pos&&proyeksi(R,pos.lo,pos.la).dAlong<d, m=v.n[x.c].m; tahanKA(v);
+    if(sudah||v.blok[x.c].keluar-now<=120||tungguDi&&tungguDi.T===A&&tungguDi.j===kita.kini&&now-tungguDi.t<1800){ for(let y=x.c+1;y<=m;y++){ v.a[y]=Math.min(v.a[y],now); if(y<m) v.b[y]=Math.min(v.b[y],now); } v.blok[x.c].keluar=now; v.siap=siapDi(v,m,now); }
+    else { for(let y=x.c+1;y<=m;y++) v.a[y]=v.n[y].a+v.sh; delete v.blok[x.c]; v.j=x.c; v.siap=now; v.kini=null; } }
+  const taksir=(v,c)=>{ let t=v.siap; for(let j=v.j;j<c;){ const m=v.n[j].m; t=siapDi(v,m,t+v.n[m].a-v.n[j].b); j=m; } return t; };
+  const longgar=(u,v)=>(u.kita||v.kita)&&Math.abs(telat)>30?0:30;      // jadwal kadang bertumpuk sampai setengah menit
+  const janji=new Map();
+  for(let putar=0;putar<20000;putar++){ let u=null; for(const x of U) if(!x.usai&&(!u||x.siap<u.siap)) u=x; if(!u||u.siap>now+DEPAN) break;
+    const n=u.n, c=u.j; if(c===n.length-1){ u.usai=true; continue; }
+    const m=n[c].m, lari=n[m].a-n[c].b; let sampai=0, oleh=null; const tunggu=(t,v)=>{ if(t>sampai){ sampai=t; oleh=v; } };
+    for(const [p,arah] of n[c].pb) for(const x of lintas.get(p)||[]){ const v=x.u; if(v===u||!u.kena&&!v.kena) continue; const b=v.blok[x.c];
+      if(x.arah!==arah&&!u.kita&&!v.kita&&Math.min(n[m].a+u.sh,v.n[v.n[x.c].m].a+v.sh)-Math.max(n[c].b+u.sh,v.n[x.c].b+v.sh)>30) continue;      // sudah berbenturan di jadwalnya sendiri (KA tambahan)
+      if(b){ if(x.arah!==arah){ if(Math.min(u.siap+lari,b.keluar)-Math.max(u.siap,b.masuk)>longgar(u,v)) tunggu(b.keluar+JEDA_SILANG,v); }
+        else { const beda=n[c].b+u.sh-v.n[x.c].b-v.sh, h=beda>0?Math.min(JARAK_KA,beda):JARAK_KA; if(b.keluar>u.siap){ if(u.siap<b.masuk+h-5) tunggu(b.masuk+h,v); if(u.siap+lari<b.keluar+h-5) tunggu(b.keluar+h-lari,v); } }
+        continue; }
+      if(x.arah===arah||v.j>x.c) continue;
+      const lariV=v.n[v.n[x.c].m].a-v.n[x.c].b, q=taksir(v,x.c); if(q>=u.siap+lari-longgar(u,v)) continue;        // KA lawan belum memerlukan blok ini
+      const kunci=u.id<v.id?u.id+'|'+v.id:v.id+'|'+u.id, sudahJanji=janji.get(kunci); let dulu=sudahJanji&&sudahJanji.u;
+      if(!dulu){ const jikaU=u.siap+lari-q, jikaV=q+lariV-u.siap, w=janjiSilang.get(kunci), bias=(w&&w.p===p?(w.dulu===u.T?120:-120):0)+(u.kita?90:v.kita?-90:0);      // lama tunggu lawan bila u dahulu, dan sebaliknya
+        dulu=u.nunggu&&c===kita.di&&q+lariV<now+1200?v:v.nunggu&&v.di===x.c&&u.siap+lari<now+1200?u:jikaU<=jikaV+bias?u:v; janji.set(kunci,{u:dulu,dulu:dulu.T,p}); }
+      if(dulu===v) tunggu(Math.max(q+lariV+JEDA_SILANG,u.siap+30),v); }
+    if(sampai>u.siap+1){ tahanKA(u); u.tahan[c]=oleh.T; u.siap=sampai; continue; }
+    u.blok[c]={masuk:u.siap,keluar:u.siap+lari};
+    if(u.a){ u.b[c]=u.siap; for(let y=c+1;y<=m;y++){ u.a[y]=u.siap+n[y].a-n[c].b; if(y<m) u.b[y]=u.siap+n[y].b-n[c].b; } }
+    u.j=m; u.siap=siapDi(u,m,u.siap+lari); if(u.a){ u.b[m]=u.siap; if(!u.kita&&u.siap-n[m].b-u.sh<5) u.kena=false; } }
+  janjiSilang=janji;
+  const baru=new Map(usai); for(const u of U) if(u.a){ let j=0; while(j<u.n.length-1&&u.a[j+1]<=now) j++;
+    if(u.kita||u.n.some((x,y)=>y>=j&&(Math.abs(u.a[y]-x.a-u.sh)>5||Math.abs(u.b[y]-x.b-u.sh)>5))) baru.set(u.T,{sh:u.sh,a:u.a,b:u.b,tahan:u.tahan}); }
+  geser=baru; }
+// rencana KA lain ikut disimpan bersama sesi, supaya tidak berubah saat halaman dimuat ulang
+const kemasGeser=()=>[...geser].filter(([T])=>T!==naik).slice(0,60).map(([T,g])=>{ const n=simpulKA(T); return [kunciKA(T),g.sh,n.map((x,j)=>Math.round(g.a[j]-x.a-g.sh)),n.map((x,j)=>Math.round(g.b[j]-x.b-g.sh))]; });
+function bukaGeser(s){ geser=new Map(); if(!Array.isArray(s)) return; const ada=new Map(TRAINS.map(T=>[kunciKA(T),T]));
+  for(const [k,sh,a,b] of s){ const T=ada.get(k), n=T&&simpulKA(T); if(n&&n.length===a.length) geser.set(T,{sh,a:n.map((x,j)=>x.a+sh+a[j]),b:n.map((x,j)=>x.b+sh+b[j]),tahan:{}}); } }
 function susulBerikut(A,R,dNow){ const ai=TRAINS.indexOf(A), out=[];
   for(const pr of (CROSS[ai]||[])){ if(pr[2]!==3&&pr[2]!==4) continue; const si=R.sidx[pr[0]]; if(si==null) continue; const jd=R.cum[si]-dNow; if(jd>30) out.push({jd,stopIdx:pr[0],o:TRAINS[pr[1]],type:pr[2]}); }
   return out.sort((a,b)=>a.jd-b.jd)[0]; }
@@ -851,7 +968,7 @@ function segarkanNaik(h){ const el=naik&&selTrain!==naik?null:$('#onboard'); if(
 // Sesi perjalanan disimpan di perangkat dan berlanjut setelah halaman ditutup atau dimuat ulang, sampai pengguna mengakhirinya.
 const komaKm=m=>(m/1000).toFixed(1).replace('.',',')+' km';
 const bacaSimpanan=k=>{ const x=localStorage.getItem(k); try{ return x?JSON.parse(x):null; }catch(e){ localStorage.setItem(k+'_rusak',x); return null; } };
-function simpanSesi(){ if(sesi){ sesiSimpan=Date.now(); localStorage.setItem('naikSesi',JSON.stringify(sesi)); } }
+function simpanSesi(){ if(sesi){ sesiSimpan=Date.now(); sesi.lawan=kemasGeser(); localStorage.setItem('naikSesi',JSON.stringify(sesi)); } }
 function lanjutkanSesi(){ const s=bacaSimpanan('naikSesi'); if(!s) return;
   const t=semuaKA().find(x=>kunciKA(x)===s.kunci)||semuaKA().find(x=>x.no===s.no&&x.nama===s.nama); if(t) mulaiNaik(t,s); }
 // sesi diakhiri di jendela lain
@@ -863,14 +980,14 @@ function kunciJam(ya){ for(const x of ['play','now','speed','slider']){ const e=
 function aturIkut(ya){ naikPantau=ya; $('#naikIkutBtn').hidden=ya; if(ya){ kamera=null; naikZoom=false; } }
 function hentikanNaik(){ const lama=naik; if(!lama) return;
   if(gpsW!=null){ navigator.geolocation.clearWatch(gpsW); gpsW=null; } clearInterval(naikTik); naikTik=null;
-  naik=sesi=jalur=calon=naikPos=tampil=kamera=null; naikZoom=naikForm=false; obHTML=gpsGalat=''; localStorage.removeItem('naikSesi'); lama._pos=positionAt(lama,simSec);
+  naik=sesi=jalur=calon=naikPos=tampil=kamera=null; naikZoom=naikForm=false; obHTML=gpsGalat=''; geser=new Map(); localStorage.removeItem('naikSesi'); lama._pos=positionAt(lama,simSec);
   if(gpsWake){ try{gpsWake.release();}catch(e){} gpsWake=null; }
   document.body.classList.remove('naik'); $('#naikBar').hidden=true; kunciJam(false);
   if(naikIkon){ naikIkon.remove(); naikIkon=null; }
   map.easeTo({bearing:0,pitch:0,duration:600}); popSel.remove(); gambarRute(); if(selTrain){ renderDetail(selTrain); labelPilih(); } }
 function mulaiNaik(t,lama){ if(naik) return;
   if(!(navigator.geolocation && window.isSecureContext!==false)){ segarkanNaik(obPeringatan('Perangkat tidak mendukung GPS, atau halaman tidak memakai HTTPS.')); return; }
-  naik=t; papCache={}; t._pos=null; document.body.classList.add('naik'); popSel.remove();
+  naik=t; papCache={}; t._pos=null; silangKini=0; diamSejak=tibaDi=tungguDi=null; janjiSilang=new Map(); bukaGeser(lama&&lama.lawan); document.body.classList.add('naik'); popSel.remove();
   sesi=lama||{kunci:kunciKA(t),no:t.no,nama:t.nama,mulai:Date.now(),dMulai:null,dAkhir:null,tAkhir:null,tGps:null}; simpanSesi();
   if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});   // minta peramban tidak membuang simpanan
   if(sesi.dMulai!=null) jalur={d:sesi.dAkhir,v:0,pdd:90000,pdv:0,pvv:400,t:sesi.tFix||sesi.tGps/1000,t0:sesi.mulai/1000,d0:sesi.dMulai,n:5,sat:0,acc:100,terima:sesi.tGps,pulih:true,henti:hentiBerikut(t,ruteGeom(t),sesi.dAkhir)};
@@ -1032,9 +1149,10 @@ function gambarNaik(){ if(!naik||!naikPos) return;
     h+='<div class="obc"><span class="obk">Menuju stasiun</span><b>'+st.n+'</b><i>'+komaKm(q.ns.jarak)+(j!=null?' · jadwal '+hhmm(j)+(mt&&!basi?' · perkiraan '+hhmm(j+telat):''):'')+'</i>'
       +(basi?'':'<i>'+(mt>0?'Terlambat '+mt+' menit':mt<0?'Lebih awal '+(-mt)+' menit':'Sesuai jadwal')+'</i>')+'</div>'; }
   else h+='<div class="obc"><span class="obk">Menuju stasiun</span><b>Mendekati tujuan akhir</b></div>';
-  const sil=basi?null:papasanBerikut(naik,R,q.d,telat)[0], sus=basi?null:susulBerikut(naik,R,q.d);
+  if(!basi&&jalur){ const s=jamMutlak(); diamSejak=v===0?diamSejak||s:v==null?diamSejak:null; if(Math.abs(s-silangKini)>=5){ silangKini=s; susunSilang(naik,R,q.d,telat); } }
+  const sil=basi?null:papasanBerikut(naik,R,q.d,telat)[0], sus=basi?null:susulBerikut(naik,R,q.d), ket=sil?ketSilang(naik,sil.o):'';
   if(basi);
-  else if(sil) h+='<div class="obc obpap"><span class="obk">Berpapasan dengan</span><b>KA '+sil.o.no+' '+sil.o.nama+'</b><i>'+sil.tempat+' · '+komaKm(Math.max(0,sil.dMeet-q.d))+' lagi · ~'+hhmm(sil.tMeet)+'</i></div>';
+  else if(sil) h+='<div class="obc obpap"><span class="obk">Berpapasan dengan</span><b>KA '+sil.o.no+' '+sil.o.nama+'</b><i>'+sil.tempat+' · '+komaKm(Math.max(0,sil.dMeet-q.d))+' lagi · ~'+hhmm(sil.tMeet)+'</i>'+(ket?'<i>'+ket+'</i>':'')+'</div>';
   else h+='<div class="obc obpap"><span class="obk">Berpapasan dengan</span><b>Tidak ada dalam 2 jam ke depan</b></div>';
   if(sus) h+='<div class="obc"><span class="obk">'+(sus.type===4?'Menyusul':'Disusul')+'</span><b>KA '+sus.o.no+' '+sus.o.nama+'</b><i>di '+naik.stops[sus.stopIdx].n+' menurut jadwal</i></div>';
   h+='</div>';
@@ -1049,7 +1167,7 @@ function gambarNaik(){ if(!naik||!naikPos) return;
     :gpsGalat?'Izin lokasi ditolak':jalur&&jalur.pulih?'Menunggu GPS…':umur>20?'GPS hilang '+(umur<90?umur+' detik':Math.round(umur/60)+' menit'):tunda;
   let r=''; if(q.ns&&!usai){ const st=naik.stops[q.ns.i], j=st.arr!=null?st.arr:st.dep;
     r='<span>Menuju</span><div><b>'+st.n+'</b> · '+komaKm(q.ns.jarak)+(j!=null?'<i>jadwal '+hhmm(j)+(mt&&!basi?' · perkiraan '+hhmm(j+telat):'')+'</i>':'')+'</div>';
-    if(!basi) r+='<span>Papasan</span><div class="pap">'+(sil?'<b>KA '+sil.o.no+' '+sil.o.nama+'</b> · ~'+hhmm(sil.tMeet)+'<i>'+sil.tempat+' · '+komaKm(Math.max(0,sil.dMeet-q.d))+' lagi</i>':'Tidak ada dalam 2 jam ke depan')+'</div>'; }
+    if(!basi) r+='<span>Papasan</span><div class="pap">'+(sil?'<b>KA '+sil.o.no+' '+sil.o.nama+'</b> · ~'+hhmm(sil.tMeet)+'<i>'+sil.tempat+' · '+komaKm(Math.max(0,sil.dMeet-q.d))+' lagi</i>'+(ket?'<i>'+ket+'</i>':''):'Tidak ada dalam 2 jam ke depan')+'</div>'; }
   if($('#nbRinci').innerHTML!==r) $('#nbRinci').innerHTML=r;
   if(usai) h+=obPeringatan('Sudah tiba? Ketuk "Akhiri perjalanan" agar tersimpan di riwayat.');
   if(gpsGalat) h+=gpsGalat;
@@ -1061,7 +1179,7 @@ function gambarNaik(){ if(!naik||!naikPos) return;
       +(umur<=TERUS_MAKS?'Posisi diperkirakan dari kecepatan terakhir.':'Posisi terakhir yang ditampilkan. Dekatkan ponsel ke jendela dan biarkan layar menyala.')); }
   segarkanNaik(h); }
 function renderDetail(t){
-  const p=t===naik?naikPos:(t._pos||positionAt(t,simSec));
+  const p=t===naik?naikPos:(t._pos||posisiKini(t));
   const ti=TRAINS.indexOf(t), cmap={}; let ncross=0;
   for(const pr of (CROSS[ti]||[])){ (cmap[pr[0]]=cmap[pr[0]]||[]).push(pr); ncross++; }
   const rows=t.stops.map((s,i)=>{
