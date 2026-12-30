@@ -1,9 +1,9 @@
 // Service worker — simpan cangkang aplikasi + data agar bisa dibuka offline.
 // (Peta/tiles tetap butuh internet; jadwal, rute & simulasi jalan offline.)
 // CACHE dan ASET diisi oleh perbarui_sw.py. Jalankan setiap kali salah satu berkas di bawah berubah.
-const CACHE = 'ka-jawa-e54717f9ae60';
+const CACHE = 'ka-jawa-fb81c8001737';
 const ASET = {
-  './index.html': '911f7ba4c6314145',
+  './index.html': 'c89f4e2180501fdd',
   './app_stations.json': 'fc6554c327e27788',
   './app_trains.json': '6ea5429d63877c86',
   './app_tambahan.json': '7a0d0fb169f90cf1',
