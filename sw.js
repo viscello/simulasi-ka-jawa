@@ -1,18 +1,68 @@
 // Service worker — simpan cangkang aplikasi + data agar bisa dibuka offline.
 // (Peta/tiles tetap butuh internet; jadwal, rute & simulasi jalan offline.)
-const CACHE = 'ka-jawa-202612311800';
-const ASSETS = ['./', './index.html', './app_stations.json', './app_trains.json', './app_tambahan.json',
-                './app_rail.json', './app_sarana.json', './app_cross.json', './app_tarif.json', './manifest.webmanifest', './icon.svg',
-                './tema/tema.css', './tema/ikon.js', './tema/barlow-400.woff2', './tema/barlow-500.woff2', './tema/barlow-600.woff2', './tema/barlow-700.woff2',
-                './tema/barlow-sc-600.woff2', './tema/barlow-sc-700.woff2'];
+// CACHE dan ASET diisi oleh perbarui_sw.py. Jalankan setiap kali salah satu berkas di bawah berubah.
+const CACHE = 'ka-jawa-fd57228c5df2';
+const ASET = {
+  './index.html': '911f7ba4c6314145',
+  './app_stations.json': 'fc6554c327e27788',
+  './app_trains.json': '6ea5429d63877c86',
+  './app_tambahan.json': '7a0d0fb169f90cf1',
+  './app_rail.json': 'db769b1570496dac',
+  './app_sarana.json': '809b443cfb9ad990',
+  './app_cross.json': '6b8b95b39896a41a',
+  './app_tarif.json': '08b92dc0883682ba',
+  './manifest.webmanifest': 'e8789a5ac88d391b',
+  './icon.svg': '8fb548a418840852',
+  './tema/tema.css': 'e65f119aaf613780',
+  './tema/ikon.js': '332927773f3c40c1',
+  './tema/barlow-400.woff2': 'ecda3dececea6918',
+  './tema/barlow-500.woff2': '2bb52fb4fc06f72b',
+  './tema/barlow-600.woff2': '87bea23eaaaeb69e',
+  './tema/barlow-700.woff2': '988f33884418f5bf',
+  './tema/barlow-sc-600.woff2': '45e423d6c56a508c',
+  './tema/barlow-sc-700.woff2': '86e035b00784f53b',
+};
 
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
-});
+const sidik = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
+
+// Ambil satu berkas: pakai salinan yang isinya sama bila ada (dari versi lama atau pemasangan yang terputus), selain itu unduh.
+async function siapkan(baru, jalur, kode) {
+  for (const k of await caches.keys()) {
+    const r = await (await caches.open(k)).match(jalur);
+    if (r && await sidik(await r.clone().arrayBuffer()) === kode) { if (k !== CACHE) await baru.put(jalur, r); return; }
+  }
+  for (let coba = 1; ; coba++) {
+    try {
+      const r = await fetch(jalur + '?v=' + kode, { cache: 'no-store' });
+      if (!r.ok || await sidik(await r.clone().arrayBuffer()) !== kode) throw new Error('Isi berkas belum sesuai versi ini: ' + jalur);
+      await baru.put(jalur, r); return;
+    } catch (e) { if (coba === 4) throw e; await new Promise(s => setTimeout(s, coba * 2000)); }
+  }
+}
+async function pasang() {
+  const baru = await caches.open(CACHE);
+  const hasil = await Promise.allSettled(Object.entries(ASET).map(([j, k]) => siapkan(baru, j, k)));   // yang berhasil tetap tersimpan
+  const gagal = hasil.find(h => h.status === 'rejected'); if (gagal) throw gagal.reason;
+  await baru.put('./', await baru.match('./index.html'));
+}
+// Beri tahu halaman yang masih memakai versi lama. Halaman yang belum mengenal pesan ini dimuat ulang langsung; permainan PPKA tidak diganggu.
+async function kabari() {
+  for (const k of await self.clients.matchAll({ type: 'window' })) {
+    if (k.url.includes('/ppka/')) continue;
+    const s = new MessageChannel(), dijawab = new Promise(r => { s.port1.onmessage = () => r(true); setTimeout(() => r(false), 3000); });
+    k.postMessage('versi-baru', [s.port2]);
+    dijawab.then(ya => { if (!ya) return k.navigate(k.url); }).catch(() => {});
+  }
+}
+
+self.addEventListener('install', e => { e.waitUntil(pasang().then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
-    .then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(async ks => {
+    const lama = ks.filter(k => k !== CACHE);
+    await Promise.all(lama.map(k => caches.delete(k)));
+    await self.clients.claim();
+    if (lama.length) kabari();          // tidak ditunggu: pemuatan ulang baru dilayani setelah aktivasi selesai
+  }));
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
