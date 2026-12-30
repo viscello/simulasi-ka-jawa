@@ -3,7 +3,8 @@ import hashlib, pathlib, re, sys
 akar = pathlib.Path(__file__).parent
 BERKAS = ['index.html', 'app_stations.json', 'app_trains.json', 'app_tambahan.json', 'app_rail.json', 'app_sarana.json', 'app_cross.json',
           'app_tarif.json', 'manifest.webmanifest', 'icon.svg', 'tema/tema.css', 'tema/ikon.js', 'tema/barlow-400.woff2', 'tema/barlow-500.woff2',
-          'tema/barlow-600.woff2', 'tema/barlow-700.woff2', 'tema/barlow-sc-600.woff2', 'tema/barlow-sc-700.woff2']
+          'tema/barlow-600.woff2', 'tema/barlow-700.woff2', 'tema/barlow-sc-600.woff2', 'tema/barlow-sc-700.woff2',
+          'ppka/index.html', 'ppka/emplasemen.json']
 sidik = {b: hashlib.sha256((akar / b).read_bytes()).hexdigest()[:16] for b in BERKAS}
 isi = 'const ASET = {\n' + ''.join(f"  './{b}': '{s}',\n" for b, s in sidik.items()) + '};'
 lama = (akar / 'sw.js').read_text(encoding='utf8')
