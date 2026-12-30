@@ -1,7 +1,7 @@
 // Service worker — simpan cangkang aplikasi + data agar bisa dibuka offline.
 // (Peta/tiles tetap butuh internet; jadwal, rute & simulasi jalan offline.)
 // CACHE dan ASET diisi oleh perbarui_sw.py. Jalankan setiap kali salah satu berkas di bawah berubah.
-const CACHE = 'ka-jawa-fd57228c5df2';
+const CACHE = 'ka-jawa-e54717f9ae60';
 const ASET = {
   './index.html': '911f7ba4c6314145',
   './app_stations.json': 'fc6554c327e27788',
@@ -21,6 +21,8 @@ const ASET = {
   './tema/barlow-700.woff2': '988f33884418f5bf',
   './tema/barlow-sc-600.woff2': '45e423d6c56a508c',
   './tema/barlow-sc-700.woff2': '86e035b00784f53b',
+  './ppka/index.html': '39e61d1a52d8ced5',
+  './ppka/emplasemen.json': 'cdf550df828dca81',
 };
 
 const sidik = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
@@ -43,7 +45,7 @@ async function pasang() {
   const baru = await caches.open(CACHE);
   const hasil = await Promise.allSettled(Object.entries(ASET).map(([j, k]) => siapkan(baru, j, k)));   // yang berhasil tetap tersimpan
   const gagal = hasil.find(h => h.status === 'rejected'); if (gagal) throw gagal.reason;
-  await baru.put('./', await baru.match('./index.html'));
+  for (const d of ['./', './ppka/']) await baru.put(d, await baru.match(d + 'index.html'));
 }
 // Beri tahu halaman yang masih memakai versi lama. Halaman yang belum mengenal pesan ini dimuat ulang langsung; permainan PPKA tidak diganggu.
 async function kabari() {

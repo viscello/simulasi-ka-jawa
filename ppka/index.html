@@ -5,27 +5,36 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Meja PPKA · GAPEKA 2026</title>
 <link rel="icon" href="../icon.svg">
-<meta name="theme-color" content="#23389a">
+<meta name="theme-color" content="#ece8db">
 <link rel="stylesheet" href="../tema/tema.css">
 <script>document.documentElement.dataset.tema=localStorage.getItem('ppka_theme')==='terang'?'terang':'gelap';</script>
 <style>
+  /* palet meja pelayanan: hitam papan, kelabu bilah tombol, krem bingkai jendela, kuning lampu untuk tindakan utama */
+  :root[data-tema=gelap]{--bg:#101012;--panel:#232327;--panel2:#2d2d32;--line:#414147;--line2:#6d6d75;--txt:#f3f1ea;--mut:#b7b5ae;--acc:#ffe45c;--tint:#3b3820;--jam:#ffe99a;
+    --biru:#36363c;--biru2:#0b0b0d;--biru3:#8f8f99;--dibiru:#cbc9c1;--jingga:#ffe100;--jingga2:#fff04d;--tinta:#141400;--info:#9fc4ff;--badbg:#4a1f1c}
+  :root[data-tema=terang]{--bg:#dedcd4;--panel:#fbfaf5;--panel2:#efede4;--line:#d5d2c6;--line2:#a7a497;--txt:#1b1b1d;--mut:#5c5a52;--acc:#1414b4;--tint:#fff7c2;--jam:#1b1b1d;
+    --biru:#3c3c43;--biru2:#17171a;--biru3:#5c5c66;--dibiru:#d2d0c7;--jingga:#ffe100;--jingga2:#ffd000;--tinta:#141400}
   html,body{overflow:hidden;font-size:13.5px}
   #app{display:flex;flex-direction:column;height:100vh;height:100dvh}
-  #top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:9px 14px;background:var(--biru);color:#fff;border-bottom:4px solid var(--jingga)}
-  #top h1{display:flex;flex-direction:column;margin:0;font:700 19px/1.1 var(--f);white-space:nowrap}
-  #top h1 small{font:500 12.5px/1.2 var(--f);color:var(--dibiru)}
-  #top .grp{display:flex;align-items:center;gap:6px}
-  #top .btn{padding:0 11px;min-height:34px}
+  #top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:6px 14px;background:#ece8db;color:#19191b;border-bottom:1px solid #a9a598}
+  #top h1{display:flex;flex-direction:column;margin:0;font:700 18px/1.1 var(--f);white-space:nowrap}
+  #top h1 small{font:500 12.5px/1.2 var(--f);color:#5a574c}
+  #top .grp{display:flex;align-items:center;gap:4px}
+  #top .btn{padding:0 10px;min-height:32px;background:none;border:1px solid transparent;border-radius:3px;color:#19191b}
+  #top .btn:hover{background:#dcd7c6;border-color:#b9b4a2} #top .btn:active{background:#cfc9b5}
+  #top .btn.on{background:#1515c8;border-color:#1515c8;color:#fff}
+  #top .btn.pri{background:#ffe100;border-color:#8c7c00} #top .btn.pri:hover{background:#ffd000}
+  #top :focus-visible,#cons :focus-visible{outline-color:#1515c8}
   #top .ujung{margin-left:auto}
-  #clock{font:700 30px/1 var(--fsc);font-variant-numeric:tabular-nums;min-width:112px}
-  #speeds{gap:0!important;background:rgba(255,255,255,.1);border-radius:var(--r)}
-  #speeds .btn{background:none;padding:0 9px}
-  #speeds .btn.on{background:#fff}
+  #clock{font:700 28px/1 var(--fsc);font-variant-numeric:tabular-nums;min-width:106px}
+  #speeds{gap:0!important;border:1px solid #b9b4a2;border-radius:3px;background:#f7f5ee}
+  #speeds .btn{padding:0 9px;min-height:30px;border-radius:2px}
   .angka{gap:16px!important}
-  .stat{display:flex;flex-direction:column;font:500 12.5px/1.15 var(--f);color:var(--dibiru)}
-  .stat b{font:700 17px/1.1 var(--fsc);font-variant-numeric:tabular-nums;color:#fff}
+  .stat{display:flex;flex-direction:column;font:500 12.5px/1.15 var(--f);color:#5a574c}
+  .stat b{font:700 17px/1.1 var(--fsc);font-variant-numeric:tabular-nums;color:#19191b}
   #main{flex:1;display:flex;min-height:0;position:relative}
-  #boardwrap{flex:1;overflow:auto;position:relative;min-width:0;background:#000}
+  #vdu{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+  #boardwrap{flex:1;overflow:auto;position:relative;min-width:0;min-height:0;background:#07070a}
   #board{display:block}
   #side{width:392px;max-width:42vw;display:flex;flex-direction:column;background:var(--panel);min-height:0;box-shadow:var(--bayang);z-index:2}
   #side h2{margin:0;padding:12px 14px 7px;font:700 15px/1.2 var(--f)}
@@ -61,32 +70,34 @@
   #log div{display:flex;gap:7px;padding:2px 0;color:var(--mut)} #log time{font:600 13.5px/1.4 var(--fsc);font-variant-numeric:tabular-nums} #log .ik{width:15px;height:15px;margin-top:2px}
   #log .r{color:var(--info)} #log .w{color:var(--yel)} #log .e{color:var(--bad)} #log .g{color:var(--ok)}
   #app:has(#drawer:not([style*=none])) #log{display:none}   /* laci terbuka: ruang log dipakai daftar KA */
-  /* konsol tombol: warna kelompok mengikuti panel pelayanan (hijau rute, merah sinyal, biru wesel) */
-  #cons{display:flex;gap:6px;padding:7px 14px;background:var(--panel2);border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
-  .vg{display:flex;flex-direction:column;flex:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 5px 3px}
-  .vg .vb{display:flex;gap:4px;align-items:stretch;flex:1}
-  .vg .vb.col{flex-direction:column}
-  .vg .vb.grid2{display:grid;grid-template-columns:repeat(2,auto)} .vg .vb.grid3{display:grid;grid-template-columns:repeat(3,auto)} .vg .vb.grid4{display:grid;grid-template-columns:repeat(4,auto)}
-  .vg .vt{font:600 11.5px/1.3 var(--f);color:var(--mut);text-align:center;margin-top:3px;white-space:nowrap}
-  .vg.g-rute{background:#0d7c40;border-color:#0d7c40} .vg.g-sin{background:#bd222d;border-color:#bd222d} .vg.g-wes{background:#2456c4;border-color:#2456c4}
-  .vg.g-rute .vt,.vg.g-sin .vt,.vg.g-wes .vt{color:#fff}
-  .vg button,.vl,.blk .al{display:flex;align-items:center;justify-content:center;min-height:25px;padding:0 8px;border-radius:4px;font:700 12px/1.1 var(--fsc);white-space:nowrap}
-  .vg button{min-width:38px;border:1px solid #aab4cc;background:#f4f6fb;color:#142048;cursor:pointer;transition:background-color .12s}
-  .vg button:hover{background:#fff;border-color:#142048} .vg button:active{background:#d5dcec}
-  .vg button.big{height:100%;min-width:50px}
-  .vg button.on{background:#ffd21f;border-color:#142048;box-shadow:inset 0 0 0 1px #142048}
-  .vg button.alert,.vg .al.alert{background:#ff3b3b;color:#fff;animation:pulse .7s infinite}
-  .cnt{display:flex;align-items:center;justify-content:center;gap:5px;background:#0b1026;color:#fff;border-radius:4px;padding:0 7px}
-  .cnt i{font:600 11px/1 var(--fsc);color:#ffe26a} .cnt b{font:700 13px/1 var(--fsc);font-variant-numeric:tabular-nums}
-  .vclk .clk{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b1026;color:#fff;border-radius:4px;padding:3px 12px}
-  .vclk .clk b{font:700 21px/1.1 var(--fsc)} .vclk .clk span{font:600 12px/1.2 var(--fsc);color:var(--dibiru)} .vclk .clk{font-variant-numeric:tabular-nums}
-  .vl{background:var(--panel2);border:1px solid var(--line2);color:var(--mut)}
-  .vl.on-g{background:#25c46f;border-color:#25c46f;color:#03260f} .vl.on-y{background:#ffd94a;border-color:#ffd94a;color:#3d2f00}
-  .blk .al{min-width:58px;background:#0b1026;border:1px solid #0b1026;color:#dde4f7}
-  .blk button.al:hover{background:#26305c;color:#fff}
-  .blk .al.ok{background:#ffd94a;border-color:#ffd94a;color:#3d2f00} .blk .al.bad{background:#e02a35;border-color:#e02a35;color:#fff;animation:pulse .7s infinite} .blk .al.warn{background:#ff9a3d;border-color:#ff9a3d;color:#1f1000}
-  .duo{display:flex;gap:4px} .duo button{flex:1}
+  /* bilah tombol seperti layar pelayanan: lampu kendali, gangguan, sinyal (merah), rute (hijau), wesel elektrik (biru), catu daya (toska) */
+  #cons{display:flex;justify-content:space-between;gap:16px;padding:7px 14px 5px;background:#74747a;border-bottom:2px solid #d9d9d6;overflow-x:auto;flex:none;font-family:Arial,Helvetica,sans-serif}
+  .kg{display:flex;flex-direction:column;flex:none}
+  .kg>p{margin:2px 0 0;font:700 10.5px/1.25 Arial,Helvetica,sans-serif;color:#fff;text-align:center;letter-spacing:.02em}
+  .kb{display:flex;flex:1;border:1.5px solid #ececea;background:#c3c2bf}
+  .kc{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));grid-auto-flow:column;gap:3px 5px;padding:4px 5px;align-items:center}
+  .kc+.kc{border-left:1.5px solid #ececea}
+  .kb.dua .kc{grid-template-rows:24px 13px 24px}
+  .kb.lm .kc{grid-template-rows:repeat(3,20px)} .kb.lm .kc.ept{grid-template-rows:repeat(4,1fr);gap:2px}
+  .kb.mrh{background:#de1212;border-color:#ff9c94} .kb.mrh .kc+.kc{border-color:#ff9c94}
+  .kb.hj{background:#12861a;border-color:#8fe08d} .kb.hj .kc+.kc{border-color:#8fe08d}
+  .kb.br{background:#1515c8;border-color:#a7a8ff} .kb.br .kc+.kc{border-color:#a7a8ff}
+  .kb.ts{background:#5f9b9a;border-color:#c5e4e2} .kb.ts span:not(.lp){font:700 10.5px/1 Arial;color:#062f2f;text-align:center;white-space:nowrap}
+  .kb button,.lp{display:flex;align-items:center;justify-content:center;height:100%;min-width:52px;padding:0 6px;border:2px solid;border-radius:0;font:700 11px/1 Arial,Helvetica,sans-serif;white-space:nowrap;color:#161616}
+  .kb button{background:#e9e6e1;border-color:#fff #a3a09a #a3a09a #fff;cursor:pointer}
+  .kb button:hover{background:#fff} .kb button:active{border-color:#8c8984 #fff #fff #8c8984;background:#d6d3cd}
+  .kb button.on{background:#ffff3a;border-color:#8c8984 #fff #fff #8c8984}
+  .lp{background:#cbc9c5;border-color:#8f8d89 #f4f3f0 #f4f3f0 #8f8d89;color:#3a3936;min-width:46px;padding:0 5px;font-size:10.5px}
+  .lp.k,.kb button.k{background:#ffff3a;color:#161600} .lp.u{background:#d41ae0;color:#19001c;border-color:#8c0f95 #ef9bf4 #ef9bf4 #8c0f95}
+  .lp.m,.kb button.m{background:#ff2a14;color:#fff;animation:pulse .8s infinite} .lp.j,.kb button.j{background:#ffb51e;color:#201400}
+  .ct{display:flex;align-items:center;justify-content:center;height:100%;min-width:52px;background:#0d5418;border:2px solid;border-color:#9aa79b #fff #fff #9aa79b;color:#fff;font:700 13px/1 Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums}
+  .kc i{font:700 10.5px/1 Arial,Helvetica,sans-serif;color:#fff;text-align:center}
+  .belah{display:grid;grid-template-columns:1fr 1fr;gap:3px;height:100%} .belah>*{min-width:0!important;padding:0 5px!important}
   #snd .ik{width:15px;height:15px}
+  /* bilah keadaan di bawah papan: tanggal, jam, dan pesan pasangan tombol */
+  #sbar{flex:none;display:flex;align-items:center;min-height:27px;background:#ece8db;color:#19191b;border-top:1px solid #fff;font:13px/1.3 Arial,Helvetica,sans-serif}
+  #sbar>*{padding:4px 12px} #sbar>*+*{border-left:1px solid #bdb8a7}
+  #sb_st{font-weight:700;white-space:nowrap} .wkt{white-space:nowrap;font-variant-numeric:tabular-nums} #hint{flex:1;min-width:0}
   #drawer{height:36vh;min-height:200px;border-top:1px solid var(--line2);background:var(--panel);display:flex;flex-direction:column;z-index:3}
   .dtabs{display:flex;gap:2px;padding:6px 14px 0;border-bottom:1px solid var(--line);background:var(--panel2);overflow-x:auto;flex:none}
   .dtabs button{background:none;border:0;border-radius:var(--r) var(--r) 0 0;color:var(--mut);padding:9px 13px;cursor:pointer;font:600 14px/1 var(--f);white-space:nowrap}
@@ -104,7 +115,6 @@
   .mut{color:var(--mut)}
   #geo{flex:1;min-width:0;position:relative;background:#05070a}
   .gl{font:700 12px/1.3 var(--fsc);color:#fff;background:rgba(8,14,40,.8);border-radius:4px;padding:1px 6px;white-space:nowrap;pointer-events:none} .gl.sp{color:#ffe23a} .gl.ka{background:#c81e2b} .gl.pt{pointer-events:auto;cursor:pointer;border:1px solid rgba(255,255,255,.6)}
-  #hint{z-index:1;position:absolute;left:12px;bottom:12px;background:#101a45;color:#fff;padding:9px 13px;border-radius:var(--r);font-size:13.5px;pointer-events:none;max-width:min(60%,620px)}
   .modal{position:fixed;inset:0;background:rgba(6,11,36,.62);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
   .modal .box{background:var(--panel);border-radius:14px;box-shadow:var(--bayang);padding:24px 26px;max-width:560px;width:100%;max-height:100%;overflow:auto}
   .modal h2{margin:0 0 6px;font:700 24px/1.15 var(--f);letter-spacing:-.01em}
@@ -141,17 +151,17 @@
   .poin{font:700 44px/1 var(--fsc);color:var(--acc)}
   @media (max-width:820px){
     #top{padding:8px 12px;gap:7px 12px} #top>.grp:not(.jam){overflow-x:auto} #top .angka{margin-left:auto} #top h1{font-size:18px} #clock{font-size:26px;min-width:0}
-    #top .btn{min-height:40px} .kontrol{flex:1 0 100%} .kontrol .teks{display:none} .kontrol .btn{flex:1 0 auto}
+    #top .btn,#speeds .btn{min-height:40px} .kontrol{flex:1 0 100%} .kontrol .teks{display:none} .kontrol .btn{flex:1 0 auto}
     #top .menu{flex:1 1 0;margin:0;gap:4px} #top .menu .btn{flex:1 1 0;min-width:0;flex-direction:column;gap:4px;min-height:50px;padding:0 2px;font-size:12px;white-space:normal;line-height:1.05;text-align:center} #top .menu .ik{width:18px;height:18px} #top{column-gap:4px}
-    #cons{padding:6px 12px}
-    #main{flex-direction:column} #boardwrap,#geo{flex:1.15;min-height:0}
+    #cons{padding:6px 12px 4px;gap:10px} .kb.dua .kc{grid-template-rows:27px 13px 27px} .kb.lm .kc{grid-template-rows:repeat(3,22px)}
+    #main{flex-direction:column} #vdu{flex:1.15}
+    #sb_st{display:none} #sbar{font-size:12.5px} #sbar>*{padding:4px 9px}
     #side{width:auto;max-width:none;flex:1;min-height:0} #side h2{display:none}
     .stabs{display:flex;flex:none;background:var(--panel2);border-bottom:1px solid var(--line)}
     .stabs button{flex:1;min-height:42px;border:0;background:none;color:var(--mut);font:600 14px/1 var(--f)} .stabs button.on{background:var(--panel);color:var(--acc)}
     #blk,#log{flex:1;max-height:none;height:auto;border:0;padding-top:10px}
     #side[data-p=ka]>:is(#blk,#log),#side[data-p=blok]>:is(#list,#log),#side[data-p=log]>:is(#list,#blk){display:none}
     .bl button{min-height:40px} .s40{min-height:36px}
-    #hint{left:8px;bottom:calc(46.5% + 8px);max-width:calc(100% - 16px);font-size:13px;padding:7px 11px}
     #drawer{position:absolute;inset:auto 0 0;height:62dvh}
     .modal{padding:0;align-items:stretch} .modal .box{border-radius:0;padding:20px 18px}
     .skg{grid-template-columns:1fr}
@@ -165,7 +175,7 @@
 <body>
 <script src="../tema/ikon.js"></script>
 <div id="app">
-  <div id="top" class="dibiru">
+  <div id="top">
     <h1><span id="stname">GAPEKA 2026</span><small>Meja PPKA</small></h1>
     <div class="grp jam"><span id="clock">--:--:--</span></div>
     <div class="grp angka"><div class="stat">Poin<b id="sc">0</b></div><div class="stat">Dilayani<span><b id="nd">0</b><b>/</b><b id="nt">0</b></span></div><div class="stat">Telat (mnt)<b id="dl">0</b></div></div>
@@ -175,32 +185,30 @@
     <div class="grp menu ujung"><button class="btn" id="help"><svg class="ik" aria-hidden="true"><use href="#i-circle-help"/></svg>Cara main</button><button class="btn" id="newg"><svg class="ik" aria-hidden="true"><use href="#i-rotate-ccw"/></svg>Dinasan baru</button><a class="btn" href="../"><svg class="ik" aria-hidden="true"><use href="#i-map"/></svg>Peta</a></div>
   </div>
   <div id="cons">
-    <div class="vg vclk"><div class="vb"><div class="clk"><b id="c_clk">--:--:--</b><span id="c_date">--/--/--</span></div></div><div class="vt">Waktu dan tanggal</div></div>
-    <div class="vg"><div class="vb col"><span class="vl on-g" id="l_ken">SETEMPAT</span><span class="vl" id="l_ppka">PPKA</span></div><div class="vt">Kendali</div></div>
-    <div class="vg"><div class="vb col"><span class="vl on-y" id="l_siang">SIANG</span><button id="c_pc" title="Pindah PC interlocking">PC-1</button></div><div class="vt">Sinyal dan PC</div></div>
-    <div class="vg g-rute"><div class="vb grid2">
-      <button data-tool="TPRB" title="TPR Bantu: lepaskan rute yang kunci waktu">TPR BANTU</button><span class="cnt" title="Pencatat penggunaan TPR Bantu"><i>PPPR</i><b id="n_pppr">0</b></span>
-      <button data-tool="TPR" title="Tombol Penghapusan Rute">TPR</button><button data-tool="TUR" title="Tombol Ulang Rute (rute otomatis)">TUR</button></div><div class="vt">Kelompok rute</div></div>
-    <div class="vg g-sin"><div class="vb grid3">
-      <span class="cnt" title="Pencatat berangkat dengan sinyal merah (TBMS)"><i>PPMS</i><b id="n_ppms">0</b></span><span class="cnt" title="Pencatat sinyal darurat (TSD)"><i>PPSD</i><b id="n_ppsd">0</b></span><button data-tool="TKS" title="Tutup sinyal tanpa menghapus rute">TKS</button>
-      <button data-tool="TBMS" title="Berangkat dengan sinyal merah saat blok putus">TBMS</button><button data-tool="TSD" title="Tombol Sinyal Darurat">TSD</button><button data-tool="TRKS" title="Normalkan sinyal setelah perbaikan">TRKS</button></div><div class="vt">Kelompok sinyal</div></div>
-    <div class="vg g-wes"><div class="vb grid4">
-      <span class="cnt" title="Pencatat wesel darurat (TBW)"><i>PPWD</i><b id="n_ppwd">0</b></span><span></span><button data-tool="TKGW" title="Kancing wesel">TKGW</button><span class="cnt" title="Pencatat wesel terlanggar (TWT)"><i>PPWT</i><b id="n_ppwt">0</b></span>
-      <button data-tool="TBW" title="Pelayanan wesel darurat">TBW</button><button data-tool="TKW" title="Balik wesel">TKW</button><button data-tool="TBKW" title="Buka kancing wesel">TBKW</button><button data-tool="TWT" title="Normalkan wesel terlanggar">TWT</button></div><div class="vt">Kelompok wesel</div></div>
-    <div class="vg"><div class="vb"><button id="c_alm" class="big" title="Matikan alarm &amp; panggil teknisi">THB<br>ALM</button></div><div class="vt">&nbsp;</div></div>
-    <div class="vg"><div class="vb grid2 blk">
-      <span class="al" id="a_sis" title="Gangguan PC / logger">SISTEM</span><span class="al" id="a_sin" title="Gangguan sinyal">SINYAL</span>
-      <span class="al" id="a_wes" title="Gangguan wesel">WESEL</span><span class="al" id="a_cat" title="Gangguan catu daya">CATUDAYA</span></div><div class="vt">Alarm</div></div>
-    <div class="vg"><div class="vb grid3 blk">
-      <span class="al" id="l_ups">UPS</span><span class="al" id="l_blk" title="Hubungan blok ke stasiun sebelah">BLOK</span><button id="c_log" class="al" title="Jalankan ulang data logger">LOGGER</button>
-      <span class="al" id="l_pln">PLN</span><button id="c_gen" class="al" title="Hidupkan genset">GENSET</button><span class="al" id="l_bat">BATERAI</span></div><div class="vt">Catu daya</div></div>
-    <div class="vg"><div class="vb grid2">
-      <button id="c_bel" title="Bel kedatangan (setelah KA melewati sinyal masuk)">BEL</button><span class="duo"><button id="c_55a" title="Genta 55A: KA berangkat — 55A1 (1 seri) ke arah hilir, 55A2 (2 seri) ke arah udik; tiap seri 5 pukulan rangkap">55A</button><button id="c_55b" title="Genta 55B (4 seri): pembatalan semboyan genta / pemberangkatan yang sudah diberitahukan">55B</button></span>
-      <button id="snd" title="Suara aktif/mati" aria-label="Suara aktif atau mati"></button><span class="duo"><button id="z_out" title="Perkecil">−</button><button id="z_in" title="Perbesar">+</button></span></div><div class="vt">Suara dan zoom</div></div>
+    <div class="kg"><div class="kb lm"><div class="kc"><span class="lp" id="l_ppka" title="Warta petak jalan diurus otomatis">WARTA OTO</span><span class="lp k" id="l_ken" title="Emplasemen dilayani dari meja ini">SETEMPAT</span><span class="lp u" id="l_siang" title="Terang lampu sinyal">SIANG</span></div></div><p>&nbsp;</p></div>
+    <div class="kg"><div class="kb lm"><div class="kc"><button id="c_log" title="Jalankan ulang data logger">LOGGER</button><span class="belah"><button id="c_pc1" title="Pindah kendali ke PC 1">PC1</button><button id="c_pc2" title="Pindah kendali ke PC 2">PC2</button></span><button id="c_alm" title="Matikan alarm dan panggil teknisi">THB ALARM</button></div>
+      <div class="kc ept"><span class="lp" id="a_sis" title="Gangguan PC atau logger">SISTEM</span><span class="lp" id="a_sin" title="Gangguan sinyal">SINYAL</span><span class="lp" id="a_wes" title="Gangguan wesel">WESEL</span><span class="lp" id="l_blk" title="Gangguan hubungan blok ke stasiun sebelah">ARAH</span></div></div><p>GANGGUAN</p></div>
+    <div class="kg"><div class="kb dua mrh">
+      <div class="kc"><span class="ct" id="n_ppsd" title="Pencatat pemakaian sinyal darurat (TSD)">0</span><i>PPSD</i><button data-tool="TSD" title="Tombol sinyal darurat">TSD</button></div>
+      <div class="kc"><span class="ct" id="n_ppms" title="Pencatat berangkat dengan sinyal merah (TBMS)">0</span><i>PPMS</i><button data-tool="TBMS" title="Berangkat dengan sinyal merah saat blok putus">TBMS</button></div>
+      <div class="kc"><button data-tool="TKS" title="Tutup sinyal tanpa menghapus rute">TKS</button><i></i><button data-tool="TBKS" title="Buka kembali sinyal yang ditutup TKS atau yang selesai diperbaiki">TBKS</button></div></div><p>SINYAL</p></div>
+    <div class="kg"><div class="kb dua hj">
+      <div class="kc"><button data-tool="TPRB" title="TPR Bantu: lepaskan rute yang kunci waktu">TPR BANTU</button><i></i><button data-tool="TUR" title="Tombol ulang rute (rute otomatis)">TUR</button></div>
+      <div class="kc"><span class="ct" id="n_pppr" title="Pencatat penghapusan rute">0</span><i>PPPR</i><button data-tool="TPR" title="Tombol penghapusan rute">TPR</button></div></div><p>RUTE</p></div>
+    <div class="kg"><div class="kb dua br">
+      <div class="kc"><span class="ct" id="n_ppwd" title="Pencatat wesel darurat (TBW)">0</span><i>PPWD</i><button data-tool="TBW" title="Pelayanan wesel darurat">TBW</button></div>
+      <div class="kc"><button data-tool="TKW" title="Balik wesel">TKW</button><i></i><span></span><button data-tool="TKGW" title="Kancing wesel">TKGW</button><i></i><button data-tool="TBKW" title="Buka kancing wesel">TBKW</button></div>
+      <div class="kc"><span class="ct" id="n_ppwt" title="Pencatat wesel terlanggar (TWT)">0</span><i>PPWT</i><button data-tool="TWT" title="Normalkan wesel terlanggar">TWT</button></div></div><p>WESEL ELEKTRIK</p></div>
+    <div class="kg"><div class="kb lm ts"><div class="kc"><span class="lp" id="l_nor">NORMAL</span><span>CATUDAYA</span><span class="lp" id="a_cat">GANGGUAN</span><span class="lp" id="l_pln">PLN</span><span class="lp" id="l_ups" title="Beban dipikul baterai UPS">UPS</span><button id="c_gen" title="Hidupkan genset">GENSET</button>
+      <span class="lp" id="l_bat" title="Isi baterai UPS">BATERE</span><span>UPS FAIL</span><span class="lp" id="l_inv">INVERTER</span><span class="lp">GAGAL START</span><span>GENSET FAIL</span><span class="lp">BBM HABIS</span></div></div><p>&nbsp;</p></div>
+    <div class="kg"><div class="kb dua"><div class="kc"><button id="c_bel" title="Bel kedatangan (setelah KA melewati sinyal masuk)">BEL</button><i></i><button id="snd" title="Suara aktif atau mati" aria-label="Suara aktif atau mati"></button><button id="c_55a" title="Genta 55A: KA berangkat. 55A1 (1 seri) ke arah hilir, 55A2 (2 seri) ke arah udik; tiap seri 5 pukulan rangkap">55A</button><i></i><button id="z_out" title="Perkecil papan" aria-label="Perkecil papan">−</button><button id="c_55b" title="Genta 55B (4 seri): pembatalan semboyan genta atau pemberangkatan yang sudah diberitahukan">55B</button><i></i><button id="z_in" title="Perbesar papan" aria-label="Perbesar papan">+</button></div></div><p>BEL, GENTA, ZOOM</p></div>
   </div>
   <div id="main">
-    <div id="boardwrap"><canvas id="board"></canvas></div>
-    <div id="geo" style="display:none"></div><div id="hint">Memuat data GAPEKA…</div>
+    <div id="vdu">
+      <div id="boardwrap"><canvas id="board"></canvas></div>
+      <div id="geo" style="display:none"></div>
+      <div id="sbar"><span id="sb_st">PPKA</span><span class="wkt"><span id="c_date">--/--/----</span> <span id="c_clk">--:--:--</span></span><span id="hint">Memuat data GAPEKA…</span></div>
+    </div>
     <div id="side" data-p="ka">
       <div class="stabs"><button data-p="ka" class="on">Daftar KA</button><button data-p="blok">Blok dan warta</button><button data-p="log">Log</button></div>
       <h2>Blok dan warta petak jalan</h2>
@@ -258,7 +266,7 @@
   <div class="lbl">Masa Angkutan</div><label class="centang"><input type="checkbox" id="f_masa"> KA tambahan ikut berjalan</label>
   <div class="lbl">Tampilan panel</div>
   <div class="modes" id="f_theme">
-    <label class="on"><input type="radio" name="th" value="vdu" checked><b>Layar VDU gelap</b><span>Latar hitam, rel putih, rute kuning.</span></label>
+    <label class="on"><input type="radio" name="th" value="vdu" checked><b>Layar VDU</b><span>Seperti layar pelayanan di meja PPKA: latar hitam, rel putih, rute kuning.</span></label>
     <label><input type="radio" name="th" value="terang"><b>Panel mimik CBI</b><span>Papan abu-abu berkisi ubin, rel hitam dengan lampu LED seksi, tombol bulat putih.</span></label>
   </div>
   <div id="f_best"></div>
@@ -267,12 +275,21 @@
 
 <div class="modal" id="helpm" role="dialog" aria-modal="true" aria-label="Cara main" style="display:none"><div class="box">
   <h2>Cara main</h2>
-  <div class="mut">Warna rel:<span class="key" style="background:#c9ced6"></span>bebas<span class="key" style="background:#e3b341"></span>rute terkunci<span class="key" style="background:#ff5964"></span>terisi kereta. Baris merah di daftar berarti KA menunggu tindakan Anda.</div>
+  <div class="mut">Warna rel:<span class="key" style="background:#eceef0;box-shadow:0 0 0 1px #8a8b90"></span>bebas<span class="key" style="background:#ffe600;box-shadow:0 0 0 1px #8a8b90"></span>rute terkunci<span class="key" style="background:#ff2a14"></span>terisi kereta<span class="key" style="background:#8a8b90"></span>di luar pelayanan meja. Baris merah di daftar berarti KA menunggu tindakan Anda.</div>
+  <h3>Membaca layar</h3>
+  <ul>
+    <li><b>Tombol di rel</b> (kotak putih berlubang hitam) = tombol sinyal. <b>Kapsul</b> di sampingnya = lampu sinyal: dari depan ke belakang lampu aman (hijau, atau kuning pada sinyal masuk), lampu merah, dan segitiga sinyal darurat. Kapsul bergaris miring = sinyal langsir.</li>
+    <li><b>Kotak berangka Romawi</b> = nomor sepur, menjadi merah bila terisi. Nomor KA tertulis di sampingnya.</li>
+    <li><b>Wesel:</b> bagian jingga menunjukkan kaki yang dituju lidah, kaki lainnya digambar terputus. <b>Persegi biru</b> = tombol wesel. Titik kiri di atas nomor wesel berkedip bila wesel terganggu, titik kanan kuning bila wesel terkunci rute dan merah bila dikancing.</li>
+    <li><b>Ujung lintas:</b> panah = tujuan keluar, lingkaran = arah masuk, kotak bersilang = dipo dan sejenisnya. <b>Belah ketupat</b> di samping nama stasiun menunjukkan keadaan petak: kelabu bebas, kuning berkedip minta aman, hijau aman, merah terisi.</li>
+    <li><b>JPL</b> menguning selama rute atau KA melintasinya. Bilah di bawah papan memuat tanggal, jam, dan pesan pasangan tombol.</li>
+    <li>Susunan layar mengikuti layar pelayanan di meja PPKA. Pada meja Yogyakarta dan Lempuyangan, <b>timur ada di kiri</b> dan sepur I paling atas, seperti layar aslinya.</li>
+  </ul>
   <h3>Membentuk rute</h3>
   <ul>
-    <li><b>Membentuk rute:</b> klik <b>sinyal awal</b> (lingkaran kecil), lalu klik <b>tujuan</b>: sepur (untuk KA masuk) atau kotak arah keluar (untuk KA berangkat). Wesel bergerak sendiri dan rute terkunci (kuning).</li>
+    <li><b>Membentuk rute:</b> klik <b>tombol sinyal awal</b> di rel, lalu klik <b>tujuan</b>: sepur (untuk KA masuk) atau panah arah keluar beserta namanya (untuk KA berangkat). Wesel bergerak sendiri dan rute terkunci (kuning).</li>
     <li><b>Memilih lintasan lain:</b> bila ada beberapa lintasan ke tujuan yang sama, permainan memakai yang paling sedikit melewati wesel belok. Untuk lintasan lain, klik sinyal awal, klik <b>wesel yang harus dilewati</b> (berbingkai kuning), lalu klik tujuan. Contoh di Solo Balapan: J10 ke sepur I lewat W1 belok kanan, atau klik W4 dulu agar lewat jalur atas.</li>
-    <li><b>Sinyal masuk</b> (J10, J14, …) berdiri sebelum wesel pertama dari arah stasiun tetangga, didahului <b>sinyal muka</b> (MJ10, MJ14, …). <b>Sinyal keluar</b> (JL…) berdiri di kedua ujung tiap sepur, sebelum wesel. Semua sinyal digambar di sisi <b>kanan</b> rel menurut arah jalan KA: KA ke timur melihat sinyal di bawah rel, KA ke barat di atas rel.</li>
+    <li><b>Sinyal masuk</b> (J10, J14, …) berdiri sebelum wesel pertama dari arah stasiun tetangga, didahului <b>sinyal muka</b> (MJ10, MJ14, …). <b>Sinyal keluar</b> (JL…) berdiri di kedua ujung tiap sepur, sebelum wesel. Semua sinyal digambar di sisi <b>kanan</b> rel menurut arah jalan KA: KA yang bergerak ke kanan layar melihat sinyal di bawah rel, yang ke kiri di atas rel.</li>
     <li><b>Kunci waktu:</b> membatalkan rute saat sudah ada KA di depan sinyal membuat sinyal langsung merah, tetapi rute (dan weselnya) baru lepas setelah 60 detik.</li>
     <li>Lajur: Indonesia memakai <b>jalan kanan</b> di jalur ganda.</li>
     <li>Untuk <b>membatalkan</b> rute: tekan <b>TPR</b> lalu klik sinyal asalnya. Klik kanan / Esc membatalkan pilihan.</li>
@@ -297,14 +314,14 @@
   <h3>Panel, laci, dan citra</h3>
   <ul>
     <li><b>Konsol tombol</b> (di bawah judul): tekan tombol perintah dulu, lalu klik sinyal atau tombol wesel (W…).
-      <b>TPR</b> menghapus rute · <b>TPR BANTU</b> melepas rute yang sedang kunci waktu · <b>TUR</b> rute otomatis tiap ada KA · <b>TKS</b> memerahkan sinyal tanpa menghapus rute ·
-      <b>TSD</b> sinyal darurat · <b>TBMS</b> berangkat saat blok putus · <b>TRKS</b> menormalkan sinyal yang sudah diperbaiki ·
+      <b>TPR</b> menghapus rute · <b>TPR BANTU</b> melepas rute yang sedang kunci waktu · <b>TUR</b> rute otomatis tiap ada KA · <b>TKS</b> memerahkan sinyal tanpa menghapus rute, <b>TBKS</b> membukanya kembali ·
+      <b>TSD</b> sinyal darurat · <b>TBMS</b> berangkat saat blok putus · <b>TBKS</b> juga menormalkan sinyal yang sudah diperbaiki ·
       <b>TKW</b> membalik wesel · <b>TKGW/TBKW</b> mengancing/membuka kancing · <b>TBW</b> wesel terganjal · <b>TWT</b> wesel terlanggar.
-      <b>THB ALM</b> mematikan alarm & memanggil teknisi. Pencatat PPPR/PPSD/PPMS/PPWD/PPWT menghitung pemakaian tombol khusus.</li>
+      <b>THB ALARM</b> mematikan alarm & memanggil teknisi. Pencatat PPPR/PPSD/PPMS/PPWD/PPWT menghitung pemakaian tombol khusus.</li>
     <li><b>Citra</b> menampilkan emplasemen yang sama pada posisi rel sebenarnya di atas citra satelit. Sinyal, sepur, wesel, dan arah keluar bisa diklik seperti di panel.</li>
     <li><b>Laci</b> berisi jadwal lengkap (asal–tujuan akhir), info KA terpilih, buku warta, status sistem, dan pengaturan. <b>Skenario</b> untuk latihan gangguan.</li>
-    <li><b>Skala denah:</b> satu ruas rel mewakili 30 m di semua stasiun, jadi panjang KA di denah tetap dari sinyal masuk sampai keluar. Angka di belakang nomor KA (misalnya <b>182 +4</b>) = jumlah ruas rangkaian yang masih di luar tepi denah. Panjang meter di bawah sepur adalah panjang nyata.</li>
-    <li><b>Gangguan</b> (opsional): tekan THB ALM, lalu tangani sesuai jenisnya. Lihat penjelasan tiap gangguan di menu Skenario.</li>
+    <li><b>Skala denah:</b> satu ruas rel mewakili 30 m di semua stasiun, jadi panjang KA di denah tetap dari sinyal masuk sampai keluar. Angka di belakang nomor KA (misalnya <b>182 +4</b>) = jumlah ruas rangkaian yang masih di luar tepi denah. Arahkan kursor ke sepur untuk melihat panjang nyatanya dalam meter.</li>
+    <li><b>Gangguan</b> (opsional): tekan THB ALARM, lalu tangani sesuai jenisnya. Lihat penjelasan tiap gangguan di menu Skenario.</li>
   </ul>
   <h3>Langsir</h3>
   <ul>
@@ -314,7 +331,7 @@
   <h3>Catatan tiap stasiun</h3>
   <ul>
     <li><b>Sambungan sepur mengikuti keadaan nyata</b>, jadi tidak semua sepur bisa ke semua arah. Solo Balapan: Kadipiro hanya tersambung ke sepur V–X, sedangkan Dipo ke sepur IV–X (sepur IV lewat W25). Sepur gudang semen (G1, G2) dilayani langsung dari Dipo. KA langsung Kadipiro ⇄ Solojebres tidak masuk sepur, tetapi lewat <b>segitiga pembalik</b>: klik sinyal masuk (J14 atau J24), lalu kotak arah tujuannya, setelah petak tujuan <b>AMAN</b>. Madiun: KA dari/ke Babadan hanya lewat sepur I–V, sedangkan VI–VIII hanya ke arah barat dan INKA. Sepur gudang (G1, G2) dicapai dari sepur I lewat sepur badug di timur. Sepur uji INKA dan rel depo kedua tergambar dengan weselnya, tetapi belum dilayani rute. Arahkan kursor ke sepur untuk melihat panjang dan arah keluarnya.</li>
-    <li><b>Yogyakarta dan Lempuyangan:</b> pilih melayani dua stasiun sekaligus atau salah satunya. Bila hanya satu, stasiun satunya menjadi stasiun sebelah dengan warta seperti biasa, dan kedua rel di antaranya dipakai searah. Pada meja dua stasiun, denah dua tingkat, Yogyakarta di atas dan Lempuyangan di bawah, dihubungkan petak <b>utara</b> dan <b>selatan</b>. Rute dibentuk bertahap: sepur Yogyakarta → petak utara/selatan → sepur Lempuyangan → Maguwo, dan sebaliknya. Sinyal JA… di ujung petak adalah sinyal masuk stasiun berikutnya. Kedua petak dapat dipakai dua arah, jadi jangan memasukkan KA berlawanan arah ke petak yang sama. Tidak perlu warta untuk petak ini karena Anda memegang kedua stasiunnya. <b>Langsir ke Dipo Yogyakarta:</b> dari sepur I–VII bentuk rute ke petak utara atau selatan, tunggu rangkaian berhenti, lalu klik sinyal JA1A atau JA2A dan kotak Dipo. Di Lempuyangan, sepur V–VIII langsung ke Balai Yasa, sedangkan I–IV lewat jalur keluar Maguwo.</li>
+    <li><b>Yogyakarta dan Lempuyangan:</b> pilih melayani dua stasiun sekaligus atau salah satunya. Bila hanya satu, stasiun satunya menjadi stasiun sebelah dengan warta seperti biasa, dan kedua rel di antaranya dipakai searah. Pada meja dua stasiun, denah dua layar, Yogyakarta di atas dan Lempuyangan di bawah, dihubungkan petak <b>utara</b> dan <b>selatan</b>. Rute dibentuk bertahap: sepur Yogyakarta → petak utara/selatan → sepur Lempuyangan → Maguwo, dan sebaliknya. Sinyal JA… di ujung petak adalah sinyal masuk stasiun berikutnya. Kedua petak dapat dipakai dua arah, jadi jangan memasukkan KA berlawanan arah ke petak yang sama. Tidak perlu warta untuk petak ini karena Anda memegang kedua stasiunnya. <b>Langsir ke Dipo Yogyakarta:</b> dari sepur I–VII bentuk rute ke petak utara atau selatan, tunggu rangkaian berhenti, lalu klik sinyal JA1A atau JA2A dan kotak Dipo. Di Lempuyangan, sepur V–VIII langsung ke Balai Yasa, sedangkan I–IV lewat jalur keluar Maguwo.</li>
     <li><b>Surabaya Gubeng:</b> utara di sebelah kanan. KA yang berakhir minta <b>dilangsir ke arah Surabaya Kota</b> ±10 menit setelah tiba: minta aman ke Surabaya Kota, lalu bentuk rute dari sepurnya ke kotak Surabaya Kota. Rangkaian KA berangkat awal juga datang dari arah itu ±25 menit sebelum berangkat, jadi siapkan rute masuknya. KA dari Ngagel tidak dapat masuk sepur I. Sidotopo hanya tersambung ke sepur III–VI.</li>
     <li><b>Surabaya Pasarturi:</b> selatan (Tandes) di sebelah kiri. Sepur I, II, VII, dan VIII buntu di sisi utara, jadi KA dari dan ke Surabaya Kota atau Mesigit memakai sepur <b>III–VI</b>. KA penumpang memakai sepur I–IV karena sepur V–VIII tanpa peron. Rangkaian yang berakhir dilangsir ke Dipo lewat jalur keluar Tandes, lalu mundur ke dipo kereta, jadi jalur keluar itu tertutup sementara bagi KA berangkat.</li>
     <li><b>Kertosono:</b> KA dari dan ke Kediri memakai petak Purwoasri. Di timur jembatan Kali Brantas, dua rel arah Kediri menyatu menjadi jalur tunggal, jadi hanya satu KA yang boleh berada di petak itu. Dari sepur V–VII ada dua lintasan ke Purwoasri, dan weselnya dapat diklik dulu untuk memilih. Commuter Line Dhoho dan Penataran datang dan berangkat lewat sisi timur, jadi <b>lokomotifnya harus diputar</b> selama KA berhenti. Setelah lokomotif dilepas (±3 menit), bentuk tiga rute langsir: (1) sinyal barat sepur KA, misalnya JL12A → sepur yang kosong; (2) sinyal timur sepur itu → kotak <b>Dipo</b>, lokomotif diputar di turntable ±6 menit; (3) sinyal JD → sepur rangkaiannya. Sinyal di depan lokomotif juga dapat dipilih dengan mengklik lokomotifnya. Wesel untuk gerak balik dilayani sendiri setelah lokomotif lewat. KA baru dapat diberi S.40 setelah lokomotif terpasang, jadi sisakan satu sepur kosong. Rangkaian yang dilangsir ke Dipo ditarik ke jalur keluar Sembung, lalu mundur ke dipo.</li>
@@ -697,7 +714,7 @@ function newSession(code,T0,dur,sp,opts){ opts=opts||{};
   $('#stname').textContent=LAYOUTS[code].name;
   $('#log').innerHTML=''; log('Dinasan dimulai di '+LAYOUTS[code].name+' · '+S.trains.length+' KA terjadwal '+hhmm(T0)+'–'+hhmm(T0+dur)+(S.auto?' · warta otomatis':' · warta manual'),'g');
   { const l=S.trains.filter(t=>t.dly); if(l.length) radio('PK Daop '+(LAYOUTS[S.code].daop),'Prakiraan kelambatan: '+l.slice(0,8).map(t=>'KA '+t.no+' ±'+mnt(t.dly)+' mnt').join(', ')+(l.length>8?', dan '+(l.length-8)+' KA lain':'')+'.','w'); }
-  resize(); updList(true);
+  resize(); updList(true); { const w=$('#boardwrap'); w.scrollLeft=(view.W-w.clientWidth)/2; w.scrollTop=0; }   // layar sempit: mulai dari tengah emplasemen
 }
 const IK_LOG={'📢':'megaphone','🔧':'wrench','🚨':'siren','🚶':'footprints','📻':'radio','🔕':'bell-off','⛔':'ban','🔌':'plug','⚡':'zap','🆘':'siren','🔔':'bell','💡':'lightbulb','🟢':'whistle','📯':'megaphone','💻':'monitor','💾':'save','⏭':'skip-forward'};
 function log(m,c){ if(!S) return; m=String(m).replace(/(Langsiran )?KA (LGS \d+)/g,'Langsiran $2'); const d=document.createElement('div'); d.className=c||''; const e=m.match(/^(\p{Extended_Pictographic})\uFE0F? /u); if(e) m=m.slice(e[0].length);
@@ -801,7 +818,7 @@ function checkRoute(def){ const {start,end}=def;
   if(def.type!=='in'){ const lt=trainAtSignal(start), msg=lineBusy(end,lt&&viaLgs(lt)&&end===destOf(lt)); if(msg) return msg; const sk=G.ek(end,G.STUBS[end]); if(occ[sk]) return 'Ujung jalur masih terisi kereta'; }
   for(const id in def.sws){ const s=G.SW[id], x=S.swx[id]||{};
     if(x.ganjal) return 'Wesel '+s.no+' terganjal — kedudukan tidak terdeteksi (pakai TBW)';
-    if(x.langgar) return 'Wesel '+s.no+' terlanggar — normalkan dulu (THB ALM, engkol, TWT)';
+    if(x.langgar) return 'Wesel '+s.no+' terlanggar — normalkan dulu (THB ALARM, engkol, TWT)';
     if(x.kancing && s.pos!==def.sws[id]) return 'Wesel '+s.no+' dikancing (buka dengan TBKW)';
     if(s.pos!==def.sws[id] && !swMovable(id,occ)) return 'Wesel '+s.no+' terkunci'; }
   return null; }
@@ -809,7 +826,7 @@ function checkLok(def,occ){ const k=lokAt(def.start), own=k.st===6?G.ek('T'+k.t.
   for(const e of def.edges){ if(e===own) continue; if(S.lock[e]) return 'Bertabrakan dengan rute lain'; if(occ[e]) return G.N[def.end].kind==='ts'&&e===G.ek('T'+G.N[def.end].k+'w','T'+G.N[def.end].k+'e')?'Sepur '+R(G.N[def.end].k)+' masih terisi':'Ada kereta di jalur rute'; }
   if(G.N[def.end].kind==='portal'&&occ[G.ek(def.end,G.STUBS[def.end])]) return 'Jalur ke '+nbName(def.end)+' masih terisi lokomotif';
   for(const id in def.sws){ const s=G.SW[id], x=S.swx[id]||{}, ubah=s.pos!==def.sws[id]||(def.swB[id]&&s.pos!==def.swB[id]);
-    if(x.ganjal) return 'Wesel '+s.no+' terganjal, kedudukan tidak terdeteksi (pakai TBW)'; if(x.langgar) return 'Wesel '+s.no+' terlanggar, normalkan dulu (THB ALM, engkol, TWT)';
+    if(x.ganjal) return 'Wesel '+s.no+' terganjal, kedudukan tidak terdeteksi (pakai TBW)'; if(x.langgar) return 'Wesel '+s.no+' terlanggar, normalkan dulu (THB ALARM, engkol, TWT)';
     if(ubah&&x.kancing) return 'Wesel '+s.no+' dikancing (buka dengan TBKW)'; if(ubah&&!swMovable(id,occ)) return 'Wesel '+s.no+' terkunci'; }
   return null; }
 function trySetRoute(start,end,via,pilih){
@@ -832,7 +849,7 @@ const keArea=(e,p)=>{ const n=G.N[p]; return e===p||!!(n&&n.kind==='area'&&G.N[e
 const viaLgs=t=>!!(t.shunt&&isYard(t.toP)&&t.track!=null&&!hasWay(t.track,t.toP));
 // Dari petak antarstasiun yang tidak tersambung langsung ke tujuan, langsiran mundur dulu ke sepur stasiun pemilik sepur simpang itu.
 const destOf=t=>!viaLgs(t)?t.toP:isMid(G.L,t.track)?'ST_'+Object.keys(G.L.yard).find(s=>G.L.yard[s]===t.toP):(G.L.lgs||{})[t.toP]||'W_OUT';
-const exitOf=t=>t.gd&&t.gd.sig?t.gd.sig:'T'+t.track+G.N[destOf(t)].side;   // sinyal keluar yang dihadapi KA
+const exitOf=t=>t.gd&&t.gd.sig?t.gd.sig:'T'+t.track+(G.N[destOf(t)]||G.N[yardOf(t)]).side;   // sinyal keluar yang dihadapi KA
 function trackOf(nodeId){ const n=G.N[nodeId]; return n&&n.kind==='ts'?n.k:null; }
 function trainAtSignal(id){ const n=G.N[id];
   if(n.kind==='portal') return S.trains.find(t=>t.stage==='approach'&&t.fromP===id);
@@ -1051,15 +1068,15 @@ function useEmg(t,id){
     log('KA '+t.no+' diberangkatkan melewati sinyal '+sigName(id)+' yang merah dengan TBMS (blok putus)','w'); } }
 // ===================== SISTEM, GANGGUAN & SKENARIO =====================
 const SKN=[
- {k:'sinyalM',n:'Sinyal masuk gangguan',d:'Sinyal masuk tidak bisa menunjukkan aspek aman. Tekan THB ALM, bentuk rute, lalu TSD + klik sinyal agar KA masuk maks. 30 km/jam. Setelah teknisi selesai: TRKS + klik sinyal.'},
- {k:'sinyalK',n:'Sinyal keluar gangguan',d:'Sinyal keluar satu sepur gagal. Caranya sama: THB ALM → rute → TSD → (setelah perbaikan) TRKS.'},
+ {k:'sinyalM',n:'Sinyal masuk gangguan',d:'Sinyal masuk tidak bisa menunjukkan aspek aman. Tekan THB ALARM, bentuk rute, lalu TSD + klik sinyal agar KA masuk maks. 30 km/jam. Setelah teknisi selesai: TBKS + klik sinyal.'},
+ {k:'sinyalK',n:'Sinyal keluar gangguan',d:'Sinyal keluar satu sepur gagal. Caranya sama: THB ALARM → rute → TSD → (setelah perbaikan) TBKS.'},
  {k:'ganjal',n:'Wesel terganjal',d:'Lidah wesel tidak mencapai kedudukan akhir; rute yang melewatinya ditolak. Tekan TBW lalu klik wesel: petugas melayani wesel secara darurat (±20 detik).'},
- {k:'langgar',n:'Wesel terlanggar',d:'Kedudukan wesel tidak terdeteksi (berkedip) dan menolak pelayanan. Tekan THB ALM, tunggu petugas mengengkol (±40 detik), lalu TWT + klik wesel.'},
- {k:'pln',n:'PLN padam',d:'Baterai menopang panel ±15 menit dan genset gagal hidup otomatis. Tekan tombol Genset sebelum baterai habis — kalau habis, panel mati dan semua sinyal merah.'},
+ {k:'langgar',n:'Wesel terlanggar',d:'Kedudukan wesel tidak terdeteksi (berkedip) dan menolak pelayanan. Tekan THB ALARM, tunggu petugas mengengkol (±40 detik), lalu TWT + klik wesel.'},
+ {k:'pln',n:'PLN padam',d:'Baterai menopang panel ±15 menit dan genset gagal hidup otomatis. Tekan tombol GENSET sebelum baterai habis — kalau habis, panel mati dan semua sinyal merah.'},
  {k:'pc',n:'PC interlocking hang',d:'PC aktif tidak merespons: semua perintah rute dan wesel ditolak. Tekan tombol PC untuk pindah ke PC cadangan.'},
  {k:'blok',n:'Hubungan blok terputus',d:'Sinyal keluar ke satu petak tidak bisa hijau. Minta aman lewat telepon seperti biasa, bentuk rute keluar, lalu TBMS + klik sinyal keluar (KA berjalan hati-hati).'},
  {k:'logger',n:'Data logger berhenti',d:'Rekaman kejadian interlocking berhenti. Tekan tombol Logger untuk menjalankan ulang (−5 bila dibiarkan lebih dari 10 menit).'}];
-function alarm(type,ref,msg){ S.alarms.push({type,ref,ack:false,t:S.now,msg}); log('🚨 GANGGUAN: '+msg+' — tekan THB ALM','e'); bell('alarm'); }
+function alarm(type,ref,msg){ S.alarms.push({type,ref,ack:false,t:S.now,msg}); log('🚨 GANGGUAN: '+msg+' — tekan THB ALARM','e'); bell('alarm'); }
 function startFault(k){
   const occ=occMap(); const pick=a=>a[Math.floor(Math.random()*a.length)];
   if(k==='sinyalM'||k==='sinyalK'){ const c=signals().filter(x=>!isYard(x.id) && (k==='sinyalM'?x.kind==='entry':x.kind==='exit') && !(S.fail[x.id]>S.now) && !S.needTrks[x.id]);
@@ -1075,16 +1092,16 @@ function startFault(k){
     alarm('blok',b.nb,'hubungan blok dengan '+nbName(b.nb)+' terputus'); }
   if(k==='logger'){ if(!S.logger.ok) return 'Logger sudah berhenti'; S.logger={ok:false,since:S.now}; alarm('logger',null,'data logger berhenti merekam'); }
   updConsole(true); return null; }
-function ackAlarms(){ const a=S.alarms.filter(x=>!x.ack); if(!a.length){ log('THB ALM: tidak ada alarm',''); return; }
+function ackAlarms(){ const a=S.alarms.filter(x=>!x.ack); if(!a.length){ log('THB ALARM: tidak ada alarm',''); return; }
   for(const x of a){ x.ack=true;
     if(x.type==='sig') S.fail[x.ref]=S.now+1200+Math.random()*900;
     if(x.type==='langgar') S.swx[x.ref].engkolT=S.now+40;
     if(x.type==='pln') S.pw.plnBack=S.now+2400+Math.random()*1200;
     if(x.type==='blok') S.blk[x.ref].putusEnd=S.now+1200+Math.random()*900; }
-  log('🔕 THB ALM: buzzer dimatikan, teknisi/petugas dipanggil','g'); updConsole(true); }
+  log('🔕 THB ALARM: buzzer dimatikan, teknisi/petugas dipanggil','g'); updConsole(true); }
 function cmdBlock(){ if(S.panelOff) return 'Panel mati — catu daya habis, hidupkan genset'; if(S.pc.hang) return 'PC-'+S.pc.act+' tidak merespons — pindah ke PC cadangan'; return null; }
 function sysStep(dt){
-  for(const id in S.fail) if(S.fail[id]<=S.now){ delete S.fail[id]; S.needTrks[id]=true; log('🔧 Teknisi selesai memperbaiki sinyal '+sigName(id)+' — tekan TRKS lalu klik sinyal itu','g'); }
+  for(const id in S.fail) if(S.fail[id]<=S.now){ delete S.fail[id]; S.needTrks[id]=true; log('🔧 Teknisi selesai memperbaiki sinyal '+sigName(id)+' — tekan TBKS lalu klik sinyal itu','g'); }
   for(const id in S.swx){ const x=S.swx[id];
     if(x.tbwT && S.now>=x.tbwT){ x.tbwT=null; x.ganjal=false; S.ppwd++; log('🔧 Wesel '+G.SW[id].no+' selesai dilayani darurat (TBW), kedudukan terdeteksi','g'); }
     if(x.langgar && x.engkolT && S.now>=x.engkolT && !x.engkolOk){ x.engkolOk=true; log('🔧 Petugas selesai mengengkol wesel '+G.SW[id].no+' — tekan TWT lalu klik wesel itu','g'); } }
@@ -1103,11 +1120,11 @@ function sysStep(dt){
 }
 // ---- perintah tombol (dua langkah: tombol lalu objek)
 const TOOLS={TPR:'Tombol Penghapusan Rute — klik sinyal asal rute',TPRB:'TPR Bantu — klik sinyal yang rutenya sedang kunci waktu',TUR:'Tombol Ulang Rute — klik sinyal untuk menyalakan/mematikan rute otomatis',
-  TKS:'Tutup sinyal — klik sinyal untuk memerahkan/membuka kembali tanpa menghapus rute',TSD:'Sinyal darurat — klik sinyal yang gangguan (rute sudah dibentuk, KA di depan sinyal)',
-  TBMS:'Berangkat saat blok putus — klik sinyal keluar (petak sudah aman lewat telepon)',TRKS:'Normalkan sinyal yang sudah diperbaiki — klik sinyalnya',
+  TKS:'Tutup sinyal — klik sinyal untuk memerahkannya tanpa menghapus rute',TSD:'Sinyal darurat — klik sinyal yang gangguan (rute sudah dibentuk, KA di depan sinyal)',
+  TBMS:'Berangkat saat blok putus — klik sinyal keluar (petak sudah aman lewat telepon)',TBKS:'Buka kembali sinyal yang ditutup TKS atau yang selesai diperbaiki — klik sinyalnya',
   TKW:'Balik wesel — klik tombol wesel (W…)',TKGW:'Kancing wesel — klik tombol wesel',TBKW:'Buka kancing wesel — klik tombol wesel',TBW:'Pelayanan wesel darurat — klik wesel yang terganjal',TWT:'Normalkan wesel terlanggar (setelah diengkol) — klik weselnya'};
 function doTool(tool,h){
-  const sigT=['TPR','TPRB','TUR','TKS','TSD','TBMS','TRKS'].includes(tool);
+  const sigT=['TPR','TPRB','TUR','TKS','TSD','TBMS','TBKS'].includes(tool);
   if(sigT && h.t!=='S') return 'Perintah '+tool+' butuh klik sinyal';
   if(!sigT && h.t!=='W') return 'Perintah '+tool+' butuh klik tombol wesel (W…)';
   const cb=cmdBlock(); if(cb && tool!=='TSD') return cb;
@@ -1116,19 +1133,19 @@ function doTool(tool,h){
     if(tool==='TPRB'){ if(!r||!r.tl) return 'Tidak ada rute yang sedang kunci waktu di sinyal ini'; cancelRoute(r,true); log('TPR Bantu: rute '+sigName(id)+' langsung lepas',''); return null; }
     if(tool==='TUR'){ if(S.tur[id]){ delete S.tur[id]; log('TUR '+sigName(id)+' dimatikan',''); return null; } const d=r?r.def:S.lastDef[id], end=d&&d.end; if(!end) return 'Bentuk satu kali rute dari sinyal ini dulu, baru pasang TUR';
       S.tur[id]=end; S.turDef[id]=d; log('TUR '+sigName(id)+' aktif — rute ke '+tujuan(end)+' terbentuk sendiri tiap ada KA','g'); return null; }
-    if(tool==='TKS'){ if(S.tks[id]){ delete S.tks[id]; log('TKS: sinyal '+sigName(id)+' dibuka kembali',''); } else { S.tks[id]=true; log('TKS: sinyal '+sigName(id)+' ditutup (merah), rute tetap','w'); } return null; }
+    if(tool==='TKS'){ if(S.tks[id]) return 'Sinyal ini sudah ditutup (buka kembali dengan TBKS)'; S.tks[id]=true; log('TKS: sinyal '+sigName(id)+' ditutup (merah), rute tetap','w'); return null; }
     if(tool==='TSD'){ if(!(S.fail[id]>S.now)) return 'Sinyal ini tidak gangguan — bentuk rute biasa'; if(!r||r.tl) return 'Bentuk dulu rutenya dari sinyal ini'; if(!trainAtSignal(id)) return 'TSD hanya untuk KA yang sudah ada di depan sinyal';
       S.emg[id]=S.now+90; log('🆘 TSD: sinyal darurat '+sigName(id)+' menyala (90 dtk, KA maks. 30 km/jam)','w'); return null; }
     if(tool==='TBMS'){ if(G.N[id].kind!=='ts') return 'TBMS hanya untuk sinyal keluar'; if(!r) return 'Bentuk rute keluar dulu'; if(!blokPutusFor(id)) return 'Blok petak ini tidak putus — sinyal bisa hijau biasa';
       const b=blkOf(r.def.end); if(b.out.st!=='aman') return 'Minta aman ke PPKA '+nbName(b.nb)+' lewat telepon dulu'; S.bms[id]=S.now+120; log('TBMS: KA boleh diberangkatkan melewati sinyal '+sigName(id)+' (blok dikunci merah)','w'); return null; }
-    if(tool==='TRKS'){ if(!S.needTrks[id]) return S.fail[id]>S.now?'Sinyal masih diperbaiki teknisi':'Sinyal ini normal'; delete S.needTrks[id]; log('TRKS: sinyal '+sigName(id)+' normal kembali','g'); return null; } }
+    if(tool==='TBKS'){ if(S.tks[id]){ delete S.tks[id]; log('TBKS: sinyal '+sigName(id)+' dibuka kembali',''); return null; } if(!S.needTrks[id]) return S.fail[id]>S.now?'Sinyal masih diperbaiki teknisi':'Sinyal ini normal'; delete S.needTrks[id]; log('TBKS: sinyal '+sigName(id)+' normal kembali','g'); return null; } }
   const id=h.id, sw=G.SW[id], x=S.swx[id], occ=occMap();
   if(tool==='TKW'){ if(x.ganjal) return 'Wesel '+sw.no+' terganjal (pakai TBW)'; if(x.langgar) return 'Wesel '+sw.no+' terlanggar'; if(x.kancing) return 'Wesel '+sw.no+' dikancing (TBKW dulu)';
     if(!swMovable(id,occ)) return 'Wesel '+sw.no+' terkunci rute atau terisi KA (hapus rute dengan TPR)'; sw.pos=sw.pos==='n'?'r':'n'; log('TKW: wesel '+sw.no+' dibalik ke '+(sw.pos==='n'?'lurus/normal':'belok'),''); return null; }
   if(tool==='TKGW'){ if(x.kancing) return 'Wesel '+sw.no+' sudah dikancing'; x.kancing=true; log('TKGW: wesel '+sw.no+' dikancing pada kedudukan '+(sw.pos==='n'?'normal':'belok'),''); return null; }
   if(tool==='TBKW'){ if(!x.kancing) return 'Wesel '+sw.no+' tidak dikancing'; x.kancing=false; log('TBKW: kancing wesel '+sw.no+' dibuka',''); return null; }
   if(tool==='TBW'){ if(!x.ganjal) return 'Wesel '+sw.no+' tidak terganjal'; if(x.tbwT) return 'Petugas sedang melayani wesel ini'; x.tbwT=S.now+20; log('TBW: pelayanan darurat wesel '+sw.no+' dimulai (±20 dtk)','w'); return null; }
-  if(tool==='TWT'){ if(!x.langgar) return 'Wesel '+sw.no+' tidak terlanggar'; if(!x.engkolT) return 'Tekan THB ALM dulu untuk memanggil petugas'; if(!x.engkolOk) return 'Petugas masih mengengkol wesel'; x.langgar=false; x.engkolT=null; x.engkolOk=false; S.ppwt++; log('TWT: wesel '+sw.no+' normal kembali','g'); return null; }
+  if(tool==='TWT'){ if(!x.langgar) return 'Wesel '+sw.no+' tidak terlanggar'; if(!x.engkolT) return 'Tekan THB ALARM dulu untuk memanggil petugas'; if(!x.engkolOk) return 'Petugas masih mengengkol wesel'; x.langgar=false; x.engkolT=null; x.engkolOk=false; S.ppwt++; log('TWT: wesel '+sw.no+' normal kembali','g'); return null; }
   return 'Perintah tidak dikenal'; }
 // --- genta antarstasiun (hanya saran di log; tidak ada penalti)
 const GENTA_ARTI={'55B':'pembatalan: KA yang sudah diberitahukan batal berangkat'};
@@ -1293,7 +1310,7 @@ function canS40(t){   // null = boleh memberi S.40, selain itu alasannya
   if(t.hold>S.now) return t.holdR||'KA masih ditahan';
   if(!keArea(r.def.end,t.toP)) return 'Rute keluar salah arah';
   const m=lineBusy(t.toP); if(m) return m;
-  if(!sigOK(end)) return 'Sinyal keluar belum aman ('+(blokPutusFor(end)?'blok putus — pakai TBMS':S.tks[end]?'ditutup TKS':S.needTrks[end]?'perlu TRKS':'gangguan — pakai TSD')+')';
+  if(!sigOK(end)) return 'Sinyal keluar belum aman ('+(blokPutusFor(end)?'blok putus — pakai TBMS':S.tks[end]?'ditutup TKS':S.needTrks[end]?'perlu TBKS':'gangguan — pakai TSD')+')';
   if(S.now<t.dep-20) return 'Belum jam berangkat ('+hhmm(t.dep)+')';
   return null; }
 function giveS40(t){ const m=canS40(t); if(m){ if(m!=='x') flash(m,'e'); return; }
@@ -1333,7 +1350,7 @@ function scoreTrain(t,late){
 // ===================== GAMBAR =====================
 function resize(){
   if(geoOn){ if(GM) GM.resize(); return; }
-  const wrap=$('#boardwrap'), L=G?G.L:LAYOUTS.SLO;
+  const wrap=$('#boardwrap'), L=G?G.L:LAYOUTS.SLO; if(G&&!isPanel()){ ukurVdu(wrap); return; }
   // satu petak kisi: lebar sx = 1 potongan rel, tinggi sy = √3·sx
   const rows=(L.ymax-L.ymin)+1.4, cols=L.x1-L.x0, LM=118, W=Math.max(wrap.clientWidth,1240)*zoom, wc=(Math.max(wrap.clientWidth,1240)-2*LM)/cols, hc=(wrap.clientHeight-40-88)/rows/RT3;
   const sx=Math.max(Math.min(wc,hc,28),Math.min(wc,L.minSx||20))*zoom, sy=sx*RT3;
@@ -1343,62 +1360,55 @@ function resize(){
   view={sx,sy,ox:(W-cols*sx)/2-L.x0*sx,oy:32+Math.max(0,(H-128-rows*sy)*.4)+(-L.ymin+0.6)*sy,W,H};
 }
 // arah gerak KA di denah (1 = ke kanan), dari ruas terakhir yang ditempati kepalanya
-const arahX=t=>{ const e=[...t.path.edges].reverse().find(e=>e.s0<t.s)||t.path.edges[0], E=G.E[e.k], p=E.line.pts, d=E.a===e.a?1:-1; return Math.sign(p[1][0]-p[0][0])*d||1; };
-const X=x=>view.ox+x*view.sx, Y=y=>view.oy+y*view.sy;
+const arahX=t=>{ const e=[...t.path.edges].reverse().find(e=>e.s0<t.s)||t.path.edges[0], E=G.E[e.k], p=E.line.pts, d=E.a===e.a?1:-1; return Math.sign(p[1][0]-p[0][0])*d*(view.fx||1)||1; };
+const X=x=>view.ox+x*view.sx*(view.fx||1), Y=y=>view.tk?view.tk[tingkat(G.L,y)].o+y*view.sy*view.fx:view.oy+y*view.sy;
 const THEMES={
- vdu:{real:1,bg:'#000000',grid:null,free:'#e9e9e9',stub:'#6d6d6d',lock:'#ffe600',occ:'#ff1a1a',chev:'#000',txt:'#ffffff',mut:'#a8a8a8',pf:'#1f2a35',pfTxt:'#55606d',
-   box:'#000',boxLine:'#e9e9e9',sigBg:'#1a1a1a',sigRing:'#bdbdbd',sw:'#2a6bf0',swTxt:'#e0e0e0',out:'#ffffff',warn:'#ffe600',jpl:'#ffffff00'},
+ vdu:{bg:'#07070a'},
  // "terang" = Panel mimik CBI (papan fisik berkisi ubin, rel hitam, LED seksi, tombol bulat putih)
  terang:{panel:1,bg:'#dcdedb',grid:'#b3b7b3',free:'#121212',stub:'#3a3a3a',lock:'#ffc21a',occ:'#ff2a1a',chev:'#fff',txt:'#111111',mut:'#505456',pf:'#717477',pfTxt:'#717477',
    box:'#f4f4ef',boxLine:'#111',sigBg:'#1a1a1a',sigRing:'#111',sw:'#111',swTxt:'#222',out:'#111',warn:'#9a5200',jpl:'#0000'}};
 const LED_OFF='#5c5d5a', PNL_HI='#e07b00';
-function applyTheme(){ const P=THEMES[S&&S.theme]||THEMES.vdu; $('#boardwrap').style.background=P.bg; document.documentElement.dataset.tema=S&&S.theme==='terang'?'terang':'gelap'; }
+const isPanel=()=>!!S&&S.theme==='terang';
+function applyTheme(){ const P=THEMES[S&&S.theme]||THEMES.vdu; $('#boardwrap').style.background=P.bg; if(G) resize(); document.documentElement.dataset.tema=S&&S.theme==='terang'?'terang':'gelap'; }
 function draw(){
   const g=ctx; if(!G||!S){ g.clearRect(0,0,view.W,view.H); return; }
-  const P=THEMES[S.theme]||THEMES.vdu, occ=occMap(), pocc=pcOcc(), L=G.L, now=performance.now(), blink=(now/400|0)%2;
+  if(!isPanel()){ drawVdu(g); return; }
+  const P=THEMES.terang, occ=occMap(), pocc=pcOcc(), L=G.L, now=performance.now(), blink=(now/400|0)%2;
   g.fillStyle=P.bg; g.fillRect(0,0,view.W,view.H);
-  if(P.grid){ const ts=P.panel?view.sy/2:24, gx=P.panel?((view.ox%ts)+ts)%ts:0, gy=P.panel?((view.oy%ts)+ts)%ts-ts/2:0;
+  { const ts=view.sy/2, gx=((view.ox%ts)+ts)%ts, gy=((view.oy%ts)+ts)%ts-ts/2;
     g.strokeStyle=P.grid; g.lineWidth=1; g.beginPath(); for(let x=gx;x<view.W;x+=ts){ g.moveTo((x|0)+.5,0); g.lineTo((x|0)+.5,view.H); } for(let y=gy;y<view.H;y+=ts){ g.moveTo(0,(y|0)+.5); g.lineTo(view.W,(y|0)+.5); } g.stroke(); }
   const yTop0=Y(L.ymin)-view.sy*0.6, yBot0=Y(L.ymax)+view.sy*0.2;
-  if(P.panel){ g.fillStyle='#111'; g.font='700 16px Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(LAYOUTS[S.code].name.toUpperCase(),view.W/2,13); }
-  if(P.real){ g.fillStyle='#fff'; g.font='700 17px Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(LAYOUTS[S.code].name.toUpperCase()+' ('+(LAYOUTS[S.code].sing||S.code)+')',view.W/2,13); }
+  { g.fillStyle='#111'; g.font='700 16px Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(LAYOUTS[S.code].name.toUpperCase(),view.W/2,13); }
   // perlintasan sebidang (JPL)
   g.font='600 10px system-ui'; g.textAlign='center'; g.textBaseline='middle';
   const jplBusy=(x,yy)=>Object.keys(occ).some(k=>{ const e=G.E[k]; if(!e||(yy&&tingkat(L,G.N[e.a].y)!==tingkat(L,yy[0]))) return false; const a=G.N[e.a].x, b=G.N[e.b].x; return Math.min(a,b)-.4<=x && x<=Math.max(a,b)+.4; });
   for(const [x,nm,no,yy] of (L.jpl||[])){ const x0=X(x), busy=jplBusy(x,yy), yTop=yy?Y(yy[0])-view.sy*.6:yTop0, yBot=yy?Y(yy[1])+view.sy*.2:yBot0;
-    if(P.panel){ g.strokeStyle='#8c8f8c'; g.lineWidth=3; g.beginPath(); g.moveTo(x0,yTop+16); g.lineTo(x0,yBot); g.stroke();
+    g.strokeStyle='#8c8f8c'; g.lineWidth=3; g.beginPath(); g.moveTo(x0,yTop+16); g.lineTo(x0,yBot); g.stroke();
       g.fillStyle='#1a1a1a'; g.beginPath(); g.roundRect(x0-6,yTop+3,12,12,3); g.fill();
       g.fillStyle=busy?(blink?'#ff2a1a':'#7a1010'):LED_OFF; g.beginPath(); g.arc(x0,yTop+9,3.2,0,7); g.fill();
       g.fillStyle='#333'; g.font='700 8px Arial'; g.fillText('JPL '+(no?no+' ':'')+'· '+nm,x0,yBot+9); }
-    else { g.strokeStyle='#8d8d8d'; g.lineWidth=1.2; g.setLineDash([5,4]);
-      g.beginPath(); g.moveTo(x0-4,yTop+20); g.lineTo(x0-4,yBot); g.moveTo(x0+4,yTop+20); g.lineTo(x0+4,yBot); g.stroke(); g.setLineDash([]);
-      g.fillStyle=busy&&blink?'#ff5a3a':'#c01212'; g.fillRect(x0-14,yTop-2,28,no?22:14); g.strokeStyle='#fff'; g.lineWidth=1; g.strokeRect(x0-13.5,yTop-1.5,27,no?21:13);
-      g.fillStyle='#fff'; g.font='700 8.5px Arial'; g.fillText('JPL',x0,yTop+5); if(no) g.fillText(no,x0,yTop+14);
-      g.fillStyle='#a8a8a8'; g.font='9px Arial'; g.fillText(nm,x0,yBot+9); } }
   // peron
   for(const [a,b,y] of L.peron){ const x0=X(a), w=X(b)-x0, h=Math.max(6,view.sy*0.19), y0=Y(y)-h/2;
-    g.fillStyle=P.panel?P.pf:'#26313d'; g.fillRect(x0,y0,w,h); g.fillStyle='#ffffff22'; g.fillRect(x0,y0,w,1.5); }
+    g.fillStyle=P.pf; g.fillRect(x0,y0,w,h); g.fillStyle='#ffffff22'; g.fillRect(x0,y0,w,1.5); }
   // satu potongan rel: garis lurus dengan sela kecil di kedua ujung; panjangnya selalu sama
   const seg=(p,c,w,gp)=>{ const x0=X(p.a[0]),y0=Y(p.a[1]),x1=X(p.b[0]),y1=Y(p.b[1]),l=Math.hypot(x1-x0,y1-y0)||1,ux=(x1-x0)/l*gp,uy=(y1-y0)/l*gp;
     g.strokeStyle=c; g.lineWidth=w; g.beginPath(); g.moveTo(x0+ux,y0+uy); g.lineTo(x1-ux,y1-uy); g.stroke(); };
   g.lineCap='butt';
   // rel di luar pelayanan meja PPKA (dipo, sepur buntu, sepur simpan): redup, tanpa lampu
-  for(const d of G.deco) for(const p of d) seg(p,P.panel?'#a2a5a2':'#3c4147',P.panel?4:3,1.2);
-  g.fillStyle=P.panel?'#6a6d6a':'#747a82'; g.font='600 8px Arial'; g.textAlign='center'; for(const [x,y,t] of L.label) g.fillText(t,X(x),Y(y));
+  for(const d of G.deco) for(const p of d) seg(p,'#a2a5a2',4,1.2);
+  g.fillStyle='#6a6d6a'; g.font='600 8px Arial'; g.textAlign='center'; for(const [x,y,t] of L.label) g.fillText(t,X(x),Y(y));
   if(L.tt){ const [tx,ty]=L.tt, k=S.trains.map(t=>t.lk).find(k=>k&&k.st===5&&k.tm), q=view.sy*.36, a=k?Math.PI*Math.min(1,Math.max(0,1-(k.tm-S.now)/T_PUTAR)):0, cx=Math.cos(a)*q, cy=Math.sin(a)*q;   // turntable: jembatannya berputar 180° selama lokomotif di atasnya
-    g.strokeStyle=P.panel?'#6a6d6a':'#8a9099'; g.lineWidth=1.5; g.beginPath(); g.arc(X(tx),Y(ty),q+2,0,7); g.stroke();
-    g.strokeStyle=k?P.occ||'#ff2020':P.panel?'#a2a5a2':'#5a616b'; g.lineWidth=4; g.beginPath(); g.moveTo(X(tx)-cx,Y(ty)-cy); g.lineTo(X(tx)+cx,Y(ty)+cy); g.stroke(); if(k){ g.fillStyle='#fff'; g.beginPath(); g.arc(X(tx)-cx*.7,Y(ty)-cy*.7,2,0,7); g.fill(); } }
-  g.fillStyle=P.panel?'#333':'#c9d1d9'; g.font='700 12px Arial'; for(const [x,y,t] of L.judul||[]) g.fillText(t,X(x),Y(y));
+    g.strokeStyle='#6a6d6a'; g.lineWidth=1.5; g.beginPath(); g.arc(X(tx),Y(ty),q+2,0,7); g.stroke();
+    g.strokeStyle=k?P.occ:'#a2a5a2'; g.lineWidth=4; g.beginPath(); g.moveTo(X(tx)-cx,Y(ty)-cy); g.lineTo(X(tx)+cx,Y(ty)+cy); g.stroke(); if(k){ g.fillStyle='#fff'; g.beginPath(); g.arc(X(tx)-cx*.7,Y(ty)-cy*.7,2,0,7); g.fill(); } }
+  g.fillStyle='#333'; g.font='700 12px Arial'; for(const [x,y,t] of L.judul||[]) g.fillText(t,X(x),Y(y));
   // potongan rel: bebas / rute terkunci / terisi; kaki wesel yang tidak dituju lidah diredupkan sepanjang satu potongan
   const leds=[], node=[];
   const off=(sid,other)=>{ const s=G.SW[sid]; return !!s&&other===(s.pos==='n'?s.r:s.n); };
   for(const k in G.E){ const e=G.E[k], a=G.N[e.a], b=G.N[e.b], pc=G.PC[k], oa=off(e.a,e.b), ob=off(e.b,e.a);
     pc.forEach((p,i)=>{ const q=pocc[k]&&pocc[k][i], oc=q===2, of=(oa&&i===0)||(ob&&i===pc.length-1), st=oc?2:(S.lock[k]&&q!==3?1:0);   // KA merambat dari potongan ke potongan
-      if(P.panel){ seg(p,P.free,e.stub?5:6.5,0); node.push(p.a,p.b); leds.push([X((p.a[0]+p.b[0])/2),Y((p.a[1]+p.b[1])/2),of?0:st]); }
-      else seg(p,of?(oc?'#7a1414':'#33383d'):oc?P.occ:st?P.lock:e.stub?P.stub:P.free,4.5,1.4); });
-    if(P.real && a.kind==='ts' && b.kind==='ts'){ g.fillStyle='#9a9a9a'; g.font='8px Arial'; g.textAlign='center'; g.fillText((isMid(L,a.k)?'':a.k+'2T · ')+G.TR[a.k].len+' m',X((G.SP.find(q=>q[0]===a.k)[2]+G.SP.find(q=>q[0]===a.k)[3])/2),Y(a.y)+9); }
+      seg(p,P.free,e.stub?5:6.5,0); node.push(p.a,p.b); leds.push([X((p.a[0]+p.b[0])/2),Y((p.a[1]+p.b[1])/2),of?0:st]); });
   }
-  if(P.panel){   // sambungan isolasi tiap potongan + LED di tengah potongan (redup bebas / kuning terkunci / merah terisi)
+  {   // sambungan isolasi tiap potongan + LED di tengah potongan (redup bebas / kuning terkunci / merah terisi)
     g.fillStyle='#8f928f'; const sn={}; for(const [x,y] of node){ const q=x+','+y; if(sn[q]) continue; sn[q]=1; g.beginPath(); g.arc(X(x),Y(y),1.5,0,7); g.fill(); }
     for(const [x,y,s] of leds){ const on=s&&!S.panelOff, c=!on?LED_OFF:(s===2?'#ff2a1a':'#ffc21a');
       if(on){ g.fillStyle=s===2?'#ff2a1a55':'#ffc21a55'; g.beginPath(); g.arc(x,y,5.4,0,7); g.fill(); }
@@ -1406,7 +1416,7 @@ function draw(){
       if(on){ g.fillStyle='#ffffffaa'; g.beginPath(); g.arc(x-0.9,y-0.9,1,0,7); g.fill(); } } }
   // tombol wesel
   for(const id in G.SW){ const sw=G.SW[id], n=G.N[id], x=S.swx[id]||{}; const yb=b=>{ const q=G.PC[G.ek(id,b)], p=G.E[G.ek(id,b)].a===id?q[0].b:q[q.length-1].a; return p[1]-n.y; }, dy=yb(sw.n)+yb(sw.r)||-yb(sw.toe); const out=dy>0?-1:1, tq=G.PC[G.ek(id,sw.toe)], ta=G.E[G.ek(id,sw.toe)].a===id, tp=ta?tq[0].b:tq[tq.length-1].a, cx=X(n.x)+(Math.sign(tp[1]-n.y)===out?-Math.sign(tp[0]-n.x)*6:0), cy=Y(n.y)+out*12;   // tombol dan nomor di sisi yang tidak dilalui kaki belok
-    if(P.panel){ const nx=X(n.x), ny=Y(n.y), side=dy>0?-1:1;   // lampu kedudukan wesel (hijau normal / kuning balik) + tombol putih
+    { const nx=X(n.x), ny=Y(n.y), side=dy>0?-1:1;   // lampu kedudukan wesel (hijau normal / kuning balik) + tombol putih
       for(const [br,on,oc] of [[sw.n,sw.pos==='n','#2fe05a'],[sw.r,sw.pos!=='n','#ffc21a']]){ const q=G.PC[G.ek(id,br)], b=G.E[G.ek(id,br)].a===id?q[0].b:q[q.length-1].a;
         const l=Math.hypot(X(b[0])-nx,Y(b[1])-ny)||1, d=l*.6, vx=(X(b[0])-nx)/l, vy=(Y(b[1])-ny)/l, sg=Math.sign((vy?-vx*vy:0)||1)*(vy?Math.sign(vy)*-1:side), lx=nx+vx*d+(vy?-vy*sg*7:0), ly=ny+vy*d+(vy?vx*sg*7:side*7);
         let c=on&&!S.panelOff?oc:LED_OFF; if(x.ganjal) c=blink?'#ff8c00':LED_OFF; if(x.langgar) c=blink?'#d946ef':LED_OFF;
@@ -1414,35 +1424,20 @@ function draw(){
       const tl=S.tool&&['TKW','TKGW','TBKW','TBW','TWT'].includes(S.tool);
       g.fillStyle=x.tbwT?'#ffd34d':'#f4f4ef'; g.beginPath(); g.arc(cx,cy,5.6,0,7); g.fill();
       g.strokeStyle=hoverIs('W',id)||tl?PNL_HI:(x.kancing?'#d11':'#111'); g.lineWidth=x.kancing?2.6:2; g.stroke();
-      g.fillStyle=P.swTxt; g.textAlign='center'; g.font='700 7.5px Arial'; g.fillText(sw.no,cx,cy+out*11); sw._b=[cx,cy]; continue; }
-    if(!P.real){ g.fillStyle=P.mut; g.beginPath(); g.arc(X(n.x),Y(n.y),2.2,0,7); g.fill(); }
-    let fill=P.sw; if(x.ganjal) fill=blink?'#ff8c00':P.sw; if(x.langgar) fill=blink?'#d946ef':P.sw; if(x.tbwT) fill='#e3b341';
-    g.fillStyle=fill; g.fillRect(cx-4.5,cy-4.5,9,9);
-    g.strokeStyle=hoverIs('W',id)||(S.tool&&TOOLS[S.tool]&&['TKW','TKGW','TBKW','TBW','TWT'].includes(S.tool))?'#f0a830':(x.kancing?'#ff5964':P.bg); g.lineWidth=x.kancing?2:1; g.strokeRect(cx-4.5,cy-4.5,9,9);
-    if(P.real){ g.strokeStyle='#9fc0ff'; g.lineWidth=1; g.strokeRect(cx-4,cy-4,8,8); }
-g.fillStyle=P.swTxt; g.textAlign='center'; g.font='8px Arial'; g.fillText(sw.no,cx,cy+out*9.5); sw._b=[cx,cy]; }
+      g.fillStyle=P.swTxt; g.textAlign='center'; g.font='700 7.5px Arial'; g.fillText(sw.no,cx,cy+out*11); sw._b=[cx,cy]; } }
   // kotak nomor sepur
   g.textAlign='center';
-  if(P.real) for(const [k,y,xa,xb] of G.SP){ const cx=X((xa+xb)/2), cy=Y(y);
-    g.fillStyle='#fff'; g.font='700 12px "Times New Roman",serif'; g.fillText(rom(k),cx,cy-view.sy*0.24);
-    if(L.noPf.includes(k)){ g.fillStyle='#7a7a7a'; g.font='8px Arial'; g.fillText('tanpa peron',cx+38,cy-view.sy*0.24); } }
-  else if(P.panel) for(const [k,y,xa,xb] of G.SP){ const cx=X((xa+xb)/2), cy=Y(y)+view.sy*0.27;
+  for(const [k,y,xa,xb] of G.SP){ const cx=X((xa+xb)/2), cy=Y(y)+view.sy*0.27;
     g.fillStyle='#222'; g.font='700 9px Arial'; g.fillText(rom(k)+(isMid(L,k)?'':' · '+k+'T'),cx,cy); if(L.noPf.includes(k)){ g.fillStyle='#666'; g.font='7.5px Arial'; g.fillText('tanpa peron',cx,Y(y)-9); } }
-  else for(const [k,y,xa,xb] of G.SP){ const cx=X((xa+xb)/2), cy=Y(y);
-    g.fillStyle=P.box; g.fillRect(cx-17,cy-9,34,18); g.strokeStyle=P.boxLine; g.lineWidth=1.5; g.strokeRect(cx-17,cy-9,34,18);
-    g.fillStyle=P.txt; g.font='700 12px ui-monospace,Consolas,monospace'; g.fillText(rom(k),cx,cy+1);
-    if(L.noPf.includes(k)){ g.fillStyle=P.mut; g.font='10px system-ui'; g.fillText('tanpa peron',cx,cy-view.sy*0.3); } }
   // sinyal muka: berdiri di petak pendekat sebelum sinyal masuk, di sisi kanan arah jalan KA; dinamai M + nama sinyal masuknya
   const distant=pid=>{ const q=sigXY({id:pid,kind:'entry'}), a=-(q.l-15), pt=(u,v)=>[q.x+q.ux*u+q.rx*v,q.y+q.uy*u+q.ry*v], r=routeFrom(pid), ok=r&&!r.tl&&sigOK(pid)&&!!routeFrom(r.def.end);
     const c=S.panelOff?LED_OFF:ok?'#18ff40':'#ffe600'; let [x,y]=pt(a,0);
-    if(P.panel){ g.fillStyle='#1a1a1a'; g.beginPath(); g.arc(x,y,5,0,7); g.fill(); g.fillStyle=c; g.beginPath(); g.arc(x,y,2.9,0,7); g.fill(); }
-    else { g.strokeStyle='#cfcfcf'; g.lineWidth=1.2; g.beginPath(); g.moveTo(...pt(a,0)); g.lineTo(...pt(a-10,0)); g.moveTo(...pt(a-10,-4)); g.lineTo(...pt(a-10,4)); g.stroke();
-      g.fillStyle='#111'; g.beginPath(); g.arc(x,y,4.6,0,7); g.fill(); g.strokeStyle='#9a9a9a'; g.lineWidth=.8; g.stroke(); g.fillStyle=c; g.beginPath(); g.arc(x,y,3,0,7); g.fill(); }
-    [x,y]=pt(a-3,11.5); g.fillStyle=P.panel?'#222':'#cfcfcf'; g.font='700 7.5px Arial'; g.textAlign='center'; g.fillText('M'+sigLabel(pid),x,y); };
+    g.fillStyle='#1a1a1a'; g.beginPath(); g.arc(x,y,5,0,7); g.fill(); g.fillStyle=c; g.beginPath(); g.arc(x,y,2.9,0,7); g.fill();
+    [x,y]=pt(a-3,11.5); g.fillStyle='#222'; g.font='700 7.5px Arial'; g.textAlign='center'; g.fillText('M'+sigLabel(pid),x,y); };
   // portal, arah blok
   g.font='600 11px system-ui';
   for(const pid in L.portals){ const n=G.N[pid], st=G.N[G.STUBS[pid]]; const nb=(L.kotak||{})[pid]||nbName(n.nb);
-    if(P.panel){   // tombol ujung lintas: bulat besar + segitiga arah, nama tetangga kecil, lampu panah arah blok
+    {   // tombol ujung lintas: bulat besar + segitiga arah, nama tetangga kecil, lampu panah arah blok
       const y=Y(st.y), s=n.side==='w'?-1:1, bxc=X(st.x)+s*14, hv=hoverIs('P',pid)||selDest('P',pid), tx=bxc+s*16;
       g.fillStyle='#f4f4ef'; g.beginPath(); g.arc(bxc,y,11,0,7); g.fill(); g.strokeStyle=hv?PNL_HI:'#111'; g.lineWidth=3.2; g.stroke();
       g.fillStyle='#111'; g.beginPath(); g.moveTo(bxc+s*5.5,y); g.lineTo(bxc-s*3.5,y-5.5); g.lineTo(bxc-s*3.5,y+5.5); g.closePath(); g.fill();
@@ -1457,23 +1452,7 @@ g.fillStyle=P.swTxt; g.textAlign='center'; g.font='8px Arial'; g.fillText(sw.no,
         g.fillStyle=lc; g.beginPath(); g.moveTo(ax+d*6,ay); g.lineTo(ax-d*4,ay-3.5); g.lineTo(ax-d*4,ay+3.5); g.closePath(); g.fill();
         g.fillStyle=bk.putus||stt==='occ'?'#b01010':(stt==='aman'?'#11782f':(stt==='free'?'#444':P.warn)); g.font='600 8.5px Arial'; g.fillText(lab,tx+s*22,ay); }
       if(n.role!=='out' && !isYard(pid)) distant(pid);
-      continue; }
-    const txt=P.real?(n.role==='in'?'':n.role==='out'?'KE ':'⇄ ')+nb.toUpperCase():(n.role==='in'?'dari ':n.role==='out'?'ke ':'⇄ ')+nb;
-    if(P.real) g.font='700 10.5px Arial,sans-serif';
-    const x=X(st.x)+(n.side==='w'?-4:4), y=Y(st.y), dirOut=n.side==='w'?-1:1;
-    g.textAlign=n.side==='w'?'right':'left'; g.fillStyle=n.role==='out'?P.out:P.txt;
-    if(n.role!=='in'){ const w=g.measureText(txt).width+12; const bx=n.side==='w'?x-w+4:x-4; const fs=g.fillStyle; g.fillStyle=P.bg; g.fillRect(bx,y-10,w,20); g.fillStyle=fs; g.strokeStyle=hoverIs('P',pid)||selDest('P',pid)?'#f0a830':P.stub; g.lineWidth=1.5; g.strokeRect(bx,y-10,w,20); n._box=[bx,y-10,w,20]; }
-    g.fillText(txt,x+(n.side==='w'?-2:2),y);
-    const bk=blkOf(pid);
-    if(bk){ const stt=n.role==='in'?bk.in.st:(n.role==='out'?bk.out.st:(bk.out.st!=='free'?bk.out.st:bk.in.st));
-      const lab=bk.putus?'BLOK PUTUS':({free:'blok bebas',req:'minta aman…',aman:'AMAN',occ:'petak terisi',wm:'kirim warta masuk'}[stt]||stt);
-      const col=bk.putus?(blink?'#ff5964':P.mut):({free:P.mut,req:P.warn,aman:'#3fb950',occ:P.occ,wm:P.warn}[stt]||P.mut);
-      g.fillStyle=col; g.font='600 10px system-ui'; g.fillText('■ '+lab,x+(n.side==='w'?-2:2),y+(n.role==='in'?13:16)); g.font='600 11px system-ui';
-      // segitiga arah blok di ujung stub
-      const ax=X(st.x)+ (n.side==='w'?6:-6), outward=n.role==='out'||(n.role==='both'&&bk.out.st!=='free'), d=outward?dirOut:-dirOut;
-      g.beginPath(); g.moveTo(ax+d*5,y); g.lineTo(ax-d*4,y-5); g.lineTo(ax-d*4,y+5); g.closePath(); g.fill(); }
-    if(n.role!=='out' && !isYard(pid)){ distant(pid); g.font='600 11px system-ui'; }
-  }
+    } }
   // KA yang akan datang
   g.font='11px system-ui';
   for(const pid in L.portals){ const n=G.N[pid]; if(n.role==='out') continue;
@@ -1482,8 +1461,7 @@ g.fillStyle=P.swTxt; g.textAlign='center'; g.font='8px Arial'; g.fillText(sw.no,
     const nxt=S.trains.filter(t=>t.fromP===pid && t.stage==='wait' && (bk?((bk.in.train===t&&bk.in.st==='occ')||t.preDep):S.now>=t.spawnT-600)).sort((a,b)=>a.spawnT-b.spawnT)[0];
     if(nxt){ const st=G.N[G.STUBS[pid]]; g.fillStyle=P.warn; g.textAlign=n.side==='w'?'right':'left';
       const m=Math.max(0,Math.ceil((nxt.spawnT-S.now)/60));
-      if(P.panel){ const s=n.side==='w'?-1:1; g.font='700 9px Arial'; g.fillText('KA '+nxt.no+(nxt.ls?' Ls':'')+' · '+m+' mnt',X(st.x)+s*30,Y(st.y)+(below?15:-18)); g.font='11px system-ui'; continue; }
-      g.fillText('▶ KA '+nxt.no+(nxt.ls?' Ls':'')+' · '+m+' mnt',X(st.x)+(n.side==='w'?-4:4),Y(st.y)+(below?27:-14)); }
+      const s=n.side==='w'?-1:1; g.font='700 9px Arial'; g.fillText('KA '+nxt.no+(nxt.ls?' Ls':'')+' · '+m+' mnt',X(st.x)+s*30,Y(st.y)+(below?15:-18)); }
   }
   // kereta (rangkaian bersegmen)
   for(const t of units()){ if(!t.path||t.stage==='wait'||t.stage==='done') continue;
@@ -1491,7 +1469,7 @@ g.fillStyle=P.swTxt; g.textAlign='center'; g.font='8px Arial'; g.fillText(sw.no,
     for(let i=0;i<t.path.cum.length;i++) if(t.path.cum[i]>tail && t.path.cum[i]<head) pts.push(t.path.pts[i]);
     pts.push(posAt(t.path,head));
     const sisa=t.len.n-t._pc.length, lbl=String(t.no)+(sisa>0&&t._pc.length?' +'+sisa:'');   // +n = ruas rangkaian yang masih (atau sudah) di luar tepi denah
-    if(P.panel){   // rangkaian cukup LED merah; nomor KA di jendela putih dekat kepala
+    {   // rangkaian cukup LED merah; nomor KA di jendela putih dekat kepala
       const pq=t._pc, hd=pq[pq.length-1]||posAt(t.path,head), md=pq[pq.length>>1]||posAt(t.path,(head+tail)/2), txt=lbl+(t.ls?' Ls':'');
       const dir=arahX(t);
       g.font='700 10.5px Consolas,monospace'; const w=g.measureText(txt).width+10, by=t.kat==='lok'?Y(hd.y)+8:Y(hd.y)-view.sy*0.5-7;
@@ -1503,27 +1481,7 @@ g.fillStyle=P.swTxt; g.textAlign='center'; g.font='8px Arial'; g.fillText(sw.no,
       t._xy=[X(md.x),Y(md.y)];
       if(t.stage==='in' && t.belNeed && !t.belDone){ g.fillStyle=blink?'#b07800':'#6a4a00'; g.font='12px system-ui'; g.fillText('🔔',dir>0?bx-11:bx+w+11,by+7); }
       if(t.stage==='platform' && canS40(t)===null){ g.fillStyle=(now/350|0)%2?'#18c040':'#0d7a28'; g.beginPath(); g.arc(bx+w/2,by-9,7,0,7); g.fill(); g.strokeStyle='#111'; g.lineWidth=1; g.stroke(); g.fillStyle='#fff'; g.font='700 8px system-ui'; g.fillText('40',bx+w/2,by-8.5); }
-      continue; }
-    if(P.real){ const md=t._pc[t._pc.length>>1]||posAt(t.path,(head+tail)/2); const txt=lbl;
-      g.font='700 11px Consolas,monospace'; const w=g.measureText(txt).width+10, tk=G.TR[t.track], diam=tk&&md.x>tk.xw-.1&&md.x<tk.xe+.1&&Math.abs(md.y-tk.y)<.1, cxk=diam?Math.max(X(tk.xw)+58+w/2,Math.min(X(tk.xe)-58-w/2,X(md.x))):X(md.x), bx=cxk-w/2, by=t.kat==='lok'||t.stage==='approach'&&arahX(t)<0?Y(md.y)+7:Y(md.y)-view.sy*0.5-6;   // datang dari kanan: sinyal masuk ada di atas rel, nomor KA di bawahnya
-      g.fillStyle='#000'; g.fillRect(bx,by,w,13); g.strokeStyle='#d0d0d0'; g.lineWidth=1; g.strokeRect(bx+.5,by+.5,w-1,12);
-      g.fillStyle='#ff3a3a'; g.textAlign='center'; g.fillText(txt,cxk,by+7);
-      const dir=arahX(t); g.fillStyle='#fff'; g.beginPath(); const ax=bx+(dir>0?w+3:-3), ay=by+6.5; g.moveTo(ax+dir*5,ay); g.lineTo(ax,ay-4); g.lineTo(ax,ay+4); g.closePath(); g.fill();
-      t._xy=[cxk,Y(md.y)];
-      if(t.stage==='in' && t.belNeed && !t.belDone){ g.fillStyle=blink?'#ffe600':'#806f00'; g.font='12px system-ui'; g.fillText('🔔',cxk+w/2+14,by+7); }
-      if(t.stage==='platform' && canS40(t)===null){ g.fillStyle=(now/350|0)%2?'#22e04a':'#0d7a28'; g.beginPath(); g.arc(cxk,by-9,7,0,7); g.fill(); g.fillStyle='#fff'; g.font='700 8px system-ui'; g.fillText('40',cxk,by-8.5); }
-      continue; }
-    g.lineCap='butt'; g.lineJoin='round';
-    g.strokeStyle=P.grid?'#1d1d1d':'#0d1117'; g.lineWidth=11; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(X(p.x),Y(p.y)):g.moveTo(X(p.x),Y(p.y))); g.stroke();
-    g.strokeStyle=KCOL[t.kat]||'#f0a830'; g.lineWidth=8; g.setLineDash([view.sx*1.05,2]); g.stroke(); g.setLineDash([]); g.lineCap='round';
-    const h=pts[pts.length-1]; g.fillStyle='#fff'; g.beginPath(); g.arc(X(h.x),Y(h.y),3,0,7); g.fill();
-    const mid=posAt(t.path,(head+tail)/2); g.fillStyle=P.txt; g.font='700 11px system-ui'; g.textAlign='center';
-    g.fillText(lbl+(t.ls?' Ls':''),X(mid.x),Y(mid.y)+view.sy*(t.kat==='lok'?-.3:.3));
-    t._xy=[X(mid.x),Y(mid.y)];
-    if(t.stage==='in' && t.belNeed && !t.belDone){ g.fillStyle=blink?'#e3b341':'#8a6d1f'; g.font='12px system-ui'; g.fillText('🔔',X(mid.x),Y(mid.y)-view.sy*0.34); }
-    if(t.stage==='platform' && canS40(t)===null){ g.fillStyle=(now/350|0)%2?'#3fb950':'#1a7f37'; g.beginPath(); g.arc(X(mid.x),Y(mid.y)-view.sy*0.32,7,0,7); g.fill();
-      g.fillStyle='#fff'; g.font='700 8px system-ui'; g.fillText('40',X(mid.x),Y(mid.y)-view.sy*0.32+0.5); }
-  }
+    } }
   // sinyal
   for(const sig of signals()){ const n=G.N[sig.id]; const r=routeFrom(sig.id);
     const col=sigCol(sig), bad=(S.fail[sig.id]>S.now)||S.needTrks[sig.id];
@@ -1531,7 +1489,7 @@ g.fillStyle=P.swTxt; g.textAlign='center'; g.font='8px Arial'; g.fillText(sw.no,
     // nama sinyal keluar segaris di belakang tiang, nama sinyal masuk di sisi luar
     const tag=(back,out)=>{ if(two){ const [x,y]=pt(-back/2,out); g.textAlign='center'; g.fillText(sigLabel(sig.id),x,y); } else { const [x,y]=pt(-back-4,0); g.textAlign=p.ux>0?'right':'left'; g.fillText(sigLabel(sig.id),x,y+.5); } g.textAlign='center'; };
     const mark=(t,c)=>{ const [x,y]=pt(-4,two?21:12); g.fillStyle=c; g.fillText(t,x,y); };
-    if(P.panel){   // kelompok lampu sinyal + tombol sinyal bulat putih (titik klik)
+    {   // kelompok lampu sinyal + tombol sinyal bulat putih (titik klik)
       const lc=two?['#ff2a1a','#ffc21a','#2fe05a']:['#ff2a1a','#2fe05a'];
       const lit=col==='#ff5964'?0:col==='#e3b341'?1:col==='#3fb950'?(two?2:1):-1;
       const hw=lc.length*7+4;   // rumah lampu di belakang tombol, sejajar rel
@@ -1548,35 +1506,190 @@ g.fillStyle=P.swTxt; g.textAlign='center'; g.font='8px Arial'; g.fillText(sw.no,
       g.font='700 8.5px Arial';
       if(r && r.tl) mark('TL '+Math.ceil(r.tl-S.now)+'s',P.warn); else if(S.tks[sig.id]) mark('TKS','#c01010');
       if(S.tur[sig.id]){ const [x,y]=pt(12,0); g.fillStyle='#0a6fa0'; g.fillText('U',x,y); }
-      continue; }
-    // layar VDU: lampu paling dekat ke sambungan rel di muka wesel, lalu tombol kotak, lalu kaki tiang
-    const R0=4.2, bk=two?17:9.5, ft=two?22:14.5;
-    g.strokeStyle='#cfcfcf'; g.lineWidth=1.2; g.beginPath(); g.moveTo(...pt(0,0)); g.lineTo(...pt(-ft,0)); g.moveTo(...pt(-ft,-4.5)); g.lineTo(...pt(-ft,4.5)); g.stroke();
-    { const [x,y]=pt(-bk,0); g.save(); g.translate(x,y); g.rotate(Math.atan2(p.uy,p.ux)); g.fillStyle='#1b1b1b'; g.fillRect(-3,-3,6,6); g.strokeStyle=S.sel===sig.id||hoverIs('S',sig.id)?'#ffe600':'#e0e0e0'; g.lineWidth=1; g.strokeRect(-3,-3,6,6); g.restore(); }
-    (two?[-9,0]:[0]).forEach(u=>{ const [x,y]=pt(u,0); g.fillStyle='#111'; g.beginPath(); g.arc(x,y,R0+.6,0,7); g.fill(); g.strokeStyle='#9a9a9a'; g.lineWidth=.8; g.stroke();
-      g.fillStyle=u?'#3a3a3a':(col==='#ff5964'?'#ff2020':(col==='#3fb950'?'#18ff40':(col==='#e3b341'?'#ffe600':col))); g.beginPath(); g.arc(x,y,R0-.6,0,7); g.fill(); });
-    g.fillStyle='#fff'; g.font='700 8px Arial'; tag(ft,11.5);
-    if(S.sel===sig.id && (now/300|0)%2){ g.strokeStyle='#ffe600'; g.lineWidth=2; g.beginPath(); g.arc(p.x,p.y,9,0,7); g.stroke(); }
-    if(bad && blink){ g.strokeStyle='#ff8c00'; g.lineWidth=2; g.beginPath(); g.arc(p.x,p.y,9,0,7); g.stroke(); }
-    if(S.emg[sig.id]>S.now || S.bms[sig.id]>S.now){ const [x,y]=pt(13,0); g.fillStyle=blink?'#ffffff':'#9da5ae'; g.beginPath(); g.moveTo(x,y-4.5); g.lineTo(x-5,y+4); g.lineTo(x+5,y+4); g.closePath(); g.fill(); }
-    g.font='700 9px Arial';
-    if(r && r.tl) mark('TL '+Math.ceil(r.tl-S.now)+'s','#ffe600'); else if(S.tks[sig.id]) mark('TKS','#ff2020');
-    if(S.tur[sig.id]){ const [x,y]=pt(12,0); g.fillStyle='#3fd0ff'; g.fillText('U',x,y); }
-  }
+    } }
   // tujuan yang mungkin
   if(S.sel){ const R=RT(S.sel)||{}, pv=hoverRoute(); g.strokeStyle='#f0a83088'; g.lineWidth=2; g.setLineDash([4,4]);
     if(pv){ g.save(); g.setLineDash([]); g.strokeStyle='#f0a830'; g.lineWidth=3; for(const k of pv.edges){ g.beginPath(); G.E[k].line.pts.forEach((p,i,q)=>i&&!lompat(q[i-1],p)?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1]))); g.stroke(); } g.restore(); }
     for(const id of S.via){ const b=G.SW[id]._b; if(b){ g.save(); g.setLineDash([]); g.strokeStyle='#ffe600'; g.lineWidth=2.5; g.strokeRect(b[0]-7,b[1]-7,14,14); g.restore(); } }
     for(const end in R){ if(!pickRoute(S.sel,end,S.via)) continue; const n=G.N[end]; if(n.kind==='ts') for(const [k,y,xa,xb] of G.SP) if(k===n.k) g.strokeRect(X(xa)+4,Y(y)-9,X(xb)-X(xa)-8,18); }
     g.setLineDash([]); }
-  if(P.real){ const w=Math.min(330,view.W*0.3), h=84, x0=view.W-w-12, y0=view.H-h-10, a=S.alarms.slice(-4).reverse();
-    g.fillStyle='#000'; g.fillRect(x0,y0,w,h); g.strokeStyle='#cfcfcf'; g.lineWidth=1; g.strokeRect(x0+.5,y0+.5,w,h);
-    g.fillStyle='#d8d8d8'; g.fillRect(x0+1,y0+1,w-1,13); g.fillStyle='#111'; g.font='700 9px Arial'; g.textAlign='left'; g.fillText('Alarm',x0+5,y0+8);
-    g.fillStyle='#aaa'; g.font='8px Arial'; g.fillText('Waktu',x0+6,y0+22); g.fillText('Kejadian',x0+56,y0+22);
-    a.forEach((al,i)=>{ g.fillStyle=al.ack?'#9a9a9a':(blink?'#ff4040':'#ff9a9a'); g.fillText(hhmmss(al.t||S.now),x0+6,y0+35+i*12);
-      let m=al.msg||al.type; while(g.measureText(m).width>w-62&&m.length>4) m=m.slice(0,-2); g.fillText(m,x0+56,y0+35+i*12); }); }
   if(S.panelOff){ g.fillStyle='#000000aa'; g.fillRect(0,0,view.W,view.H); g.fillStyle='#ff5964'; g.font='700 18px system-ui'; g.textAlign='center';
-    g.fillText('PANEL MATI — baterai habis. Tekan Genset di konsol.',view.W/2,view.H/2); }
+    g.fillText('PANEL MATI: baterai habis. Tekan GENSET.',view.W/2,view.H/2); }
+}
+// ===================== LAYAR VDU =====================
+// Susunan dan lambang mengikuti foto layar pelayanan PPKA Stasiun Barru, Yogyakarta, dan Lempuyangan (kiriman pengguna, Des 2026).
+// Meja Yogyakarta dan Lempuyangan memandang ke selatan: timur di kiri, sepur I paling atas.
+const BALIK=new Set(['YK','YK1','LPN']);
+const VC={rel:'#eceef0',abu:'#8a8b90',isi:'#ff2a14',kunci:'#ffe600',lidah:'#ffb51e',biru:'#1515ee',hijau:'#1ee84a',mati:'#85868c',gelap:'#17171b'};
+let T=null;   // letak setiap lambang pada ukuran papan yang sekarang
+const isLangsir=id=>{ const n=G.N[id]; return n.kind==='portal'?isYard(id):isGd(G.L,n.k); };
+function ukurVdu(wrap){
+  const L=G.L, fx=BALIK.has(L.code)?-1:1, tk=[0,1].map(()=>({a:1e9,b:-1e9})); let xa=1e9, xb=-1e9;
+  const titik=p=>{ const t=tk[tingkat(L,p[1])]; t.a=Math.min(t.a,p[1]); t.b=Math.max(t.b,p[1]); xa=Math.min(xa,p[0]); xb=Math.max(xb,p[0]); };
+  for(const k in G.E) G.E[k].line.pts.forEach(titik); for(const d of G.deco) for(const p of d){ titik(p.a); titik(p.b); }
+  const ada=tk.filter(t=>t.b>=t.a), cw=wrap.clientWidth, ch=wrap.clientHeight, W0=cw<1100?1180:cw, jd=56, pad=2.5*ada.length, baris=ada.reduce((n,t)=>n+t.b-t.a,0)+pad;
+  const sx0=Math.min((W0-72)/(xb-xa),34), sy0=Math.max(29,Math.min((ch-jd*ada.length-4)/baris,2.1*sx0)), z=zoom, sx=sx0*z, sy=sy0*z;
+  const perlu=(jd*ada.length+baris*sy0+4)*z, W=W0*z, H=Math.max(ch,perlu), sisa=ada.length>1?0:(H-perlu)*.4, dpr=window.devicePixelRatio||1, ml=(W-(xb-xa)*sx)/2;
+  let y=0; for(const t of ada){ t.y0=y; const at=y+jd*z+sisa+1.05*sy; t.o=fx>0?at-t.a*sy:at+t.b*sy; y=t.y1=at+(t.b-t.a+1.45)*sy; }
+  cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+'px'; cv.style.height=H+'px'; ctx.setTransform(dpr,0,0,dpr,0,0);
+  view={sx,sy,fx,ox:fx>0?ml-xa*sx:ml+xb*sx,oy:0,W,H,tk,ada};
+  tataVdu(z*Math.max(.94,Math.min(sx0/19,sy0/33,1.45)));
+}
+// Panjang bagian ruas s yang berada di dalam kotak r (diperlebar d)
+function dalamKotak(s,r,d){ let a=0,b=1; const dx=s[2]-s[0], dy=s[3]-s[1];
+  for(const [p,q] of [[-dx,s[0]-r[0]+d],[dx,r[2]+d-s[0]],[-dy,s[1]-r[1]+d],[dy,r[3]+d-s[1]]]){ if(!p){ if(q<0) return 0; } else { const t=q/p; if(p<0) a=Math.max(a,t); else b=Math.min(b,t); } }
+  return b>a?(b-a)*Math.hypot(dx,dy):0; }
+// Letak lambang dihitung sekali setiap ukuran papan berubah: tiap lambang mencoba beberapa tempat dan mengambil yang tidak menutupi rel atau lambang lain.
+function tataVdu(k){
+  const L=G.L, g=ctx, lw=Math.max(4*zoom,view.sy*.15), kotak=[], ruas=[], F=(px,b=700)=>b+' '+(px*k).toFixed(2)+'px Arial,Helvetica,sans-serif';
+  T={k,lw,F,rel:[],deco:[],buntu:[],sambung:[],lidah:{},sig:{},muka:{},sp:[],w:{},pb:{},nama:[],ujung:[],lab:[],jpl:[]};
+  const lebar=(t,f)=>{ g.font=f; return g.measureText(t).width; }, P=p=>[X(p[0]),Y(p[1])];
+  const luas=r=>{ let n=0; for(const b of kotak){ const w=Math.min(r[2],b[2])-Math.max(r[0],b[0]), h=Math.min(r[3],b[3])-Math.max(r[1],b[1]); if(w>0&&h>0) n+=w*h; }
+    for(const s of ruas) n+=dalamKotak(s,r,lw/2)*lw; return n+Math.max(0,3-r[0],r[2]-view.W+3)*60; };
+  T.luas=luas;
+  const pilih=c=>{ let j=null, m=1e9; for(const q of c){ const n=q.r.reduce((a,r)=>a+luas(r),0); if(n<m-.5){ m=n; j=q; } if(n<1) break; } kotak.push(...j.r); j.n=m; return j; };
+  const kt=(x,y,w,h)=>[x-w/2,y-h/2,x+w/2,y+h/2];
+  // --- rel: potongan sirkuit; ujung di wesel mencatat kaki yang diwakilinya
+  const potong=(line,f0,f1)=>{ const {pts,cum}=line, Lg=cum[cum.length-1]||1, u0=f0*Lg, u1=f1*Lg, o=[]; let r=null;
+    for(let i=1;i<pts.length;i++){ const a=cum[i-1], b=cum[i], l=b-a; if(!l){ r=null; continue; } const s=Math.max(a,u0), e=Math.min(b,u1); if(e-s<1e-6) continue; const at=u=>P([pts[i-1][0]+(pts[i][0]-pts[i-1][0])*(u-a)/l,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*(u-a)/l]);
+      if(!r) o.push(r=[at(s)]); r.push(at(e)); }
+    return o; };
+  const sela=1.4*k;
+  for(const e of Object.values(G.E)){ const pts=e.line.pts; for(let i=1;i<pts.length;i++) if(!lompat(pts[i-1],pts[i])) ruas.push([...P(pts[i-1]),...P(pts[i])]);
+    const yard=e.stub&&isYard(e.a), bg=e.stub&&!yard?G.PC[e.k].map((p,i)=>({...p,i,pc:1})):G.SEC[e.k].list.map((p,i)=>({...p,i}));
+    bg.forEach((p,j)=>{ const rr=potong(e.line,p.f0,p.f1); rr.forEach((r,q)=>T.rel.push({k:e.k,i:p.i,pc:p.pc,abu:yard,r,
+      g0:q?0:j?sela:G.N[e.a].kind==='ts'?sela:0, g1:q<rr.length-1?0:j<bg.length-1?sela:G.N[e.b].kind==='ts'?sela:0, s0:!q&&!j&&G.SW[e.a]?[e.a,e.b]:null, s1:q===rr.length-1&&j===bg.length-1&&G.SW[e.b]?[e.b,e.a]:null})); }); }
+  for(const d of G.deco){ const r=[P(d[0].a)]; for(const p of d){ const q=P(p.a), t=r[r.length-1]; if(Math.hypot(q[0]-t[0],q[1]-t[1])>1) r.push(q); r.push(P(p.b)); } T.deco.push(r); for(let i=1;i<r.length;i++) ruas.push([...r[i-1],...r[i]]); }
+  const arah=(id,b)=>{ const e=G.E[G.ek(id,b)], q=G.PC[e.k], p=e.a===id?q[0].b:q[q.length-1].a, n=P([G.N[id].x,G.N[id].y]), m=P(p), l=Math.hypot(m[0]-n[0],m[1]-n[1])||1; return [(m[0]-n[0])/l,(m[1]-n[1])/l,l]; };
+  const sek=(id,b)=>{ const e=G.E[G.ek(id,b)]; return [e.k,e.a===id?0:G.SEC[e.k].list.length-1]; };
+  for(const id in G.N){ const n=G.N[id], ad=G.adj[id]||[]; if(!ad.length||n.kind==='stub') continue; const p=P([n.x,n.y]);
+    if(ad.length===1&&n.kind!=='portal'&&!T.deco.some(r=>[r[0],r[r.length-1]].some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<2))){ const v=arah(id,ad[0]); T.buntu.push([p[0],p[1],v[0],v[1]]); }
+    if(ad.length===2&&!G.SW[id]&&n.kind!=='ts'){ const [a,b]=ad.map(x=>arah(id,x)); T.sambung.push({s:sek(id,ad[0]),stub:G.E[G.ek(id,ad[0])].stub,p:[[p[0]+a[0]*3,p[1]+a[1]*3],p,[p[0]+b[0]*3,p[1]+b[1]*3]]}); } }
+  // --- tombol sinyal, ujung lintas, dan nomor sepur menempati relnya
+  const sg=signals();
+  for(const s of sg){ const n=G.N[s.id], m=s.kind==='entry'?G.N[G.STUBS[s.id]]:G.N['T'+n.k+(n.end==='w'?'e':'w')], p=P([n.x,n.y]); let ux=p[0]-X(m.x), uy=p[1]-Y(m.y); if(n.kind==='ts'&&n.y!==m.y){ ux=(n.end==='w'?-1:1)*view.fx; uy=0; }
+    const l=Math.hypot(ux,uy)||1; ux/=l; uy/=l; T.sig[s.id]={id:s.id,entry:s.kind==='entry',x:p[0],y:p[1],ux,uy,rx:-uy,ry:ux,l,lg:isLangsir(s.id)}; kotak.push(kt(p[0],p[1],11*k,11*k)); }
+  for(const pid in L.portals){ const n=G.N[pid], f=G.N[G.STUBS[pid]], a=P([n.x,n.y]), b=P([f.x,f.y]), l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, d=[(b[0]-a[0])/l,(b[1]-a[1])/l], yd=isYard(pid), c=yd?[(a[0]*.35+b[0]*.65),(a[1]*.35+b[1]*.65)]:b;
+    T.ujung.push({pid,x:c[0],y:c[1],d,yd,role:n.role}); kotak.push(kt(c[0],c[1],yd?11*k:16*k,yd?11*k:14*k)); T.pb[pid]=[kt(c[0],c[1],24*k,24*k)]; }
+  const md=[[],[]]; for(const [q,y,a,b] of G.SP) if(!isMid(L,q)) md[tingkat(L,y)].push((a+b)/2);
+  const tgh=md.map(a=>a.sort((x,y)=>x-y)[a.length>>1]);
+  for(const [q,y,a,b] of G.SP){ if(isMid(L,q)) continue; const m=tgh[tingkat(L,y)], c=m<a+2.5||m>b-2.5?(a+b)/2:m, t=String(rom(q)), w=Math.max(20*k,lebar(t,F(11.5))+9*k), h=16*k, x=X(c), yy=Y(y), np=L.noPf.includes(q)&&!isGd(L,q), lb=q+'2T', lwd=lebar(lb+(np?' · tanpa peron':''),F(7.6));
+    T.sp.push({k:q,x,y:yy,w,h,t,lb,np,xa:Math.min(X(a),X(b)),xb:Math.max(X(a),X(b)),e:G.ek('T'+q+'w','T'+q+'e')}); kotak.push(kt(x,yy,w,h),kt(x,yy+h/2+5.2*k,lwd,8*k)); }
+  // --- sinyal: rumah lampu di sisi kanan arah jalan KA, kepala lampu sejajar tombolnya
+  const bingkai=(a,u0,u1,v0,v1)=>{ const q=[[u0,v0],[u1,v0],[u0,v1],[u1,v1]].map(([u,v])=>[a.x+a.ux*u+a.rx*v,a.y+a.uy*u+a.ry*v]); return [Math.min(...q.map(p=>p[0])),Math.min(...q.map(p=>p[1])),Math.max(...q.map(p=>p[0])),Math.max(...q.map(p=>p[1]))]; };
+  const v0=lw/2+1.6*k, tg=9.6*k;
+  const taruh=(a,t,bel,dep,geser)=>{ const w=lebar(t,F(7.8)), at=(u,v)=>[a.x+a.ux*u+a.rx*v,a.y+a.uy*u+a.ry*v], c=[];
+    for(const s of geser){ const m=(dep-bel)/2-s*k; for(const [u,v] of [[m+(a.ux?bel*.12:0),v0+tg+5.4*k],[-bel-s*k-w/2-3*k,v0+tg/2],[dep-s*k+w/2+3*k,v0+tg/2]]){ let p=at(u,v); if(Math.abs(a.uy)>.3) p=at(m,v0+tg+w/2+2*k); c.push({r:[bingkai(a,-bel-s*k,dep-s*k,v0,v0+tg),kt(p[0],p[1],w,7.6*k)],s:s*k,p}); } }
+    return pilih(c); };
+  for(const s of sg){ const a=T.sig[s.id], t=sigLabel(s.id); Object.assign(a,{t},taruh(a,t,(a.lg?13:25)*k,(a.lg?8:11.5)*k,[0,5,10,15,20,26,32,-5,-10])); a.v=v0+tg/2; }
+  for(const s of sg){ const a=T.sig[s.id]; if(!a.entry||a.lg) continue; const t='M'+a.t, j=Math.max(30*k,a.l-9*k), b={...a,x:a.x-a.ux*j,y:a.y-a.uy*j}; T.muka[s.id]=Object.assign(b,{t},taruh(b,t,10*k,5*k,[0,-5,-10,5,10,15]),{v:v0+tg/2}); }
+  // --- wesel: dua titik dan nomor di sisi luar, tombol biru di sisi kaki belok
+  for(const id in G.SW){ const sw=G.SW[id], n=G.N[id], p=P([n.x,n.y]), vt=arah(id,sw.toe), a=arah(id,sw.n), b=arah(id,sw.r), si=v=>vt[0]*v[1]-vt[1]*v[0], bel=Math.abs(si(a))>Math.abs(si(b))?a:b, q=si(bel)>0?1:-1, nb=[-vt[1]*q,vt[0]*q];
+    T.lidah[id]={p,t:vt,n:a,r:b,st:sek(id,sw.toe),sn:sek(id,sw.n),sr:sek(id,sw.r)};
+    const t=sw.no, w=Math.max(13*k,lebar(t,F(7.8))), h=14.5*k, c=[];
+    for(const sis of [-1,1]) for(const u of sis<0?[0,-6,6,-12,12,-18,18,24]:[12,18,24,30,-18,-26]){ const r=lw/2+Math.abs(nb[0])*w/2+Math.abs(nb[1])*h/2+1.2*k, x=p[0]+nb[0]*sis*r+vt[0]*u*k, y=p[1]+nb[1]*sis*r+vt[1]*u*k; c.push({r:[kt(x,y,w,h)],x,y,at:y<p[1]?-1:1}); }
+    const d=pilih(c), c2=[]; for(const sis of [1,-1]) for(const [u,r] of [[5,8],[10,8],[5,12],[10,12],[15,9],[20,10],[26,10],[0,13],[32,9],[32,13],[38,9],[-6,13],[-12,14],[-20,14],[44,10]]){ const x=p[0]+nb[0]*sis*(lw/2+r*k)+vt[0]*u*k, y=p[1]+nb[1]*sis*(lw/2+r*k)+vt[1]*u*k; c2.push({r:[kt(x,y,10*k,10*k)],x,y}); }
+    T.w[id]={t,d,b:pilih(c2)}; sw._b=[T.w[id].b.x,T.w[id].b.y]; }
+  // --- nama arah di ujung lintas: belah ketupat hubungan blok, nama stasiun, dan keadaan petak
+  for(const u of T.ujung){ const n=G.N[u.pid], t=((L.kotak||{})[u.pid]||nbName(n.nb)).toUpperCase(), kiri=u.d[0]<0, wn=lebar(t,F(9.4)), c=[], ujX=X(G.N[G.STUBS[u.pid]].x);
+    if(u.yd){ const h=10*k, d=kiri?-1:1; c.push({r:[kt(ujX+d*(wn/2+4*k),u.y,wn+2*k,h)],x:ujX+d*(wn/2+4*k),y:u.y}); for(const dy of [-13,13,-22,24]) for(const dx of [4,-8,-20,-34,-48,-62,-76]) c.push({r:[kt(u.x+d*dx*k,u.y+dy*k,wn+2*k,h)],x:u.x+d*dx*k,y:u.y+dy*k}); const j=pilih(c); T.nama.push({pid:u.pid,t,yd:1,x:j.x,y:j.y}); T.pb[u.pid].push(j.r[0]); continue; }
+    const w=Math.max(wn+15*k,104*k), h=22*k, x0=kiri?ujX-7*k:ujX+7*k-w, tet=T.ujung.some(o=>o!==u&&!o.yd&&Math.sign(o.d[0])===Math.sign(u.d[0])&&u.y-o.y>0&&u.y-o.y<view.sy*1.3), sis=tet?[1,-1]:[-1,1];
+    for(const s of sis) for(const j of [0,9,18,24,30]){ const y=u.y+s*(lw/2+4*k+h/2+j*k); c.push({r:[[x0,y-h/2,x0+w,y+h/2]],y}); }
+    const j=pilih(c); T.nama.push({pid:u.pid,t,x:kiri?x0+2*k:x0+w-2*k,y:j.y,kiri}); T.pb[u.pid].push(j.r[0]); }
+  if(L.lipat!=null){ const sb=new Set(); for(const [q,y,a,b] of G.SP){ if(!isMid(L,q)) continue; const ti=tingkat(L,y), x=ti?a:b, d=(ti?-1:1)*view.fx, ex=X(x), ey=Y(y); T.ujung.push({mid:q,x:ex,y:ey,d:[d,0],role:'both'}); kotak.push(kt(ex,ey,16*k,14*k));
+      const w1=lebar(String(rom(q)),F(8)); T.lab.push({t:[String(rom(q))],x:(X(a)+X(b))/2,y:ey+lw/2+6*k,f:F(8)}); kotak.push(kt((X(a)+X(b))/2,ey+lw/2+6*k,w1,8*k));
+      if(sb.has(ti)) continue; const t=(L.judul.slice().sort((p,r)=>p[1]-r[1])[1-ti]||[])[2]||'', w=lebar(t,F(9.4)), c=[]; for(const s of [-1,1]) for(const j of [0,10,20]) for(const dx of [0,14,28]) c.push({r:[kt(ex+(d<0?1:-1)*(w/2-6*k+dx*k),ey+s*(12+j)*k,w,10*k)],x:ex+(d<0?1:-1)*(w/2-6*k+dx*k),y:ey+s*(12+j)*k});
+      const j=pilih(c); sb.add(ti); T.lab.push({t:[t],x:j.x,y:j.y,f:F(9.4)}); } }
+  // --- perlintasan sebidang: garis tegak terputus di antara rel, kotak putih bernama di ujungnya
+  for(const [x,nm,no,yy] of L.jpl||[]){ const ys=[], es=[]; for(const e of Object.values(G.E)){ const q=e.line.pts; for(let i=1;i<q.length;i++){ const [a,b]=[q[i-1],q[i]]; if(lompat(a,b)||Math.min(a[0],b[0])>x||Math.max(a[0],b[0])<x||a[0]===b[0]) continue; const v=a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]); if(yy&&(v<yy[0]-.3||v>yy[1]+.3)) continue; ys.push(Y(v)); es.push(e.k); } }
+    if(!ys.length) continue; ys.sort((a,b)=>a-b); const sx=X(x), t='JPL'+(no?' '+no:''), w=lebar(t,F(8))+12*k, w2=lebar(nm,F(7.4,400)), a=ys[0], b=ys[ys.length-1], c=[];
+    for(const [s,y0] of [[1,b],[-1,a]]) for(const j of [.95,.75,1.25,1.6,2]){ const y=y0+s*j*view.sy; c.push({r:[kt(sx,y,w,12*k),kt(sx,y+s*11*k,w2,8*k)],s,y}); }
+    T.jpl.push({x:sx,ys,es:[...new Set(es)],t,nm,w,...pilih(c)}); }
+  // --- nama rel di luar pelayanan meja
+  const lb=[]; let lewat=null; for(const [x,y,t] of L.label){ if(L.lipat!=null&&(/[◀▶]/.test(t)||lewat===x)){ lewat=x; continue; } const q=lb[lb.length-1]; if(q&&Math.abs(q.x-x)<.01&&Math.abs(q.y1-y)<.5){ q.t.push(t); q.y1=y; } else lb.push({x,y,y1:y,t:[t]}); }
+  for(const q of lb){ const f=F(8.6), w=Math.max(...q.t.map(t=>lebar(t,f))), h=q.t.length*10*k, x=X(q.x), y=Y((q.y+q.y1)/2), c=[]; for(const [dx,dy] of [[0,0],[0,6],[0,-6],[0,12],[0,-12],[20,0],[-20,0],[40,0],[-40,0],[20,10],[-20,10],[20,-10],[-20,-10],[0,22],[0,-22],[60,0],[-60,0]]) c.push({r:[kt(x+dx*k,y+dy*k,w,h)],x:x+dx*k,y:y+dy*k}); const j=pilih(c); T.lab.push({t:q.t,x:j.x,y:j.y,f}); }
+  for(const j of T.jpl){ const s=view.sy, ys=[j.s>0?j.ys[0]-s*.75:j.y,...j.ys,j.s>0?j.y:j.ys[j.ys.length-1]+s*.75], tepi=lw/2+4*k; j.seg=[];   // garis JPL terputus di rel dan di belakang tulisan
+    for(let i=1;i<ys.length;i++){ let q=[[ys[i-1]+(i>1?tepi:0),ys[i]-(i<ys.length-1?tepi:0)]]; for(const b of kotak) if(b[0]<j.x+3*k&&b[2]>j.x-3*k) q=q.flatMap(([a,z])=>b[1]-2*k>=z||b[3]+2*k<=a?[[a,z]]:[[a,b[1]-2*k],[b[3]+2*k,z]]); j.seg.push(...q.filter(([a,z])=>z-a>4)); } }
+}
+const SISI={dalam:[[0,-3],[0,3],[0,-14],[0,14],[0,0]]}; SISI.muka=[...SISI.dalam.slice(0,4),[20,-3],[20,3],[36,-3],[36,3],[52,-3],[52,3],[0,0]];   // letak kotak nomor KA terhadap rel: [geser ke arah emplasemen, jarak dari rel]
+function drawVdu(g){
+  const L=G.L, {k,lw,F}=T, C=VC, now=performance.now(), kedip=(now/400|0)%2, so=secOcc(), po=pcOcc(), alat=S.tool, alatW=alat&&['TKW','TKGW','TBKW','TBW','TWT'].includes(alat);
+  const teks=(t,x,y,f,c)=>{ g.font=f; g.fillStyle=c||'#fff'; g.fillText(t,x,y); }, kotak=(x,y,w,h)=>{ g.beginPath(); g.rect(x-w/2,y-h/2,w,h); }, bulat=(x,y,r)=>{ g.beginPath(); g.arc(x,y,r,0,7); };
+  const garis=(p,c,w)=>{ g.strokeStyle=c; g.lineWidth=w; g.beginPath(); p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])); g.stroke(); };
+  g.fillStyle=THEMES.vdu.bg; g.fillRect(0,0,view.W,view.H); g.lineCap='butt'; g.lineJoin='miter'; g.textAlign='center'; g.textBaseline='middle';
+  // judul
+  const jd=L.lipat!=null?L.judul.slice().sort((a,b)=>a[1]-b[1]).map(j=>j[2]):[LAYOUTS[S.code].name];
+  view.ada.forEach((t,i)=>{ const y=t.y0+15*zoom, f='700 '+15.5*zoom+'px Arial,Helvetica,sans-serif'; if(i){ g.fillStyle='#3b3b42'; g.fillRect(0,Math.round(t.y0),view.W,1); } teks('STASIUN',view.W/2,y,f); teks((jd[i]||'').toUpperCase(),view.W/2,y+17*zoom,f); });
+  // keadaan sirkuit: 2 terisi, 1 terkunci rute, 0 bebas
+  const lepas=(e,i)=>{ const p=po[e]; if(!p) return false; return G.PC[e].every((q,j)=>!q.sec.includes(i)||p[j]===3); };
+  const sta=(e,i,pc)=>pc?(po[e]&&po[e][i]===2?2:S.lock[e]&&!(po[e]&&po[e][i]===3)?1:0):so[e]&&so[e][i]?2:S.lock[e]&&!lepas(e,i)?1:0, wr=(s,abu)=>s===2?C.isi:s===1?C.kunci:abu?C.abu:C.rel;
+  // perlintasan sebidang: kuning selama rute atau KA melintasinya
+  for(const j of T.jpl){ const tutup=j.es.some(e=>S.lock[e]||so[e]); g.strokeStyle='#7f8085'; g.lineWidth=3*k; g.beginPath(); for(const [a,b] of j.seg){ g.moveTo(j.x,a); g.lineTo(j.x,b); } g.stroke();
+    g.fillStyle=tutup?C.kunci:'#f1f1ee'; kotak(j.x,j.y,j.w,12*k); g.fill(); teks(j.t,j.x,j.y+.5,F(8),'#111'); teks(j.nm,j.x,j.y+j.s*11*k,F(7.4,400),'#a9aaaf'); }
+  // rel
+  for(const r of T.deco) garis(r,C.abu,lw*.8);
+  if(L.tt){ const [tx,ty]=L.tt, q=S.trains.map(t=>t.lk).find(q=>q&&q.st===5&&q.tm), R1=view.sy*.36, a=q?Math.PI*Math.min(1,Math.max(0,1-(q.tm-S.now)/T_PUTAR)):0, cx=Math.cos(a)*R1, cy=Math.sin(a)*R1, x=X(tx), y=Y(ty);   // turntable: jembatannya berputar 180° selama lokomotif di atasnya
+    bulat(x,y,R1+2); g.fillStyle=THEMES.vdu.bg; g.fill(); g.strokeStyle=C.abu; g.lineWidth=1.5*k; g.stroke(); garis([[x-cx,y-cy],[x+cx,y+cy]],q?C.isi:C.abu,lw*.8); if(q){ g.fillStyle='#fff'; bulat(x-cx*.7,y-cy*.7,2); g.fill(); } }
+  const bukan=s=>{ if(!s) return 0; const w=G.SW[s[0]]; return s[1]===(w.pos==='n'?w.r:w.n)?view.sy*.2:0; };   // kaki wesel yang tidak dituju lidah digambar terputus
+  for(const q of T.rel){ const a=q.g0+bukan(q.s0), b=q.g1+bukan(q.s1), r=q.r.slice(); if(a){ const [p,n]=r, l=Math.hypot(n[0]-p[0],n[1]-p[1])||1; r[0]=[p[0]+(n[0]-p[0])*a/l,p[1]+(n[1]-p[1])*a/l]; } if(b){ const m=r.length, p=r[m-1], n=r[m-2], l=Math.hypot(n[0]-p[0],n[1]-p[1])||1; r[m-1]=[p[0]+(n[0]-p[0])*b/l,p[1]+(n[1]-p[1])*b/l]; }
+    garis(r,wr(sta(q.k,q.i,q.pc),q.abu),lw); }
+  for(const q of T.sambung){ const i=q.stub?(q.s[1]?G.PC[q.s[0]].length-1:0):q.s[1]; garis(q.p,wr(sta(q.s[0],i,q.stub&&!isYard(G.E[q.s[0]].a))),lw); }
+  for(const id in T.lidah){ const w=T.lidah[id], n=G.SW[id].pos==='n', v=n?w.n:w.r, a=sta(...w.st), b=sta(...(n?w.sn:w.sr)), l=Math.min(view.sy*.32,v[2]*.9), c=a===2||b===2?C.isi:a===1&&b===1?C.kunci:C.lidah; garis([[w.p[0]+w.t[0]*2.5,w.p[1]+w.t[1]*2.5],w.p,[w.p[0]+v[0]*l,w.p[1]+v[1]*l]],c,lw); }
+  for(const [x,y,ux,uy] of T.buntu) garis([[x-uy*5.5*k,y+ux*5.5*k],[x+uy*5.5*k,y-ux*5.5*k]],C.abu,2.6*k);
+  // ujung lintas
+  for(const u of T.ujung){ const pl=u.pid?hoverIs('P',u.pid)||selDest('P',u.pid):S.sel&&Object.keys(RT(S.sel)||{}).some(e=>G.N[e].kind==='ts'&&G.N[e].k===u.mid), c=pl?(kedip?C.kunci:'#fff'):'#fff', d=Math.sign(u.d[0])||1; g.save(); g.translate(u.x,u.y); g.scale(d,1);
+    if(u.yd){ kotak(0,0,10*k,10*k); g.fillStyle=c; g.fill(); g.strokeStyle='#5d5e63'; g.lineWidth=1.3*k; const a=2.2*k; g.beginPath(); g.moveTo(-a,-a); g.lineTo(a,a); g.moveTo(a,-a); g.lineTo(-a,a); g.stroke(); }
+    else if(u.role==='in'){ g.fillStyle=c; bulat(0,0,6*k); g.fill(); g.fillStyle='#0c0c0e'; bulat(0,0,2.5*k); g.fill(); }
+    else { const a=6*k; g.fillStyle=c; g.beginPath(); g.moveTo(-a,-a); g.lineTo(a*.4,-a); g.lineTo(a*1.35,0); g.lineTo(a*.4,a); g.lineTo(-a,a); g.closePath(); g.fill(); g.strokeStyle='#0c0c0e'; g.lineWidth=1.9*k; g.beginPath(); g.moveTo(-a*.35,-a*.5); g.lineTo(a*.35,0); g.lineTo(-a*.35,a*.5); g.stroke(); }
+    g.restore(); }
+  // nomor sepur
+  const RTs=S.sel?RT(S.sel)||{}:{}, tuju=S.sel?new Set(Object.keys(RTs).filter(e=>G.N[e].kind==='ts'&&pickRoute(S.sel,e,S.via)).map(e=>G.N[e].k)):null;
+  for(const q of T.sp){ const s=sta(q.e,0), c=s===2?C.isi:s===1?C.kunci:'#f2f3f4'; g.fillStyle=c; kotak(q.x,q.y,q.w,q.h); g.fill(); g.fillStyle=C.gelap; kotak(q.x,q.y,q.w-4.4*k,q.h-4.4*k); g.fill(); teks(q.t,q.x,q.y+.6*k,F(11.5));
+    if(tuju&&tuju.has(q.k)||hoverIs('T',q.k)||hover&&hover.t==='T'&&hover.k===q.k){ g.strokeStyle=C.lidah; g.lineWidth=1.6*k; kotak(q.x,q.y,q.w+5*k,q.h+5*k); g.stroke(); }
+    if(q.np){ g.font=F(7.6); const a=g.measureText(q.lb).width, b=g.measureText(' · tanpa peron').width, x=q.x-(a+b)/2; g.textAlign='left'; teks(q.lb,x,q.y+q.h/2+5.2*k,F(7.6),'#e6e7e9'); teks(' · tanpa peron',x+a,q.y+q.h/2+5.2*k,F(7.6,400),'#a9aaaf'); g.textAlign='center'; } else teks(q.lb,q.x,q.y+q.h/2+5.2*k,F(7.6),'#e6e7e9'); }
+  // wesel
+  for(const id in T.w){ const w=T.w[id], x=S.swx[id]||{}, sw=G.SW[id], h=14.5*k, yd=w.d.y-w.d.at*(h/2-3.2*k), yt=w.d.y+w.d.at*(h/2-4*k), kunci=[sw.toe,sw.n,sw.r].some(b=>S.lock[G.ek(id,b)]);
+    g.fillStyle=x.ganjal?(kedip?C.isi:'#5a1a12'):x.langgar?(kedip?'#e54cff':'#4a1a52'):x.tbwT?(kedip?C.kunci:'#5a5210'):'#fff'; bulat(w.d.x-3.3*k,yd,2.8*k); g.fill();
+    g.fillStyle=x.kancing?C.isi:kunci?C.kunci:'#fff'; bulat(w.d.x+3.3*k,yd,2.8*k); g.fill(); teks(w.t,w.d.x,yt,F(7.8));
+    const sr=S.via&&S.via.includes(id), hv=hoverIs('W',id)||alatW; g.fillStyle=C.biru; kotak(w.b.x,w.b.y,8*k,8*k); g.fill(); g.strokeStyle=sr||hv?C.kunci:x.kancing?C.isi:'#d4d7ff'; g.lineWidth=(sr?2.4:1.5)*k; g.stroke(); }
+  // sinyal
+  const rumah=(a,f)=>{ g.save(); g.transform(a.ux,a.uy,a.rx,a.ry,a.x+a.rx*a.v-a.ux*a.s,a.y+a.ry*a.v-a.uy*a.s); g.strokeStyle='#f0f1f3'; g.lineWidth=1.15*k; f(); g.restore(); };
+  const kaki=(u)=>{ g.beginPath(); g.moveTo(u,0); g.lineTo(u-3*k,0); g.moveTo(u-3*k,-3.8*k); g.lineTo(u-3*k,3.8*k); g.stroke(); }, kapsul=(u0,u1)=>{ const h=9.2*k; g.fillStyle='#0b0b0d'; g.beginPath(); g.roundRect(u0,-h/2,u1-u0,h,h/2); g.fill(); g.stroke(); }, lampu=(u,c)=>{ g.fillStyle=c; bulat(u,0,2.85*k); g.fill(); };
+  for(const id in T.muka){ const a=T.muka[id], r=routeFrom(id), ok=r&&!r.tl&&sigOK(id)&&!!routeFrom(r.def.end); rumah(a,()=>{ kapsul(-5*k,5*k); lampu(0,S.panelOff?C.mati:ok?C.hijau:C.kunci); kaki(-5*k); }); teks(a.t,a.p[0],a.p[1],F(7.8),'#cfd0d4'); }
+  for(const id in T.sig){ const a=T.sig[id], col=sigCol({id,kind:a.entry?'entry':'exit'}), r=routeFrom(id), rusak=(S.fail[id]>S.now)||S.needTrks[id], mrh=col==='#ff5964', am=col==='#3fb950'?C.hijau:col==='#e3b341'?C.kunci:null, drt=S.emg[id]>S.now||S.bms[id]>S.now;
+    const pl=S.sel===id?(now/300|0)%2:hoverIs('S',id)||alat&&!alatW;
+    kotak(a.x,a.y,10*k,10*k); g.fillStyle=S.sel===id||pl?C.kunci:rusak&&kedip?'#ff8c00':'#f2f3f4'; if(S.sel===id&&!pl) g.fillStyle='#f2f3f4'; g.fill(); g.fillStyle='#0c0c0e'; bulat(a.x,a.y,3.4*k); g.fill();
+    rumah(a,()=>{
+      if(a.lg){ kapsul(-8*k,8*k); lampu(-3*k,mrh?C.isi:C.mati); g.strokeStyle=am?'#fff':'#b3b4b9'; g.lineWidth=(am?2.6:1.5)*k; g.beginPath(); g.moveTo(1*k,-3*k); g.lineTo(5*k,3*k); g.stroke(); g.strokeStyle='#f0f1f3'; g.lineWidth=1.15*k; kaki(-8*k); return; }
+      kapsul(-11.5*k,11.5*k); lampu(6.6*k,am||C.mati); lampu(0,mrh?C.isi:C.mati);
+      g.fillStyle=drt?(kedip?'#fff':'#c9cad0'):C.mati; g.beginPath(); g.moveTo(-3.6*k,0); g.lineTo(-9*k,-2.9*k); g.lineTo(-9*k,2.9*k); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(-11.5*k,0); g.lineTo(-14*k,0); g.stroke(); g.beginPath(); g.rect(-21.6*k,-3.8*k,7.6*k,7.6*k); g.stroke(); g.beginPath(); g.moveTo(-20.2*k,-2.4*k); g.lineTo(-15.4*k,2.4*k); g.stroke(); kaki(-21.6*k); });
+    const tb=r&&r.tl?['TL '+Math.ceil(r.tl-S.now),C.kunci]:S.tks[id]?['TKS',C.isi]:S.tur[id]?['TUR','#3fd0ff']:null; g.font=F(7.8);
+    if(!tb) teks(a.t,a.p[0],a.p[1],F(7.8)); else { const w=g.measureText(a.t+' ').width, w2=g.measureText(tb[0]).width, x=a.p[0]-(w+w2)/2; g.textAlign='left'; teks(a.t,x,a.p[1],F(7.8)); teks(tb[0],x+w,a.p[1],F(7.8),tb[1]); g.textAlign='center'; } }
+  // nama arah dan keadaan petak
+  for(const q of T.nama){ const hv=hoverIs('P',q.pid)||selDest('P',q.pid); if(q.yd){ teks(q.t,q.x,q.y,F(9.4),hv?C.kunci:'#fff'); continue; }
+    const n=G.N[q.pid], b=blkOf(q.pid), st=!b?'free':n.role==='in'?b.in.st:n.role==='out'?b.out.st:b.out.st!=='free'?b.out.st:b.in.st, wn=b&&b.putus?(kedip?C.isi:'#5a1a12'):({free:C.mati,req:kedip?C.kunci:C.mati,aman:C.hijau,occ:C.isi,wm:kedip?C.kunci:C.mati})[st]||C.mati;
+    const nx=n.role==='out'?null:S.trains.filter(t=>t.fromP===q.pid&&t.stage==='wait'&&(b?((b.in.train===t&&b.in.st==='occ')||t.preDep):S.now>=t.spawnT-600)).sort((x,y)=>x.spawnT-y.spawnT)[0];
+    const ket=nx?'KA '+nx.no+(nx.ls?' Ls':'')+' · '+Math.max(0,Math.ceil((nx.spawnT-S.now)/60))+' mnt':b&&b.putus?'blok putus':(n.role==='in'?'masuk: ':n.role==='out'?'keluar: ':'')+({free:'bebas',req:'minta aman',aman:'AMAN',occ:'terisi',wm:'kirim warta masuk'}[st]||st);
+    const s=q.kiri?1:-1, dx=q.x+s*4.5*k, y1=q.y-5.4*k; g.fillStyle=wn; g.beginPath(); g.moveTo(dx-5.4*k,y1); g.lineTo(dx,y1-3.9*k); g.lineTo(dx+5.4*k,y1); g.lineTo(dx,y1+3.9*k); g.closePath(); g.fill(); g.strokeStyle='#d7d8dc'; g.lineWidth=1*k; g.stroke();
+    g.textAlign=q.kiri?'left':'right'; teks(q.t,q.x+s*13*k,y1+.4*k,F(9.4),hv?C.kunci:'#fff'); teks(ket,q.x,q.y+5.6*k,F(8.6,nx||st==='aman'?700:400),nx||st==='req'||st==='wm'?C.kunci:st==='aman'?C.hijau:st==='occ'||b&&b.putus?'#ff6a55':'#b4b5ba'); g.textAlign='center'; }
+  for(const q of T.lab) q.t.forEach((t,i)=>teks(t,q.x,q.y+(i-(q.t.length-1)/2)*10*k,q.f));
+  // nomor KA pada sirkuit yang ditempatinya
+  const isiSp={};
+  for(const t of units()){ if(!t.path||t.stage==='wait'||t.stage==='done') continue; const pc=t._pc, m=pc[pc.length>>1]||posAt(t.path,t.s-t.len.u/2), sisa=t.len.n-pc.length, txt=t.no+(sisa>0&&pc.length?' +'+sisa:''), dir=arahX(t);
+    const w=(g.font=F(9.6),g.measureText(txt).width)+15*k, h=13*k, q=T.sp.find(q=>q.k===t.track&&Math.abs(Y(m.y)-q.y)<2&&X(m.x)>q.xa-2&&X(m.x)<q.xb+2); let x=X(m.x), y=Y(m.y);
+    if(q){ const n=isiSp[q.k]=(isiSp[q.k]||0)+1, kanan=n%2===1, tepi=q.w/2+w/2+3*k; x=q.x+(kanan?1:-1)*tepi; if(x+w/2>q.xb-7*k||x-w/2<q.xa+7*k){ x=Math.max(q.xa+w/2,Math.min(q.xb-w/2,q.x)); y=q.y-q.h/2-h/2-2*k; } }
+    else { x=Math.max(w/2+2,Math.min(view.W-w/2-2,x)); let n=1e9, x1=x, y1=y; const dl=(x<view.W/2?1:-1)*k; for(const [d,v] of t.stage==='approach'?SISI.muka:SISI.dalam){ const xx=x+d*dl, yy=v?y+Math.sign(v)*(lw/2+h/2)+v*k:y, m=(v?T.luas([xx-w/2,yy-h/2,xx+w/2,yy+h/2]):70)*(t._sisi===d*100+v?.6:1); if(m<n-.5){ n=m; x1=xx; y1=yy; t._s1=d*100+v; if(m<1) break; } } t._sisi=t._s1; x=x1; y=y1; }   // di sisi rel yang lapang, atau menumpang di rel
+    g.fillStyle='#0b0b0d'; kotak(x,y,w,h); g.fill(); g.strokeStyle=C.isi; g.lineWidth=1.3*k; g.stroke(); teks(txt,x-dir*4*k,y+.6*k,F(9.6)); g.fillStyle='#fff'; const ax=x+dir*(w/2-7*k); g.beginPath(); g.moveTo(ax+dir*4*k,y); g.lineTo(ax,y-3*k); g.lineTo(ax,y+3*k); g.closePath(); g.fill();
+    t._xy=[x,y]; const bx=x-dir*(w/2+8*k);
+    if(t.stage==='in'&&t.belNeed&&!t.belDone){ g.fillStyle=kedip?C.kunci:'#6d6410'; bulat(bx,y,6*k); g.fill(); teks('BEL',bx,y+.4*k,F(5.4),'#111'); }
+    if(t.stage==='platform'&&canS40(t)===null){ g.fillStyle=(now/350|0)%2?'#22e04a':'#0d7a28'; bulat(bx,y,7*k); g.fill(); teks('40',bx,y+.4*k,F(8),'#fff'); } }
+  // rute yang akan terbentuk dan wesel yang harus dilewati
+  if(S.sel){ const pv=hoverRoute(); if(pv){ g.globalAlpha=.75; for(const e of pv.edges) for(const q of T.rel) if(q.k===e) garis(q.r,C.lidah,lw*.5); g.globalAlpha=1; } }
+  const al=S.alarms.filter(a=>!a.ack||S.now-(a.t||0)<900).slice(-4).reverse();
+  if(al.length){ const w=Math.min(330,view.W*.3), h=22+al.length*13, x0=view.W-w-10, y0=view.H-h-8; g.fillStyle='#000'; g.fillRect(x0,y0,w,h); g.strokeStyle='#cfcfcf'; g.lineWidth=1; g.strokeRect(x0+.5,y0+.5,w-1,h-1); g.fillStyle='#d6d5cf'; g.fillRect(x0+1,y0+1,w-2,14); g.textAlign='left'; teks('Alarm',x0+6,y0+8.5,'700 10px Arial','#111');
+    al.forEach((a,i)=>{ const c=a.ack?'#a5a6ab':kedip?'#ff4a35':'#ff9d90', y=y0+23+i*13; teks(hhmmss(a.t||S.now),x0+6,y,'10px Arial',c); let m=a.msg||a.type; g.font='10px Arial'; while(g.measureText(m).width>w-66&&m.length>4) m=m.slice(0,-2); teks(m,x0+58,y,'10px Arial',c); }); g.textAlign='center'; }
+  if(S.panelOff){ g.fillStyle='#000000b8'; g.fillRect(0,0,view.W,view.H); teks('PANEL MATI: baterai habis. Tekan GENSET.',view.W/2,view.H/2,'700 18px Arial','#ff5a45'); }
 }
 function sigCol(sig){ const r=routeFrom(sig.id); let col='#ff5964';
   if(r && !r.tl && sigOK(sig.id)){ if(sig.kind==='entry'){ const fwd=routeFrom(r.def.end); col=fwd&&!fwd.tl&&sigOK(fwd.def.start)?'#3fb950':'#e3b341'; } else col='#3fb950'; }
@@ -1594,9 +1707,10 @@ function signals(){ const out=[];
   for(const [k] of G.L.tracks) for(const e of ['w','e']) if(G.routes['T'+k+e]||isGd(G.L,k)&&G.L.gudang.badug&&e==='e') out.push({id:'T'+k+e,kind:'exit',dir:e==='w'?-1:1});   // ujung buntu tidak bersinyal
   return out; }
 // Letak sinyal: tepat di sambungan rel sebelum wesel pertama yang dilindunginya, di sisi KANAN rel menurut arah jalan KA (u = arah jalan, r = kanan).
-function sigXY(sig){ const n=G.N[sig.id], m=sig.kind==='entry'?G.N[G.STUBS[sig.id]]:G.N['T'+n.k+(n.end==='w'?'e':'w')], P=THEMES[S&&S.theme];
+function sigXY(sig){ if(!isPanel()) return T.sig[sig.id];
+  const n=G.N[sig.id], m=sig.kind==='entry'?G.N[G.STUBS[sig.id]]:G.N['T'+n.k+(n.end==='w'?'e':'w')], d=12, b=7;
   let ux=X(n.x)-X(m.x), uy=Y(n.y)-Y(m.y); if(n.kind==='ts'&&n.y!==m.y){ ux=n.end==='w'?-1:1; uy=0; }   // petak dua tingkat
-  const l=Math.hypot(ux,uy)||1, d=P&&P.panel?12:10.5, b=P&&P.panel?7:6; ux/=l; uy/=l;
+  const l=Math.hypot(ux,uy)||1; ux/=l; uy/=l;
   return {x:X(n.x)-ux*b-uy*d, y:Y(n.y)-uy*b+ux*d, ux,uy,rx:-uy,ry:ux,l}; }
 
 // ===================== INPUT =====================
@@ -1613,12 +1727,14 @@ function pickVia(id){ const no=G.SW[id].no, i=S.via.indexOf(id); if(i>=0){ S.via
   if(!Object.keys(RT(S.sel)||{}).some(e=>pickRoute(S.sel,e,[...S.via,id]))){ flash('Dari '+sigName(S.sel)+' tidak ada lintasan lewat '+[...S.via.map(w=>G.SW[w].no),no].join(' dan '),'w'); return; }
   S.via.push(id); setHint(); }
 function hit(mx,my){
+  const pn=isPanel(), di=(r,p)=>mx>=r[0]-p&&mx<=r[2]+p&&my>=r[1]-p&&my<=r[3]+p;
   for(const sig of signals()){ const p=sigXY(sig); if(Math.hypot(mx-p.x,my-p.y)<11) return {t:'S',id:sig.id}; }
   for(const id in G.SW){ const b=G.SW[id]._b; if(b && Math.abs(mx-b[0])<8 && Math.abs(my-b[1])<8) return {t:'W',id}; }
+  if(!pn){ for(const id in T.sig) if(di(T.sig[id].r[0],2)) return {t:'S',id}; for(const id in T.w) if(di(T.w[id].d.r[0],1)) return {t:'W',id}; }
   for(const k of [...lokUnits(),...S.trains.filter(gdZig).map(t=>({_xy:t._xy,sig:t.gd.sig,st:1}))]) if(!S.sel&&lokNunggu(k)&&k._xy&&Math.abs(mx-k._xy[0])<26&&Math.abs(my-k._xy[1])<view.sy*.45) return {t:'S',id:k.sig};   // klik lokomotif = pilih sinyal di depannya
   for(const t of S.trains){ if(t.stage!=='platform'||!t._xy) continue; if(Math.abs(mx-t._xy[0])<60 && Math.abs(my-t._xy[1])<view.sy*0.45) return {t:'K',id:t.id}; }
-  for(const pid in G.L.portals){ const b=G.N[pid]._box; if(b && mx>=b[0]&&mx<=b[0]+b[2]&&my>=b[1]&&my<=b[1]+b[3]) return {t:'P',id:pid}; }
-  for(const [k,y,xw,xe] of G.SP){ if(mx>X(xw)&&mx<X(xe)&&Math.abs(my-Y(y))<view.sy*0.35) return {t:'T',k}; }
+  for(const pid in G.L.portals){ const b=G.N[pid]._box; if(pn? b && mx>=b[0]&&mx<=b[0]+b[2]&&my>=b[1]&&my<=b[1]+b[3] : G.N[pid].role!=='in'&&T.pb[pid].some(r=>di(r,1))) return {t:'P',id:pid}; }
+  for(const [k,y,xw,xe] of G.SP){ if(mx>Math.min(X(xw),X(xe))&&mx<Math.max(X(xw),X(xe))&&Math.abs(my-Y(y))<view.sy*0.35) return {t:'T',k}; }
   return null; }
 cv.addEventListener('mousemove',e=>{ if(!G) return; const r=cv.getBoundingClientRect(); hover=hit(e.clientX-r.left,e.clientY-r.top); cv.style.cursor=hover?'pointer':'default'; setHint(); });
 cv.addEventListener('contextmenu',e=>{ e.preventDefault(); if(S){ S.sel=null; setHint(); } });
@@ -1626,7 +1742,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&S){ S.sel=null; if
 cv.addEventListener('click',e=>{ if(!G||!S) return; const r=cv.getBoundingClientRect(); onPick(hit(e.clientX-r.left,e.clientY-r.top)); });
 function onPick(h){
   if(!h){ S.sel=null; setHint(); return; }
-  if(S.tool){ const tool=S.tool; setTool(null); const m=doTool(tool,h); if(m) flash(m,'e'); updConsole(true); return; }
+  if(S.tool){ const tool=S.tool; setTool(null); const m=doTool(tool,h); if(m) flash(m,'e',SALAH); else pesan(BENAR+': '+tool+' dan '+(h.t==='W'?'wesel '+G.SW[h.id].no:'sinyal '+sigLabel(h.id))); updConsole(true); return; }
   if(h.t==='W'&&S.sel){ pickVia(h.id); return; }
   if(h.t==='W'){ flash('Untuk membalik wesel tekan TKW dulu, lalu klik wesel '+G.SW[h.id].no,'w'); return; }
   if(h.t==='K'){ const t=S.trains.find(x=>x.id===h.id);
@@ -1640,13 +1756,13 @@ function onPick(h){
       const n=G.N[h.id]; if((RT(S.sel)||{})[h.id]){ doSet(S.sel,h.id); return; } }
     if(!Object.keys(RT(h.id)||{}).length){ flash('Sinyal ini tidak punya rute','e'); return; }
     S.sel=h.id; S.via=[]; setHint(); return; }
-  if(!S.sel){ flash('Pilih sinyal awal dulu (lingkaran kecil)','w'); return; }
+  if(!S.sel){ flash('Pilih sinyal awal dulu (tombol di rel)','w'); return; }
   if(h.t==='T'){ const Q=RT(S.sel)||{}; const end=Object.keys(Q).find(x=>G.N[x].kind==='ts'&&G.N[x].k===h.k);
     if(!end){ flash('Sinyal ini tidak mengarah ke sepur '+R(h.k),'e'); return; } doSet(S.sel,end); return; }
   if(h.t==='P'){ doSet(S.sel,h.id); }
 }
-function doSet(a,b){ const cb=cmdBlock(), m=cb||trySetRoute(a,b,S.via); if(m){ flash(m+(cb?'':altHint(a,b,S.via)),'e'); return; }
-  const n=G.N[b]; log('Rute '+sigName(a)+' → '+tujuan(b)+' terbentuk'+(S.via.length?' lewat '+S.via.map(w=>G.SW[w].no).join(', '):''),'g'); S.sel=null; S.via=[];
+function doSet(a,b){ const cb=cmdBlock(), m=cb||trySetRoute(a,b,S.via); if(m){ flash(m+(cb?'':altHint(a,b,S.via)),'e',SALAH); return; }
+  const n=G.N[b]; log('Rute '+sigName(a)+' → '+tujuan(b)+' terbentuk'+(S.via.length?' lewat '+S.via.map(w=>G.SW[w].no).join(', '):''),'g'); S.sel=null; S.via=[]; pesan(BENAR+': '+sigLabel(a)+' ke '+tujuan(b));
   if(n.kind==='ts'){ const t=nextFrom(a);
     if(t && isThru(t)) flash('Perhatian: KA '+t.no+' berjalan langsung ke '+t.nextN+'. Rutenya lewat segitiga pembalik (tujuan: kotak arah '+t.nextN+'), bukan sepur '+R(n.k),'w');
     else if(t && !t.term && !hasWay(n.k,t.toP)) flash('Perhatian: sepur '+R(n.k)+' tidak tersambung ke '+t.nextN+' (tujuan KA '+t.no+'). Hapus rute dengan TPR bila keliru','w');
@@ -1662,10 +1778,12 @@ function applyEmg(id){ const m=doTool('TSD',{t:'S',id}); if(m) flash(m,'e'); }
 function sigName(id){ return sigName0(id)+' ('+sigLabel(id)+')'; }
 function sigName0(id){ const n=G.N[id]; if(n.kind==='portal') return 'masuk '+nbName(n.nb); if(isMid(G.L,n.k)) return 'masuk '+nbName(G.N[n.end==='w'?'MID_W':'MID_E'].nb)+' dari petak '+R(n.k); return 'keluar Sp '+R(n.k)+' '+mataAngin(n.end); }
 let flashT=-1e4, flashM='';
-function flash(m,c){ flashM=m; flashT=performance.now(); log(m,c); setHint(); }
+function pesan(m){ flashM=m; flashT=performance.now(); setHint(); }
+function flash(m,c,awal){ log(m,c); pesan(ik('triangle-alert')+' '+(awal?awal+' ':'')+m); }
+const BENAR='Pasangan tombol BENAR', SALAH='<b>Pasangan tombol SALAH.</b>';
 function setHint(){ const el=$('#hint'); if(!S){ return; }
   let t='';
-  if(performance.now()-flashT<2500) t=ik('triangle-alert')+' '+flashM;
+  if(performance.now()-flashT<2500) t=flashM;
   else if(S.tool) t='<b>'+S.tool+'</b> — '+TOOLS[S.tool]+'. (Esc batal)';
   else if(S.sel&&hover&&hover.t==='W') t='Klik untuk '+(S.via.includes(hover.id)?'membatalkan lewat':'membentuk rute lewat')+' wesel <b>'+G.SW[hover.id].no+'</b>, lalu klik tujuan';
   else if(S.sel&&hoverRoute()){ const d=hoverRoute(); t='Rute ke <b>'+tujuan(d.end)+'</b> lewat '+viaTxt(d); }
@@ -1846,7 +1964,7 @@ $('#pause').onclick=togglePause;
 $('#cons').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!S||S.ended) return;
   if(b.dataset.tool){ setTool(S.tool===b.dataset.tool?null:b.dataset.tool); return; }
   if(b.id==='c_alm') ackAlarms();
-  if(b.id==='c_pc'){ const old=S.pc.act; S.pc.act=old===1?2:1; if(S.pc.hang){ S.pc.hang=false; S.alarms.filter(a=>a.type==='pc').forEach(a=>a.ack=true); log('💻 Kendali dipindah ke PC-'+S.pc.act+' — interlocking normal','g'); } else log('💻 Kendali dipindah ke PC-'+S.pc.act,''); }
+  if(b.id==='c_pc1'||b.id==='c_pc2'){ const ke=+b.id[4]; if(ke===S.pc.act){ flash('PC-'+ke+' sedang memegang kendali','w'); return; } S.pc.act=ke; if(S.pc.hang){ S.pc.hang=false; S.alarms.filter(a=>a.type==='pc').forEach(a=>a.ack=true); log('💻 Kendali dipindah ke PC-'+S.pc.act+' — interlocking normal','g'); } else log('💻 Kendali dipindah ke PC-'+S.pc.act,''); }
   if(b.id==='c_log'){ if(!S.logger.ok){ S.logger={ok:true}; S.alarms.filter(a=>a.type==='logger').forEach(a=>a.ack=true); log('💾 Data logger dijalankan ulang','g'); } else log('Data logger berjalan normal',''); }
   if(b.id==='c_gen'){ const P=S.pw; if(P.pln) log('Listrik PLN normal, genset tidak diperlukan',''); else if(P.gen||P.genT) log('Genset sudah menyala / sedang dihidupkan',''); else { P.genT=S.now+10; log('⚡ Genset dihidupkan manual (±10 dtk)','w'); } }
   if(b.id==='c_bel') ringBel();
@@ -1857,20 +1975,16 @@ $('#cons').addEventListener('click',e=>{ const b=e.target.closest('button'); if(
 let lastConsT=0;
 function updConsole(force){ if(!S) return; if(!force&&performance.now()-lastConsT<400) return; lastConsT=performance.now();
   for(const k of ['pppr','ppsd','ppms','ppwd','ppwt']) $('#n_'+k).textContent=S[k];
-  $('#c_clk').textContent=hhmmss(S.now); const d=new Date(); $('#c_date').textContent=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2);
-  const hr=Math.floor((S.now%86400)/3600), day=hr>=6&&hr<18; $('#l_siang').textContent=day?'SIANG':'MALAM'; $('#l_siang').className='vl '+(day?'on-y':'');
-  $('#l_ppka').textContent=S.auto?'WARTA OTO':'WARTA MANUAL';
-  const un=S.alarms.some(a=>!a.ack); $('#c_alm').classList.toggle('alert',un);
-  $('#c_pc').textContent='PC-'+S.pc.act; $('#c_pc').classList.toggle('alert',S.pc.hang);
-  const putus=Object.values(S.blk).some(b=>b.putus); $('#l_blk').className='al '+(putus?'bad':'ok');
-  $('#c_log').className='al '+(S.logger.ok?'':'bad');
+  $('#c_clk').textContent=hhmmss(S.now); const d=new Date(); $('#c_date').textContent=pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();
+  const lampu=(id,c)=>{ const e=$('#'+id), w=c||''; if(e._w!==w){ if(e._w) e.classList.remove(e._w); if(w) e.classList.add(w); e._w=w; } }, P=S.pw;   // k kuning menyala, m merah berkedip, j jingga
+  const hr=Math.floor((S.now%86400)/3600); $('#l_siang').textContent=hr>=6&&hr<18?'SIANG':'MALAM';
+  lampu('l_ppka',S.auto?'k':''); lampu('c_alm',S.alarms.some(a=>!a.ack)?'m':'');
+  for(const n of [1,2]) lampu('c_pc'+n,S.pc.act===n&&S.pc.hang?'m':'k'); $('#c_pc1').style.textDecoration=S.pc.act===1?'underline':''; $('#c_pc2').style.textDecoration=S.pc.act===2?'underline':'';
   const sigBad=Object.keys(S.fail).some(id=>S.fail[id]>S.now)||Object.keys(S.needTrks).length>0, wesBad=Object.values(S.swx).some(x=>x.ganjal||x.langgar);
-  $('#a_sis').className='al '+(S.pc.hang||!S.logger.ok?'bad':''); $('#a_sin').className='al '+(sigBad?'bad':''); $('#a_wes').className='al '+(wesBad?'bad':'');
-  $('#a_cat').className='al '+(!S.pw.pln?'bad':'');
-  $('#l_pln').className='al '+(S.pw.pln?'ok':'bad'); $('#l_ups').className='al '+(S.pw.pln||S.pw.gen?'ok':'warn');
-  $('#c_gen').className='al '+(S.pw.gen?'ok':(!S.pw.pln&&!S.pw.genT?'bad':(S.pw.genT?'warn':'')));
-  $('#l_bat').textContent='BATERAI '+Math.round(S.pw.bat)+'%'; $('#l_bat').className='al '+(S.pw.bat<30?'bad':(S.pw.pln||S.pw.gen?'':'warn'));
-  $('#c_bel').classList.toggle('alert',S.trains.some(t=>t.belNeed&&!t.belDone)); }
+  lampu('c_log',S.logger.ok?'':'m'); lampu('a_sis',S.pc.hang||!S.logger.ok?'m':''); lampu('a_sin',sigBad?'m':''); lampu('a_wes',wesBad?'m':''); lampu('l_blk',Object.values(S.blk).some(b=>b.putus)?'m':'');
+  lampu('l_nor',P.pln?'k':''); lampu('a_cat',P.pln?'':'m'); lampu('l_pln',P.pln?'k':''); lampu('l_ups',P.pln||P.gen?'':'j'); lampu('c_gen',P.gen?'k':P.genT?'j':P.pln?'':'m');
+  $('#l_bat').textContent=P.bat>=100?'BATERE':'BATERE '+Math.round(P.bat)+'%'; lampu('l_bat',P.bat<30?'m':P.pln||P.gen?'':'j'); lampu('l_inv',S.panelOff?'m':'');
+  lampu('c_bel',S.trains.some(t=>t.belNeed&&!t.belDone)?'m':''); }
 // --- laci bawah
 let dTab='jadwal', lastDrwT=0;
 $('#drw').onclick=()=>{ const d=$('#drawer'); d.style.display=d.style.display==='none'?'flex':'none'; if(G) resize(); updDrawer(true); };
@@ -1914,7 +2028,7 @@ function updDrawer(force){
   if(dTab==='sistem'){ const occ=occMap(); const nOcc=Object.keys(occ).length; const fs=Object.keys(S.fail).filter(id=>S.fail[id]>S.now), tr=Object.keys(S.needTrks), sw=Object.keys(S.swx).filter(id=>S.swx[id].ganjal||S.swx[id].langgar||S.swx[id].kancing);
     const it=(t,v,ok)=>'<div><span class="mut">'+t+'</span><b style="color:'+(ok?'var(--ok)':'var(--bad)')+'">'+v+'</b></div>';
     h='<div class="sys">'+it('Interlocking','PC-'+S.pc.act+(S.pc.hang?' · TIDAK MERESPONS':' · normal'),!S.pc.hang)+it('Catu daya',S.pw.pln?'PLN 220 V normal':(S.pw.gen?'Genset':'Baterai '+Math.round(S.pw.bat)+'%'),S.pw.pln||S.pw.gen)+
-      it('Sinyal',fs.length||tr.length?fs.map(sigName).concat(tr.map(x=>sigName(x)+' (perlu TRKS)')).join(', '):'semua normal',!fs.length&&!tr.length)+
+      it('Sinyal',fs.length||tr.length?fs.map(sigName).concat(tr.map(x=>sigName(x)+' (perlu TBKS)')).join(', '):'semua normal',!fs.length&&!tr.length)+
       it('Wesel',sw.length?sw.map(id=>G.SW[id].no+' '+(S.swx[id].ganjal?'terganjal':S.swx[id].langgar?'terlanggar':'dikancing')).join(', '):'semua normal',!sw.some(id=>S.swx[id].ganjal||S.swx[id].langgar))+
       it('Sirkuit rel',nOcc+' seksi terisi',true)+it('Data logger',S.logger.ok?'merekam':'BERHENTI',S.logger.ok)+
       Object.values(S.blk).map(b=>it('Blok '+nbName(b.nb),(b.putus?'PUTUS · ':'')+'keluar: '+b.out.st+' · masuk: '+b.in.st,!b.putus)).join('')+
@@ -1925,7 +2039,7 @@ function updDrawer(force){
       ck('autoBel',S.opt.autoBel,'Bel kedatangan otomatis','bel berbunyi sendiri saat KA melewati sinyal masuk')+
       ck('fault',S.fault,'Gangguan acak','sinyal, wesel, listrik, blok, PC dan logger bisa gangguan sewaktu-waktu')+
       '<div style="margin-top:8px"><b>Tampilan panel</b><div style="display:flex;gap:12px;margin-top:4px">'+
-      ['vdu','terang'].map(v=>'<label class="opt" style="margin:0"><input type="radio" name="dth" data-opt="theme" value="'+v+'"'+(S.theme===v?' checked':'')+'> '+(v==='vdu'?'Layar VDU gelap':'Panel mimik CBI')+'</label>').join('')+'</div></div>'; }
+      ['vdu','terang'].map(v=>'<label class="opt" style="margin:0"><input type="radio" name="dth" data-opt="theme" value="'+v+'"'+(S.theme===v?' checked':'')+'> '+(v==='vdu'?'Layar VDU':'Panel mimik CBI')+'</label>').join('')+'</div></div>'; }
   B.innerHTML=h; }
 // --- skenario
 $('#skn').onclick=()=>{ if(!S) return; $('#k_rand').checked=S.fault;
