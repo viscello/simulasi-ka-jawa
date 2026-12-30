@@ -103,7 +103,7 @@
   .obc{display:flex;flex-direction:column;gap:1px} .obc .obk{font-size:12px;opacity:.82;text-transform:uppercase;letter-spacing:.04em} .obc b{font-size:16px;font-weight:700} .obc i{font-style:normal;font-size:13px;opacity:.92}
   .obpap b{color:#ffd34d}
   .obwait{opacity:.92} .obwarn{margin-top:10px;background:rgba(255,255,255,.14);border-radius:8px;padding:8px 10px;font-size:13px;display:flex;gap:6px;align-items:center}
-  body.naik .detstatus{display:none}
+  body.naik .detstatus,body.naik .maplibregl-user-location-dot,body.naik .maplibregl-user-location-accuracy-circle{display:none}
   /* daftar perhentian sebagai garis lintas: bagian yang sudah dilalui jingga, titik kecil = lewat langsung */
   .lintas td{border-bottom:0;padding:6px}
   .lintas td:first-child,.lintas th:first-child{width:28px;padding:0} .lintas td:first-child{position:relative}
@@ -120,6 +120,7 @@
   #alat{position:absolute;top:14px;right:14px;z-index:4;display:flex;align-items:center;gap:8px}
   #alat .btn,#menuBtn{box-shadow:var(--bayang);border-color:transparent}
   #runcount{display:flex;align-items:baseline;gap:7px;min-height:36px;padding:0 14px;background:var(--panel);border-radius:var(--r);box-shadow:var(--bayang);font-weight:500}
+  #runcount i{font-style:normal}
   #runcount b{font:700 22px/36px var(--fsc);font-variant-numeric:tabular-nums;color:var(--jam)}
   #clockbar{position:absolute;left:14px;right:14px;bottom:14px;z-index:4;display:flex;align-items:center;gap:10px;padding:10px 18px 10px 16px;background:var(--panel);border-radius:12px;box-shadow:var(--bayang)}
   #jamBtn{display:none} #jamBtn.on{background:var(--biru);color:#fff}
@@ -150,6 +151,7 @@
     #alat{top:12px;right:12px;gap:6px} #alat .btn span{display:none} #alat .btn{width:42px;padding:0}
     #runcount{min-height:42px;padding:0 11px} #runcount b{line-height:42px}
     #jamBtn{display:inline-flex}
+    #runcount i{display:none}
     #clockbar{left:8px;right:8px;bottom:8px;flex-wrap:wrap;padding:10px 12px;gap:8px;display:none}
     body.jamTampil #clockbar{display:flex}
     #garis{order:-1;flex:0 0 100%;margin:0}
@@ -180,7 +182,7 @@
   </div>
   <div id="map">
     <div id="alat">
-      <div id="runcount"><b id="rc">0</b> kereta berjalan</div>
+      <div id="runcount"><b id="rc">0</b><span><i>kereta </i>berjalan</span></div>
       <button class="btn" id="satBtn" title="Ganti peta dasar atau citra satelit" aria-label="Citra satelit"><svg class="ik" aria-hidden="true"><use href="#i-satellite"/></svg><span>Satelit</span></button>
       <button class="btn" id="temaBtn"></button>
       <button class="btn" id="jamBtn" title="Tampilkan jam dan kecepatan" aria-label="Jam dan kecepatan" aria-pressed="false"><svg class="ik" aria-hidden="true"><use href="#i-clock"/></svg></button>
@@ -431,8 +433,7 @@ function buildMap(){
       'icon-size':['interpolate',['linear'],['zoom'],6,0.55,10,0.85,13,1.1]}});
     // titik posisi GPS perangkat sendiri (mode "Saya naik KA ini")
     map.addSource('gps',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-    map.addLayer({id:'gpsHalo',type:'circle',source:'gps',paint:{'circle-radius':16,'circle-color':'#1e63ff','circle-opacity':0.18}});
-    map.addLayer({id:'gpsDot',type:'circle',source:'gps',paint:{'circle-radius':8,'circle-color':'#1e63ff','circle-stroke-color':'#fff','circle-stroke-width':3}});
+    map.addLayer({id:'gpsHalo',type:'circle',source:'gps',paint:{'circle-radius':22,'circle-color':'#1e63ff','circle-opacity':0.25,'circle-stroke-color':'#1e63ff','circle-stroke-width':2}},'trains');
     map.on('mousemove',e=>{ if(!matchMedia('(hover:hover)').matches) return; kursor=e.point; labelTunjuk(); });
     map.on('mouseout',()=>{ kursor=null; labelTunjuk(); });
     map.on('move',labelTunjuk);
@@ -445,7 +446,7 @@ function buildMap(){
 // ---- label penunjuk ----
 // Kereta atau stasiun yang paling dekat dengan kursor (jarak piksel di layar), paling jauh r piksel.
 let kursor=null;
-let naik=null,gpsW=null,gpsPrev=null,gpsWake=null,naikZoom=false,obHTML='';
+let naik=null,naikPos=null,naikTik=null,gpsW=null,gpsWake=null,gpsHist=[],gpsTolak=0,naikZoom=false,obHTML='';   // naikPos = posisi KA yang dinaiki, selalu dari GPS
 function titikDi(pt,r){
   let x=null, d0=r;
   const coba=(lo,la,o)=>{ const q=map.project([lo,la]), d=Math.hypot(q.x-pt.x,q.y-pt.y); if(d<d0){ d0=d; x=Object.assign(o,{lo,la}); } };
@@ -464,7 +465,7 @@ function labelTunjuk(){
   if(!popup.isOpen()) popup.addTo(map);
 }
 function labelPilih(){
-  const p=selTrain&&positionAt(selTrain,simSec);
+  const p=selTrain&&(selTrain===naik?naikPos:positionAt(selTrain,simSec));
   if(!p){ popSel.remove(); return; }
   popSel.setLngLat([p.lo,p.la]);
   if(!popSel.isOpen()) popSel.setHTML('<b>KA '+selTrain.no+'</b> '+selTrain.nama).addTo(map);
@@ -509,7 +510,8 @@ function statusText(t,pos){
 }
 
 function loop(ts){
-  if(playing){ const dt=(ts-lastTs)/1000; if(lastTs) simSec=(simSec+dt*speed)%86400; }
+  if(naik) simSec=nowSec()+new Date().getMilliseconds()/1000;   // naik KA: selalu jam nyata
+  else if(playing){ const dt=(ts-lastTs)/1000; if(lastTs) simSec=(simSec+dt*speed)%86400; }
   lastTs=ts;
   $('#clock').firstChild.nodeValue=hhmmss(simSec);
   $('#slider').value=Math.floor(simSec); if(Math.floor(simSec/900)!==padatBin) lukisPadat();
@@ -530,9 +532,8 @@ function updateTrains(ts){
   const running=[];
   for(const t of TRAINS){
     if(t.t0==null) continue;
-    if(t===naik) continue;            // KA yang sedang dinaiki digambar dari GPS, bukan jadwal
-    if(!katOn[t.kat]) continue;          // filter kategori tampilan
-    const pos=positionAt(t,simSec);
+    if(!katOn[t.kat]&&t!==naik) continue;          // filter kategori tampilan
+    const pos=t===naik?naikPos:positionAt(t,simSec);   // KA yang dinaiki: posisi GPS, bukan jadwal
     if(pos){ t._pos=pos; running.push(t); }
   }
   $('#rc').textContent=running.length;
@@ -545,7 +546,8 @@ function updateTrains(ts){
   if(selTrain && naik!==selTrain){ const sp=positionAt(selTrain,simSec); const ds=$('#detStatus');
     if(sp){ selTrain._pos=sp; if(ds) ds.innerHTML=statusText(selTrain,sp); }
     else if(ds) ds.innerHTML='Tidak sedang berjalan pada jam ini';
-    labelPilih(); }
+  }
+  if(selTrain) labelPilih();
   if(kursor) labelTunjuk();            // kereta bergerak di bawah kursor yang diam
   if(curTab==='live' && ts-lastList>900){ lastList=ts; renderLive(running); }
 }
@@ -680,7 +682,7 @@ function showTrain(t){
   if(map.getSource('sel')) map.getSource('sel').setData(trainRouteFC(t));
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
   renderDetail(t);
-  const p=t._pos||positionAt(t,simSec);
+  const p=t===naik?null:(t._pos||positionAt(t,simSec));
   if(p){ map.flyTo({center:[p.lo,p.la],zoom:9.5}); }
   popSel.remove(); labelPilih();
   document.body.classList.add('detail');
@@ -738,10 +740,18 @@ function jarakPadaWaktu(A,R,t){ const a=tdTable(A,R); if(a.length<2) return null
     const f=a[hi].t>a[lo].t?(c-a[lo].t)/(a[hi].t-a[lo].t):0; return a[lo].d+(a[hi].d-a[lo].d)*f; }
   return null; }
 function aktifDekat(B,ta,tb){ if(B.t0==null) return false; for(const sh of [0,86400,-86400]) if(Math.max(ta,B.t0+sh)<Math.min(tb,B.t1+sh)) return true; return false; }
-// nama tempat di jarak d: di stasiun bila dekat, selain itu "antara X dan Y"
+// petak jalur tunggal: pada jadwal KA pokok ada KA dari kedua arah, tetapi tidak pernah dua KA berlawanan arah di petak itu bersamaan
+const petakTunggal={};
+function jalurTunggal(a,b){ const kunci=a<b?a+'|'+b:b+'|'+a; if(kunci in petakTunggal) return petakTunggal[kunci];
+  const pergi=[],pulang=[];
+  for(const T of POKOK) for(let i=1;i<T.stops.length;i++){ const x=T.stops[i-1],y=T.stops[i], maju=x.k===a&&y.k===b; if(!maju&&!(x.k===b&&y.k===a)) continue;
+    const m=x.dep!=null?x.dep:x.arr, n=y.arr!=null?y.arr:y.dep; if(m==null||n==null||n<=m) continue; (maju?pergi:pulang).push([m%86400,m%86400+n-m]); }
+  const bareng=pergi.some(p=>pulang.some(q=>[0,86400,-86400].some(g=>Math.min(p[1],q[1]+g)-Math.max(p[0],q[0]+g)>30)));
+  return petakTunggal[kunci]=pergi.length>0&&pulang.length>0&&!bareng; }
+// nama tempat di jarak d: di stasiun bila dekat, selain itu "antara X dan Y"; di jalur tunggal persilangan hanya mungkin di salah satu stasiunnya
 function tempatDi(A,R,d){ const s=A.stops; let prev=null,prevD=null;
   for(let i=0;i<s.length;i++){ if(R.sidx[i]==null) continue; const di=R.cum[R.sidx[i]];
-    if(di>=d-1){ if(prev==null||Math.abs(di-d)<200) return 'di '+s[i].n; if(Math.abs(prevD-d)<200) return 'di '+prev.n; return 'antara '+prev.n+' dan '+s[i].n; }
+    if(di>=d-1){ if(prev==null||Math.abs(di-d)<200) return 'di '+s[i].n; if(Math.abs(prevD-d)<200) return 'di '+prev.n; return jalurTunggal(prev.k,s[i].k)?'di '+prev.n+' atau '+s[i].n:'antara '+prev.n+' dan '+s[i].n; }
     prev=s[i]; prevD=di; }
   return prev?'mendekati '+prev.n:''; }
 function waktuDi(A,R,d){ const s=A.stops; let pi=null,ni=null;
@@ -750,70 +760,120 @@ function waktuDi(A,R,d){ const s=A.stops; let pi=null,ni=null;
   if(ni==null||ni===pi){ const x=s[pi]; return x.dep!=null?x.dep:x.arr; }
   const d0=R.cum[R.sidx[pi]], d1=R.cum[R.sidx[ni]], t0=s[pi].dep!=null?s[pi].dep:s[pi].arr, t1=s[ni].arr!=null?s[ni].arr:s[ni].dep;
   return t0+(t1-t0)*(d1>d0?(d-d0)/(d1-d0):0); }
+// selisih jam nyata terhadap jadwal di posisi ini (detik, + = terlambat); selama masih dalam jam berhenti di stasiun = 0
+function telatDi(A,R,d,kini){ const beda=x=>mod86(kini-x+43200)-43200;
+  for(let i=0;i<A.stops.length;i++){ const s=A.stops[i]; if(R.sidx[i]==null||Math.abs(R.cum[R.sidx[i]]-d)>300) continue;
+    const a=s.arr!=null?s.arr:s.dep, b=s.dep!=null?s.dep:s.arr; if(a==null) continue;
+    return beda(a)<0?beda(a):beda(b)>0?beda(b):0; }
+  return beda(waktuDi(A,R,d)); }
 let papCache={};
-// sapu waktu ke depan dari posisi kita; papasan = KA lain dalam ~250 m dan arahnya berlawanan (>120°)
-function cariPapasan(A,R,dNow,aNow){ const ai=TRAINS.indexOf(A), WIN=7200, STEP=6, TOL=350, cand=[];
+// sapu waktu ke depan dari jam nyata; KA kita bergeser sebesar keterlambatannya (telat, detik), KA lain dianggap sesuai jadwal
+// papasan = KA lain dalam ~350 m dan arahnya berlawanan (>120°)
+const mod86=x=>((x%86400)+86400)%86400;
+function cariPapasan(A,R,dNow,aNow,telat){ const ai=TRAINS.indexOf(A), WIN=7200, STEP=6, TOL=350, cand=[];
   for(let i=0;i<TRAINS.length;i++){ if(i===ai) continue; if(aktifDekat(TRAINS[i],aNow,aNow+WIN)) cand.push(TRAINS[i]); }
   // langkah kecil agar dua KA cepat tak saling terlewati di antara sampel
-  for(let t=aNow+STEP;t<=aNow+WIN;t+=STEP){ const dgate=jarakPadaWaktu(A,R,t); if(dgate==null||dgate<dNow-500) continue;
-    const pa=positionAt(A,t%86400); if(!pa) continue;
+  for(let t=aNow+STEP;t<=aNow+WIN;t+=STEP){ const dgate=jarakPadaWaktu(A,R,mod86(t-telat)); if(dgate==null||dgate<dNow-500) continue;
+    const pa=positionAt(A,mod86(t-telat)); if(!pa) continue;
     for(const B of cand){ const pb=positionAt(B,t%86400); if(!pb) continue;
       if(hav(pa.la,pa.lo,pb.la,pb.lo)>TOL) continue;
       if(Math.abs((pb.brg-pa.brg+540)%360-180)<120) continue;      // harus lawan arah, bukan searah (susul)
       const dM=proyeksi(R,pa.lo,pa.la).dAlong; if(dM<=dNow+20) continue;   // jarak pertemuan dengan ukuran yang sama seperti posisi kita
       return [{o:B,d:dM-dNow,dMeet:dM,tMeet:t,tempat:tempatDi(A,R,dM)}]; } }
   return []; }
-function papasanBerikut(A,R,dNow){ const now=performance.now();
+function papasanBerikut(A,R,dNow,telat){ const now=performance.now();
   if(papCache.A===A && Math.abs(dNow-papCache.d)<400 && now-papCache.t<12000) return papCache.list;
-  const list=cariPapasan(A,R,dNow,waktuDi(A,R,dNow)); papCache={A,d:dNow,t:now,list}; return list; }
+  const list=cariPapasan(A,R,dNow,nowSec(),telat); papCache={A,d:dNow,t:now,list}; return list; }
 function susulBerikut(A,R,dNow){ const ai=TRAINS.indexOf(A), out=[];
   for(const pr of (CROSS[ai]||[])){ if(pr[2]!==3&&pr[2]!==4) continue; const si=R.sidx[pr[0]]; if(si==null) continue; const jd=R.cum[si]-dNow; if(jd>30) out.push({jd,stopIdx:pr[0],o:TRAINS[pr[1]],type:pr[2]}); }
   return out.sort((a,b)=>a.jd-b.jd)[0]; }
 function naikUI(t){ const on=naik===t;
   return '<button class="btn naikbtn'+(on?' on':'')+'" id="naikBtn">'+ik(on?'x':'train-front')+' '+(on?'Berhenti memantau':'Saya naik KA ini')+'</button>'
     +'<div id="onboard" class="onboard"'+(on?'':' hidden')+'>'+(on?obHTML:'')+'</div>'; }
-function segarkanNaik(h){ obHTML=h; const el=$('#onboard'); if(el){ el.hidden=false; el.innerHTML=h; } }
-function aturNaik(t){ if(naik===t) return;
-  if(naik){ if(gpsW!=null){ navigator.geolocation.clearWatch(gpsW); gpsW=null; } gpsPrev=null; naikZoom=false; obHTML='';
+function segarkanNaik(h){ const el=$('#onboard'); if(el&&(el.hidden||h!==obHTML)){ el.hidden=false; el.innerHTML=h; } obHTML=h; }
+// ——— Mode "Saya naik KA ini": posisi, kecepatan, dan daftar stasiun seluruhnya dari GPS perangkat ———
+const komaKm=m=>(m/1000).toFixed(1).replace('.',',')+' km';
+function tandaiBaris(lalu,kini){ const tb=document.querySelector('.lintas tbody'); if(!tb) return;
+  for(const tr of tb.children){ const i=+tr.dataset.i; tr.classList.toggle('lalu',i<=lalu); tr.classList.toggle('now',i===kini); } }
+function aturNaik(t){ if(naik===t) return; const lama=naik;
+  if(lama){ if(gpsW!=null){ navigator.geolocation.clearWatch(gpsW); gpsW=null; } clearInterval(naikTik); naikTik=null;
+    gpsHist=[]; gpsTolak=0; naikPos=null; naikZoom=false; obHTML=''; lama._pos=positionAt(lama,simSec);
     if(gpsWake){ try{gpsWake.release();}catch(e){} gpsWake=null; }
     document.body.classList.remove('naik'); if(map.getSource('gps')) map.getSource('gps').setData({type:'FeatureCollection',features:[]});
     map.easeTo({bearing:0,pitch:0,duration:600});
+    if(lama===selTrain) tandaiBaris(lama._pos?lama._pos.fromIdx:-1,lama._pos?lama._pos.toIdx:-1);
     const ob=$('#onboard'); if(ob){ ob.hidden=true; ob.innerHTML=''; }
     const nb=$('#naikBtn'); if(nb){ nb.classList.remove('on'); nb.innerHTML=ik('train-front')+' Saya naik KA ini'; } }
   naik=t;
   if(!t){ if(selTrain) labelPilih(); return; }
-  if(!(navigator.geolocation && window.isSecureContext!==false)){ naik=null; segarkanNaik('<div class="obwarn">'+ik('triangle-alert')+' Perangkat tidak mendukung GPS, atau halaman tidak memakai HTTPS.</div>'); return; }
-  popSel.remove(); papCache={}; document.body.classList.add('naik');
-  segarkanNaik('<div class="obwait">Mengaktifkan GPS… izinkan akses lokasi bila diminta.</div>');
+  if(!(navigator.geolocation && window.isSecureContext!==false)){ naik=null; segarkanNaik(obPeringatan('Perangkat tidak mendukung GPS, atau halaman tidak memakai HTTPS.')); return; }
+  papCache={}; t._pos=null; document.body.classList.add('naik'); tandaiBaris(-1,-1);   // progres jadwal dihapus, menunggu GPS
+  if(!playing) $('#play').click(); speed=1; $('#speed').value='1'; updSpeedLbl();
+  segarkanNaik('<div class="obwait">Menunggu GPS… izinkan akses lokasi bila diminta.</div>');
   const nb=$('#naikBtn'); if(nb){ nb.classList.add('on'); nb.innerHTML=ik('x')+' Berhenti memantau'; }
-  gpsW=navigator.geolocation.watchPosition(onGPS,onGpsErr,{enableHighAccuracy:true,maximumAge:2000,timeout:15000});
+  gpsW=navigator.geolocation.watchPosition(onGPS,onGpsErr,{enableHighAccuracy:true,maximumAge:0,timeout:27000});
+  naikTik=setInterval(gambarNaik,2000);
   if(navigator.wakeLock) navigator.wakeLock.request('screen').then(w=>{gpsWake=w;}).catch(()=>{}); }
-function onGpsErr(e){ if(!naik) return; segarkanNaik('<div class="obwarn">'+ik('triangle-alert')+' GPS gagal: '+(e.code===1?'izin lokasi ditolak.':e.code===3?'sinyal lambat, mencoba lagi…':'tidak tersedia.')+'</div>'); }
-function onGPS(pos){ if(!naik) return; const c=pos.coords, lo=c.longitude, la=c.latitude, now=pos.timestamp||Date.now();
-  let v=(c.speed!=null&&c.speed>=0&&!isNaN(c.speed))?c.speed*3.6:null;
-  if(v==null&&gpsPrev){ const dt=(now-gpsPrev.t)/1000; if(dt>0.3) v=hav(gpsPrev.la,gpsPrev.lo,la,lo)/dt*3.6; }
-  const R=ruteGeom(naik), pr=proyeksi(R,lo,la);
+const obPeringatan=x=>'<div class="obwarn">'+ik('triangle-alert')+'<span>'+x+'</span></div>';
+const CARA_AKURAT=/Android/i.test(navigator.userAgent)?'Setelan ponsel → Aplikasi → peramban ini → Izin → Lokasi, lalu nyalakan lokasi akurat (presisi)':'setelan lokasi ponsel untuk peramban ini, lalu nyalakan lokasi akurat (presisi)';
+function onGpsErr(e){ if(!naik) return;
+  if(e.code===1){ aturNaik(null); segarkanNaik(obPeringatan('Izin lokasi ditolak. Izinkan akses lokasi untuk situs ini, lalu ketuk tombolnya lagi.')); return; }
+  if(!naikPos) segarkanNaik(obPeringatan('Sinyal GPS belum diperoleh, masih mencoba. Dekatkan ponsel ke jendela.')); }
+// kecepatan (km/jam) dari perpindahan titik GPS: kemiringan garis regresi jarak terhadap waktu pada selang terpendek yang
+// perpindahannya melebihi galat GPS (makin kasar titiknya, makin panjang selangnya); null bila belum dapat dipastikan
+function kecepatanGPS(h){ const b=h[h.length-1];
+  for(let i=h.length-2;i>=0;i--){ const a=h[i], dt=b.t-a.t, galat=Math.hypot(a.acc,b.acc); if(dt>900) break;
+    if(dt<(galat<=150?8:galat<=700?60:300)) continue;
+    const w=h.slice(i), rel=w.every(x=>x.d!=null), dd=rel?Math.abs(b.d-a.d):hav(a.la,a.lo,b.la,b.lo);
+    if(dd>=(galat<=700?2:1)*galat){ let v=dd/dt;
+      if(rel&&w.length>2){ const tm=w.reduce((s,x)=>s+x.t,0)/w.length, dm=w.reduce((s,x)=>s+x.d,0)/w.length; let st=0,sd=0; for(const x of w){ st+=(x.t-tm)**2; sd+=(x.t-tm)*(x.d-dm); } v=Math.abs(sd/st); }
+      if(v*3.6<=160) return v*3.6; }
+    else if(dt>=15&&galat<=150) return 0; }
+  return null; }
+function onGPS(pos){ if(!naik) return;
+  const c=pos.coords, lo=c.longitude, la=c.latitude, acc=c.accuracy||30, t=(pos.timestamp||Date.now())/1000, akhir=gpsHist[gpsHist.length-1];
+  if(akhir){ const dt=t-akhir.t, dd=hav(akhir.la,akhir.lo,la,lo);
+    if(dt<=0) return;                                         // titik lama yang dikirim ulang
+    const buruk=acc>500&&akhir.acc<=200&&dt<30, loncat=dt<60&&dd>3*Math.hypot(acc,akhir.acc)&&dd/dt*3.6>200;
+    if((buruk||loncat)&&++gpsTolak<4) return;                 // abaikan titik kasar atau loncatan sesaat
+    if(gpsTolak>=4) gpsHist=[]; }
+  gpsTolak=0;
+  const R=ruteGeom(naik), pr=proyeksi(R,lo,la), diRel=pr.perp<=Math.max(300,1.5*acc);
+  gpsHist.push({t,la,lo,acc,d:diRel?pr.dAlong:null}); while(t-gpsHist[0].t>900) gpsHist.shift();
+  let v=c.speed!=null&&c.speed>=0?c.speed*3.6:null; const hit=kecepatanGPS(gpsHist);
+  if(v==null||v<1&&hit>15) v=hit;                             // ponsel tidak memberi kecepatan: hitung dari perpindahan
+  const a=R.pts[pr.i-1], b=R.pts[pr.i], sg=R.cum[pr.i]-R.cum[pr.i-1], u=sg>0?(pr.dAlong-R.cum[pr.i-1])/sg:0;
+  const plo=diRel?a[0]+(b[0]-a[0])*u:lo, pla=diRel?a[1]+(b[1]-a[1])*u:la;
   let brg=null;
-  if(pr&&pr.perp<1500&&pr.i>0) brg=bearing(R.pts[pr.i-1][1],R.pts[pr.i-1][0],R.pts[pr.i][1],R.pts[pr.i][0]);
-  else if(c.heading!=null&&!isNaN(c.heading)&&(v==null||v>2)) brg=c.heading;
-  else if(gpsPrev&&hav(gpsPrev.la,gpsPrev.lo,la,lo)>5) brg=bearing(gpsPrev.la,gpsPrev.lo,la,lo);
-  if(brg==null) brg=map.getBearing();
-  gpsPrev={lo,la,t:now};
-  if(map.getSource('gps')) map.getSource('gps').setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[lo,la]}}]});
-  map.easeTo({center:[lo,la],bearing:brg,zoom:naikZoom?map.getZoom():13.5,duration:850,essential:true}); naikZoom=true;
-  const ns=stasiunBerikut(naik,R,pr.dAlong), pap=papasanBerikut(naik,R,pr.dAlong), sus=susulBerikut(naik,R,pr.dAlong);
-  let h='<div class="obspd"><b>'+(v==null?'–':Math.round(v))+'</b><span>km/jam</span></div><div class="obgrid">';
-  if(ns){ const s=naik.stops[ns.i]; h+='<div class="obc"><span class="obk">Menuju stasiun</span><b>'+s.n+'</b><i>'+(ns.jarak/1000).toFixed(1)+' km'+(s.arr!=null?' · jadwal '+hhmm(s.arr):'')+'</i></div>'; }
+  if(diRel) brg=headingOn(R.pts,pr.i-1,pla,plo);
+  else if(c.heading!=null&&!isNaN(c.heading)&&v>2) brg=c.heading;
+  else if(akhir&&hav(akhir.la,akhir.lo,la,lo)>Math.max(15,acc)) brg=bearing(akhir.la,akhir.lo,la,lo);
+  if(brg==null) brg=naikPos?naikPos.brg:map.getBearing();
+  const ns=stasiunBerikut(naik,R,pr.dAlong), ke=ns?ns.i:naik.stops.length-1;
+  naikPos={lo:plo,la:pla,brg,fromIdx:ns?Math.max(0,ke-1):ke,toIdx:ke,cand:nowSec(),d:pr.dAlong,perp:pr.perp,acc,v,ns,terima:Date.now()};
+  tandaiBaris(ns?ke-1:ke,ns?ke:-1);
+  if(map.getSource('gps')) map.getSource('gps').setData({type:'FeatureCollection',features:[{type:'Feature',geometry:{type:'Point',coordinates:[plo,pla]}}]});
+  map.easeTo({center:[plo,pla],bearing:brg,zoom:naikZoom?map.getZoom():13.5,duration:850,essential:true}); naikZoom=true;
+  gambarNaik(); }
+function gambarNaik(){ if(!naik||!naikPos) return;
+  const q=naikPos, R=ruteGeom(naik), umur=Math.round((Date.now()-q.terima)/1000), kasar=q.acc>500, kini=nowSec(), telat=telatDi(naik,R,q.d,kini);
+  const v=q.v==null||umur>(kasar?180:30)?null:q.v, mt=Math.round(telat/60);
+  let h='<div class="obspd"><b>'+(v==null?'–':kasar?'±'+Math.round(v/5)*5:Math.round(v))+'</b><span>km/jam</span></div><div class="obgrid">';
+  if(q.ns){ const st=naik.stops[q.ns.i], j=st.arr!=null?st.arr:st.dep;
+    h+='<div class="obc"><span class="obk">Menuju stasiun</span><b>'+st.n+'</b><i>'+komaKm(q.ns.jarak)+(j!=null?' · jadwal '+hhmm(j)+(mt?' · perkiraan '+hhmm(j+telat):''):'')+'</i>'
+      +'<i>'+(mt>0?'Terlambat '+mt+' menit':mt<0?'Lebih awal '+(-mt)+' menit':'Sesuai jadwal')+'</i></div>'; }
   else h+='<div class="obc"><span class="obk">Menuju stasiun</span><b>Mendekati tujuan akhir</b></div>';
-  const sil=pap[0];
-  if(sil){ h+='<div class="obc obpap"><span class="obk">Berpapasan dengan</span><b>KA '+sil.o.no+' '+sil.o.nama+'</b><i>'+sil.tempat+' · '+(sil.d/1000).toFixed(1)+' km lagi · ~'+hhmm(sil.tMeet)+'</i></div>'; }
-  else h+='<div class="obc obpap"><span class="obk">Berpapasan dengan</span><b>Tidak ada di depan</b></div>';
-  if(sus){ const s=naik.stops[sus.stopIdx]; h+='<div class="obc"><span class="obk">'+(sus.type===4?'Menyusul':'Disusul')+'</span><b>KA '+sus.o.no+' '+sus.o.nama+'</b><i>di '+s.n+'</i></div>'; }
+  const sil=papasanBerikut(naik,R,q.d,telat)[0], sus=susulBerikut(naik,R,q.d);
+  if(sil) h+='<div class="obc obpap"><span class="obk">Berpapasan dengan</span><b>KA '+sil.o.no+' '+sil.o.nama+'</b><i>'+sil.tempat+' · '+komaKm(Math.max(0,sil.dMeet-q.d))+' lagi · ~'+hhmm(sil.tMeet)+'</i></div>';
+  else h+='<div class="obc obpap"><span class="obk">Berpapasan dengan</span><b>Tidak ada dalam 2 jam ke depan</b></div>';
+  if(sus) h+='<div class="obc"><span class="obk">'+(sus.type===4?'Menyusul':'Disusul')+'</span><b>KA '+sus.o.no+' '+sus.o.nama+'</b><i>di '+naik.stops[sus.stopIdx].n+' menurut jadwal</i></div>';
   h+='</div>';
-  if(pr.perp>2000) h+='<div class="obwarn">'+ik('triangle-alert')+' Posisi Anda ±'+(pr.perp/1000).toFixed(1)+' km dari lintas KA ini. Pastikan KA yang dipilih benar.</div>';
+  if(kasar) h+=obPeringatan('Ponsel hanya memberi lokasi perkiraan (±'+komaKm(q.acc)+'), sehingga posisi dan kecepatan belum tepat. Buka '+CARA_AKURAT+'.');
+  if(q.perp>Math.max(2000,1.5*q.acc)) h+=obPeringatan('Posisi Anda '+komaKm(q.perp)+' dari lintas KA ini. Pastikan KA yang dipilih benar.');
+  if(umur>15) h+=obPeringatan('GPS terakhir diterima '+(umur<90?umur+' detik':Math.round(umur/60)+' menit')+' lalu.');
   segarkanNaik(h); }
 function renderDetail(t){
-  const p=t._pos||positionAt(t,simSec);
+  const p=t===naik?naikPos:(t._pos||positionAt(t,simSec));
   const ti=TRAINS.indexOf(t), cmap={}; let ncross=0;
   for(const pr of (CROSS[ti]||[])){ (cmap[pr[0]]=cmap[pr[0]]||[]).push(pr); ncross++; }
   const rows=t.stops.map((s,i)=>{
@@ -823,7 +883,7 @@ function renderDetail(t){
     const evs=cmap[i]||[];
     const xing=evs.map(e=>{const d=XT[e[2]]||XT[1], o=TRAINS[e[1]];
       return '<div class="xing w'+e[2]+'">'+(e[2]===0||e[2]===3?ik('hourglass'):'')+'<span>'+d.t+' KA '+o.no+' '+o.nama+'</span></div>';}).join('');
-    return '<tr'+now+'><td></td><td>'+s.n+xing+'</td><td class="tm">'+t1+'</td><td class="tm">'+t2+'</td></tr>';
+    return '<tr'+now+' data-i="'+i+'"><td></td><td>'+s.n+xing+'</td><td class="tm">'+t1+'</td><td class="tm">'+t2+'</td></tr>';
   }).join('');
   const xleg = ncross?'<div class="xleg">Bersilang atau susul-menyusul '+ncross+' kali di perjalanan ini.</div>':'';
   $('#body').innerHTML='<div class="det"><button class="btn" id="detback">'+ik('arrow-left')+' Kembali</button>'
