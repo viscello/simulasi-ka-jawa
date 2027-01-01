@@ -131,6 +131,7 @@
   .pilih h2{padding:0 26px;font-size:28px} .pilih>p{margin:0;padding:0 26px;color:var(--dibiru);max-width:52ch}
   #f_denah{flex:1;min-height:130px;margin:14px 0 0;background:var(--biru2);padding:16px 22px;display:flex;flex-direction:column}
   #f_denah svg{flex:1;min-height:0;width:100%} #f_denah p{margin:8px 0 0;color:var(--dibiru);font-size:13.5px}
+  @media(min-width:761px){.pilih{overflow:auto} #f_denah{min-height:195px}}
   #f_st_l{overflow:auto;padding:12px 14px 14px;display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:none}
   #f_st_l button{display:flex;flex-direction:column;gap:3px;justify-content:center;text-align:left;min-height:52px;padding:7px 12px;border:0;border-radius:var(--r);background:none;color:#fff;font:600 15px/1.15 var(--f);cursor:pointer;transition:background-color .15s}
   #f_st_l button span{font:500 12.5px/1.2 var(--f);color:var(--dibiru)}
@@ -235,9 +236,9 @@
 
 <div class="modal" id="startm" role="dialog" aria-modal="true" aria-label="Dinasan PPKA baru" style="display:none"><div class="box">
   <div class="pilih"><h2>Dinasan PPKA baru</h2>
-    <p>Atur wesel dan sinyal sesuai jadwal GAPEKA 2026. Denah mengikuti geometri rel sebenarnya (OpenStreetMap).</p>
+    <p>Atur wesel dan sinyal sesuai jadwal GAPEKA 2026. Denah mengacu pada OpenStreetMap.</p>
     <div id="f_denah"></div>
-    <select id="f_st" hidden><option value="SLO">Solo Balapan (SLO) · Daop 6</option><option value="MN">Madiun (MN) · Daop 7</option><option value="YK">Yogyakarta dan Lempuyangan (YK, LPN) · Daop 6</option><option value="SGU">Surabaya Gubeng (SGU) · Daop 8</option><option value="SBI">Surabaya Pasarturi (SBI) · Daop 8</option><option value="KTS">Kertosono (KTS) · Daop 7</option><option value="CN2">Cirebon dan Cirebon Prujakan (CN, CNP) · Daop 3</option></select><div id="f_st_l"></div></div>
+    <select id="f_st" hidden><option value="SLO">Solo Balapan (SLO) · Daop 6</option><option value="MN">Madiun (MN) · Daop 7</option><option value="YK">Yogyakarta dan Lempuyangan (YK, LPN) · Daop 6</option><option value="SGU">Surabaya Gubeng (SGU) · Daop 8</option><option value="SBI">Surabaya Pasarturi (SBI) · Daop 8</option><option value="KTS">Kertosono (KTS) · Daop 7</option><option value="CN2">Cirebon dan Cirebon Prujakan (CN, CNP) · Daop 3</option><option value="BD">Bandung (BD) · Daop 2</option><option value="PWT">Purwokerto (PWT) · Daop 5</option></select><div id="f_st_l"></div></div>
   <div class="atur">
   <div id="f_layan_w" style="display:none"><label class="lbl" for="f_layan">Stasiun yang dilayani</label><select id="f_layan"></select></div>
   <div class="lbl">Waktu dinas</div>
@@ -2149,7 +2150,7 @@ function gambarDenah(){ const k=stDipilih(), L=LAYOUTS&&LAYOUTS[k]; if(!L) retur
     let rel='', per=''; for(const e of Object.values(g.E)) rel+=gr(e.line.pts); for(const [t] of sp) if(!L.noPf.includes(t)) per+=gr(g.E[g.ek('T'+t+'w','T'+t+'e')].line.pts);
     const X=Object.values(g.N).map(n=>n.x*10), Y=Object.values(g.N).map(n=>n.y*17.3), x0=Math.min(...X)-6, y0=Math.min(...Y)-10;
     DENAH[k]='<svg viewBox="'+[x0,y0,Math.max(...X)-x0+6,Math.max(...Y)-y0+10].map(Math.round).join(' ')+'" role="img" aria-label="Denah '+L.name+'" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="'+rel+'" stroke="#fff" stroke-width="2.2" vector-effect="non-scaling-stroke"/><path d="'+per+'" stroke="#ff7f1f" stroke-width="5" vector-effect="non-scaling-stroke"/></svg>'
-      +'<p>'+sp.length+' sepur, '+Object.keys(g.SW).length+' wesel. Sepur terpanjang ±'+Math.max(...sp.map(x=>x[4]))+' m. Jingga berarti sepur berperon.</p>'; }
+      +'<p>'+sp.length+' sepur, '+Object.keys(g.SW).length+' wesel. Sepur terpanjang ±'+Math.max(...sp.map(x=>x[4]))+' m. Jingga berarti sepur berperon.</p>'+(L.catatan?'<p>'+L.catatan+' Denah dan ukuran merupakan perkiraan.</p>':''); }
   $('#f_denah').innerHTML=DENAH[k]; }
 $('#f_st_l').innerHTML=[...$('#f_st').options].map(o=>{ const [n,d]=o.textContent.split(' · '), m=n.match(/^(.*) \((.*)\)$/); return '<button data-st="'+o.value+'">'+m[1]+'<span>'+m[2]+' · '+d+'</span></button>'; }).join('');
 const tandaiSt=()=>document.querySelectorAll('#f_st_l button').forEach(b=>{ b.classList.toggle('on',b.dataset.st===$('#f_st').value); b.setAttribute('aria-pressed',b.dataset.st===$('#f_st').value); });

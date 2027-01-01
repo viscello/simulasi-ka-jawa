@@ -1,7 +1,7 @@
 // Service worker — simpan cangkang aplikasi + data agar bisa dibuka offline.
 // (Peta/tiles tetap butuh internet; jadwal, rute & simulasi jalan offline.)
 // CACHE dan ASET diisi oleh perbarui_sw.py. Jalankan setiap kali salah satu berkas di bawah berubah.
-const CACHE = 'ka-jawa-62f9bcd23784';
+const CACHE = 'ka-jawa-0260b1881047';
 const ASET = {
   './index.html': '497c769b952fd4c7',
   './app_stations.json': 'f57d146249063bbd',
@@ -22,8 +22,8 @@ const ASET = {
   './tema/barlow-700.woff2': '988f33884418f5bf',
   './tema/barlow-sc-600.woff2': '45e423d6c56a508c',
   './tema/barlow-sc-700.woff2': '86e035b00784f53b',
-  './ppka/index.html': '58b4f244387cd05a',
-  './ppka/emplasemen.json': 'cdf550df828dca81',
+  './ppka/index.html': '6d4903343c455e95',
+  './ppka/emplasemen.json': 'aeaa7ee3b25651b9',
 };
 
 const sidik = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
