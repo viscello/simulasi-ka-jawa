@@ -74,6 +74,9 @@ if('serviceWorker' in navigator){ const sw=navigator.serviceWorker; let siap=fal
   tr[data-klik]{cursor:pointer} tr[data-klik]:hover td{background:var(--panel2)}
   td.tm{font-size:15px;white-space:nowrap}
   .ls{color:var(--mut)}
+  .jenisHenti{display:block;font-size:12px;font-weight:600;line-height:1.3;color:var(--ok)}
+  .lewat .jenisHenti,.jenisHenti.ls{color:var(--mut)}
+  .jamKira{font-weight:500;color:var(--txt)}
   .tkn{color:var(--ok);font-weight:600}
   .tkp{font-size:12.5px;color:var(--ok);margin-top:2px}
   .tkleg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:13px;color:var(--mut);margin:4px 0 8px}
@@ -340,12 +343,48 @@ function easeTimes(cum,L,startStop,endStop){
   const W=w[w.length-1]||1; return w.map(z=>z/W);
 }
 
+// KP DJKA 116/2026, Daftar Waktu. Dalam data pokok, dua jam kosong tanpa
+// tanda Ls mewakili "Berh Sb". Simpan perkiraan terpisah dari jam resmi
+// agar tidak menjadi acuan penentuan jalur tunggal dan persilangan.
+const tibaPeta=s=>s.arr??s.sb?.arr, berangkatPeta=s=>s.dep??s.sb?.dep;
+const jamPeta=(jam,kira)=>jam==null?'–':kira?'<span class="jamKira">≈'+hhmm(jam)+'</span>':hhmm(jam);
+const ketSb='<div class="hint">GAPEKA menandai perhentian tanpa jam dengan <b>Berh Sb</b>. Waktu bertanda <b>≈</b> adalah perkiraan berdasarkan jarak rel, jadwal stasiun sekitar, dan asumsi berhenti 30 detik.</div>';
+function hitungBerhSb(t){
+  const stops=t.stops;
+  let awal=-1, antara=[], rute;
+  for(let i=0;i<stops.length;i++){
+    const s=stops[i];
+    if(s.arr==null&&s.dep==null){
+      if(!s.ls&&s.la!=null) antara.push(i);
+      continue;
+    }
+    if(awal>=0&&antara.length){
+      rute??=ruteGeom(t);
+      const jarak=j=>rute.cum[rute.sidx[j]];
+      const mulai=stops[awal].dep??stops[awal].arr, durasi=(s.arr??s.dep)-mulai;
+      const panjang=jarak(i)-jarak(awal);
+      if(panjang>0&&durasi>0){
+        // Asumsi simulasi 30 detik per perhentian, maksimal seperempat
+        // waktu antarpatokan. Jam pada kedua ujung tetap.
+        const diam=Math.min(30,Math.floor(durasi/(4*antara.length)));
+        const jalan=durasi-diam*antara.length;
+        antara.forEach((j,n)=>{
+          const arr=mulai+Math.round(jalan*(jarak(j)-jarak(awal))/panjang)+n*diam;
+          stops[j].sb={arr,dep:arr+diam};
+        });
+      }
+    }
+    awal=i; antara=[];
+  }
+}
+
 function init(){
   // bentuk ulang stops kompak [k,arr,dep,ls] -> objek (nama/koordinat dari STATIONS)
   for(const t of TRAINS){
     t.stops=t.s.map(a=>{const st=STATIONS[a[0]];return {k:a[0],n:st?st.n:a[0],arr:a[1],dep:a[2],ls:!!a[3],la:st?st.la:null,lo:st?st.lo:null};});
     t.kat=catOf(t);
   }
+  POKOK.forEach(hitungBerhSb);
   if(TAMBAHAN) TAMBAHAN.ka.forEach(waktuTunggu);
   // precompute timelines — sisipkan titik polyline rel antar stasiun agar ikut lekuk rel
   for(const t of TRAINS){
@@ -353,8 +392,9 @@ function init(){
     for(let i=0;i<t.stops.length;i++){
       const s=t.stops[i];
       if(s.la==null) continue;
-      if(s.arr!=null) base.push({t:s.arr,la:s.la,lo:s.lo,idx:i,k:s.k,stop:!s.ls});
-      if(s.dep!=null && s.dep!==s.arr) base.push({t:s.dep,la:s.la,lo:s.lo,idx:i,k:s.k,stop:!s.ls});
+      const arr=tibaPeta(s), dep=berangkatPeta(s);
+      if(arr!=null) base.push({t:arr,la:s.la,lo:s.lo,idx:i,k:s.k,stop:!s.ls});
+      if(dep!=null && dep!==arr) base.push({t:dep,la:s.la,lo:s.lo,idx:i,k:s.k,stop:!s.ls});
       if(s.tunggu!=null){ base[base.length-1].stop=true; base.push({t:s.tunggu,la:s.la,lo:s.lo,idx:i,k:s.k,stop:true}); }
     }
     base.sort((a,b)=>a.t-b.t);
@@ -574,16 +614,16 @@ function headingOn(pts,i,la,lo){
 }
 function nextStop(t,idx,cand){
   for(let i=idx;i<t.stops.length;i++){ const s=t.stops[i];
-    if(!s.ls && s.arr!=null && (s.arr>=cand-60)) return s; }
+    if(!s.ls && tibaPeta(s)!=null && tibaPeta(s)>=cand-60) return s; }
   return t.stops[t.stops.length-1];
 }
 function statusText(t,pos){
   const a=t.stops[pos.fromIdx], b=t.stops[pos.toIdx];
   const g=keadaanGeser(t), telat=g&&g.telat>0?' · perkiraan terlambat '+g.telat+' menit':'';      // menyesuaikan KA yang sedang dinaiki
   if(g&&g.st) return 'Berhenti di <b>'+g.st+'</b> · menunggu KA '+g.oleh.no+telat;
-  if(pos.fromIdx===pos.toIdx || (a.k===b.k)) return 'Berhenti di <b>'+a.n+'</b>'+telat;
+  if(pos.fromIdx===pos.toIdx || (a.k===b.k)) return 'Berhenti di <b>'+a.n+'</b>'+(a.sb?' · waktu perkiraan':'')+telat;
   const ns=nextStop(t,pos.toIdx,pos.cand);
-  return a.n+' → '+b.n+(ns&&ns.arr!=null?' · tiba <b>'+ns.n+'</b> '+hhmm(ns.arr+tundaTiba(t,t.stops.indexOf(ns))):'')+telat;
+  return a.n+' → '+b.n+(ns&&tibaPeta(ns)!=null?(ns.sb?' · perkiraan tiba ':' · tiba ')+'<b>'+ns.n+'</b> '+hhmm(tibaPeta(ns)+tundaTiba(t,t.stops.indexOf(ns))):'')+telat;
 }
 
 function loop(ts){
@@ -857,7 +897,14 @@ function proyeksi(R,lo,la,dari=-1,sampai=Infinity){ const r=Math.PI/180, cx=Math
     const px=ax+dx*u, py=ay+dy*u, perp=Math.hypot(px,py);
     if(!best||perp<best.perp) best={perp,i,dAlong:R.cum[i-1]+(R.cum[i]-R.cum[i-1])*u}; }
   return best; }
-function stasiunBerikut(t,R,d){ for(let i=0;i<t.stops.length;i++){ const si=R.sidx[i]; if(si==null) continue; if(R.cum[si]>d+50) return {i,jarak:R.cum[si]-d}; } return null; }
+function stasiunBerikut(t,R,d,hanyaBerhenti=false){
+  for(let i=0;i<t.stops.length;i++){
+    const si=R.sidx[i];
+    if(si==null||hanyaBerhenti&&t.stops[i].ls) continue;
+    if(R.cum[si]>d+50) return {i,jarak:R.cum[si]-d};
+  }
+  return null;
+}
 // ——— Papasan: pertemuan sebenarnya dengan KA lawan arah, di mana pun di lintas (termasuk tengah petak jalur ganda) ———
 // tabel waktu→jarak sepanjang rute KA, untuk tahu posisinya pada jam tertentu
 function tdTable(A,R){ if(A._td) return A._td; const arr=[];
@@ -1061,7 +1108,7 @@ function lanjutkanSesi(){ const s=bacaSimpanan('naikSesi'); if(!s) return;
   const t=semuaKA().find(x=>kunciKA(x)===s.kunci)||semuaKA().find(x=>x.no===s.no&&x.nama===s.nama); if(t) mulaiNaik(t,s); }
 // sesi diakhiri di jendela lain
 addEventListener('storage',e=>{ if(e.key==='naikSesi'&&!e.newValue&&naik) hentikanNaik(); if(e.key==='riwayatNaik'&&curTab==='riwayat') renderRiwayat(); });
-const hentiBerikut=(t,R,d)=>{ const h=t.stops.findIndex((s,i)=>!s.ls&&R.sidx[i]!=null&&R.cum[R.sidx[i]]>d+50); return h<0?R.cum[R.cum.length-1]:R.cum[R.sidx[h]]; };
+const hentiBerikut=(t,R,d)=>{ const h=stasiunBerikut(t,R,d,true); return h?R.cum[R.sidx[h.i]]:R.cum[R.cum.length-1]; };
 function tandaiBaris(lalu,kini){ const tb=selTrain===naik&&document.querySelector('.lintas tbody'); if(!tb||tb.dataset.tanda===lalu+'|'+kini) return; tb.dataset.tanda=lalu+'|'+kini;
   for(const tr of tb.children){ const i=+tr.dataset.i; tr.classList.toggle('lalu',i<=lalu); tr.classList.toggle('now',i===kini); } }
 function kunciJam(ya){ for(const x of ['play','now','speed','slider']){ const e=$('#'+x); e.disabled=ya; e.title=ya?'Mengikuti jam nyata selama perjalanan':''; } }
@@ -1192,7 +1239,8 @@ function onGPS(pos){ if(!naik) return;
     naikPos={lo:f.lo,la:f.la,glo:f.lo,gla:f.la,d:pr.dAlong,perp:pr.perp,acc,v:f.v,t:f.t,umur:kini/1000-f.t,sv:0}; lengkapiPos(R); }
   perbaruiNaik(); gambarNaik(); }
 function lengkapiPos(R){ const q=naikPos, ns=stasiunBerikut(naik,R,q.d), ke=ns?ns.i:naik.stops.length-1;
-  q.ns=ns; q.toIdx=ke; q.fromIdx=ns?Math.max(0,ke-1):ke; q.cand=nowSec();
+  q.ns=ns&&naik.stops[ke].ls?stasiunBerikut(naik,R,q.d,true):ns;
+  q.toIdx=ke; q.fromIdx=ns?Math.max(0,ke-1):ke; q.cand=nowSec();
   tandaiBaris(ns?ke-1:ke,ns?ke:-1); }
 function titikRute(R,d){ let lo=1,hi=R.cum.length-1; while(lo<hi){ const m=(lo+hi)>>1; if(R.cum[m]<d) lo=m+1; else hi=m; }
   const a=R.pts[lo-1], b=R.pts[lo], sg=R.cum[lo]-R.cum[lo-1], u=sg>0?Math.max(0,Math.min(1,(d-R.cum[lo-1])/sg)):0; return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]; }
@@ -1240,8 +1288,11 @@ function gambarNaik(){ if(!naik||!naikPos) return;
   const kira=q.sv>2||umur>3||q.acc>50||jalur&&(jalur.tLaju==null||jalur.t-jalur.tLaju>3);
   const angka=v==null?'–':kira?'≈'+Math.round(v/5)*5:Math.round(v);
   let h='<div class="obspd"><b>'+angka+'</b><span>km/jam</span></div><div class="obgrid">';
-  if(q.ns){ const st=naik.stops[q.ns.i], j=st.arr!=null?st.arr:st.dep;
-    h+='<div class="obc"><span class="obk">Menuju stasiun</span><b>'+st.n+'</b><i>'+komaKm(q.ns.jarak)+(j!=null?' · jadwal '+hhmm(j)+(mt&&!basi?' · perkiraan '+hhmm(j+telat):''):'')+'</i>'
+  const tujuan=q.ns&&naik.stops[q.ns.i], jam=tujuan&&jamTiba(tujuan);
+  const infoJam=!tujuan?'':tujuan.sb?(basi?'':'perkiraan tiba '+hhmm(tujuan.sb.arr+telat)):
+    jam!=null?'jadwal '+hhmm(jam)+(mt&&!basi?' · perkiraan '+hhmm(jam+telat):''):'';
+  if(q.ns){
+    h+='<div class="obc"><span class="obk">Perhentian berikutnya</span><b>'+tujuan.n+'</b><i>'+komaKm(q.ns.jarak)+(infoJam?' · '+infoJam:'')+'</i>'
       +(basi?'':'<i>'+(mt>0?'Terlambat '+mt+' menit':mt<0?'Lebih awal '+(-mt)+' menit':'Sesuai jadwal')+'</i>')+'</div>'; }
   else h+='<div class="obc"><span class="obk">Menuju stasiun</span><b>Mendekati tujuan akhir</b></div>';
   if(!basi&&jalur){ const s=jamMutlak(); diamSejak=v===0?diamSejak||s:v==null?diamSejak:null; if(Math.abs(s-silangKini)>=5){ silangKini=s; susunSilang(naik,R,q.d,telat); } }
@@ -1261,8 +1312,8 @@ function gambarNaik(){ if(!naik||!naikPos) return;
   $('#naikBar').classList.toggle('ringkas',ringkas);
   $('#nbKe').textContent=usai?'Sudah tiba? Ketuk untuk mengakhiri':ringkas?'Menuju '+naik.stops[q.ns.i].n+' · '+komaKm(q.ns.jarak)
     :gpsGalat?'Izin lokasi ditolak':jalur&&jalur.pulih?'Menunggu GPS…':umur>20?'GPS hilang '+(umur<90?umur+' detik':Math.round(umur/60)+' menit'):tunda;
-  let r=''; if(q.ns&&!usai){ const st=naik.stops[q.ns.i], j=st.arr!=null?st.arr:st.dep;
-    r='<span>Menuju</span><div><b>'+st.n+'</b> · '+komaKm(q.ns.jarak)+(j!=null?'<i>jadwal '+hhmm(j)+(mt&&!basi?' · perkiraan '+hhmm(j+telat):'')+'</i>':'')+'</div>';
+  let r=''; if(q.ns&&!usai){
+    r='<span>Menuju</span><div><b>'+tujuan.n+'</b> · '+komaKm(q.ns.jarak)+(infoJam?'<i>'+infoJam+'</i>':'')+'</div>';
     if(!basi) r+='<span>Papasan</span><div class="pap">'+(sil?'<b>KA '+sil.o.no+' '+sil.o.nama+'</b> · ~'+hhmm(sil.tMeet)+'<i>'+sil.tempat+' · '+komaKm(Math.max(0,sil.dMeet-q.d))+' lagi</i>'+(ket?'<i>'+ket+'</i>':''):'Tidak ada dalam 2 jam ke depan')+'</div>'; }
   if($('#nbRinci').innerHTML!==r) $('#nbRinci').innerHTML=r;
   if(usai) h+=obPeringatan('Sudah tiba? Ketuk "Akhiri perjalanan" agar tersimpan di riwayat.');
@@ -1279,13 +1330,13 @@ function renderDetail(t){
   const ti=POKOK.indexOf(t), cmap={}; let ncross=0;
   for(const pr of (CROSS[ti]||[])){ if(!aktifKA.has(POKOK[pr[1]])) continue; (cmap[pr[0]]=cmap[pr[0]]||[]).push(pr); ncross++; }
   const rows=t.stops.map((s,i)=>{
-    const t1=s.ls?'<span class="ls">'+(s.arr!=null?hhmm(s.arr):'Ls')+'</span>':(s.arr!=null?hhmm(s.arr):'–');
-    const t2=s.ls?'':(s.dep!=null?hhmm(s.dep):'–');
+    const t1=jamPeta(tibaPeta(s),s.sb), t2=s.ls?'':jamPeta(berangkatPeta(s),s.sb);
+    const tanda=s.ls?'<small class="jenisHenti">Langsung</small>':s.sb?'<small class="jenisHenti">Berhenti</small>':'';
     const now=' class="'+(p&&i<=p.fromIdx?'lalu ':'')+(s.ls?'lewat ':'')+(p&&i===p.toIdx?'now':'')+'"';
     const evs=cmap[i]||[];
     const xing=evs.map(e=>{const d=XT[e[2]]||XT[1], o=POKOK[e[1]];
       return '<div class="xing w'+e[2]+'">'+(e[2]===0||e[2]===3?ik('hourglass'):'')+'<span>'+d.t+' KA '+o.no+' '+o.nama+'</span></div>';}).join('');
-    return '<tr'+now+' data-i="'+i+'"><td></td><td>'+s.n+xing+'</td><td class="tm">'+t1+'</td><td class="tm">'+t2+'</td></tr>';
+    return '<tr'+now+' data-i="'+i+'"><td></td><td>'+s.n+tanda+xing+'</td><td class="tm">'+t1+'</td><td class="tm">'+t2+'</td></tr>';
   }).join('');
   const xleg = ncross?'<div class="xleg">Bersilang atau susul-menyusul '+ncross+' kali di perjalanan ini.</div>':'';
   $('#body').innerHTML='<div class="det'+(t===naik?' naik':'')+'"><button class="btn" id="detback">'+ik('arrow-left')+' Kembali</button>'
@@ -1297,6 +1348,7 @@ function renderDetail(t){
     +(t.wsh?'<div class="sarnote tmbnote">'+catatanWhoosh()+'</div>':'')
     +saranaHTML(t)
     +xleg
+    +(t.stops.some(s=>s.sb)?ketSb:'')
     +'<table class="lintas"><thead><tr><th></th><th>Stasiun</th><th>Tiba</th><th>Brkt</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
   $('#detback').onclick=closeDetail;
   $('#naikKotak').onclick=e=>{ const b=e.target.closest('[data-naik]'); if(b) ketukNaik(b.dataset.naik,t); };
@@ -1343,16 +1395,17 @@ function openStation(code){
   const st=STATIONS[code]; if(!st) return;
   const rows=[];
   for(const t of TRAINS){ for(const s of t.stops){ if(s.k!==code) continue;
-    const tm=s.dep!=null?s.dep:s.arr; if(tm==null && !s.ls) continue;
+    const tm=berangkatPeta(s)??tibaPeta(s); if(tm==null && !s.ls) continue;
     rows.push({tm:tm==null?999999:tm, t, s}); break; } }
   rows.sort((a,b)=>a.tm-b.tm);
   const out=$('#stout')||(()=>{renderStasiun();return $('#stout');})();
   if($('#stsel')) $('#stsel').value=labelSt(code);
   if(st.la!=null) map.flyTo({center:[st.lo,st.la],zoom:11});
-  $('#stout').innerHTML='<div class="count">'+rows.length+' kereta melintas di '+st.n+'</div>'
+  $('#stout').innerHTML='<div class="count">'+rows.length+' perjalanan di '+st.n+'</div>'
+    +(rows.some(r=>r.s.sb)?ketSb:'')
     +'<table><thead><tr><th>Jam</th><th>KA</th><th>Kereta</th><th>Arah</th></tr></thead><tbody>'
-    +rows.map(r=>{const s=r.s; const time=s.ls?'<span class="ls">'+(s.arr!=null?hhmm(s.arr):'Ls')+'</span>'
-        :(s.dep!=null?hhmm(s.dep):(s.arr!=null?hhmm(s.arr):'–'));
+    +rows.map(r=>{const s=r.s; const time=jamPeta(berangkatPeta(s)??tibaPeta(s),s.sb)
+        +(s.ls?'<small class="jenisHenti ls">Langsung</small>':s.sb?'<small class="jenisHenti">Berhenti</small>':'');
       return '<tr tabindex="0" data-klik onclick="focusTrainById(\''+r.t.no+'|'+r.t.a+r.t.b+'|'+r.t.stops[0].dep+'\')">'
         +'<td class="tm">'+time+'</td><td class="kn k-'+r.t.kat+'">'+r.t.no+'</td><td>'+r.t.nama+'</td><td>'+arahKA(r.t)+'</td></tr>';}).join('')
     +'</tbody></table>';
@@ -1395,20 +1448,23 @@ function doRute(){
     for(let i=0;i<t.stops.length;i++){ const s=t.stops[i]; if(s.ls) continue;
       if(s.k===a&&ia<0)ia=i; else if(s.k===b&&ia>=0){ib=i;break;} }
     if(ia<0||ib<0||ib<=ia) continue;
-    const dep=t.stops[ia].dep, arr=t.stops[ib].arr;
+    const dep=berangkatPeta(t.stops[ia]), arr=tibaPeta(t.stops[ib]);
     if(dep==null||arr==null) continue;
-    res.push({t,dep,arr,dur:arr-dep,sa:t.stops[ia].n,sb:t.stops[ib].n,tk:tarifKhusus(t,a,b)});
+    const kiraDep=!!t.stops[ia].sb, kiraArr=!!t.stops[ib].sb;
+    const dur=(Math.floor(arr/60)-Math.floor(dep/60))*60;
+    res.push({t,dep,arr,kiraDep,kiraArr,dur,tk:tarifKhusus(t,a,b)});
   }
   res.sort((x,y)=>x.dep-y.dep);
   const ntk=res.filter(r=>r.tk).length;
   $('#rout').innerHTML='<div class="count">'+res.length+' kereta '+(STATIONS[a]?STATIONS[a].n:a)+' → '+(STATIONS[b]?STATIONS[b].n:b)+'</div>'
+    +(res.some(r=>r.kiraDep||r.kiraArr)?ketSb:'')
     +(ntk?'<div class="tkleg"><span><span class="tkn">Nama KA</span> = punya tarif khusus ('+ntk+' KA)</span>'
       +'<label><input type="checkbox" id="tkchk"'+(showTarif?' checked':'')+'> Tampilkan harga</label></div>'
       +(showTarif?'<div class="hint">Tarif khusus dijual dari sisa kursi, mulai 2 jam sebelum berangkat (loket / Access by KAI), tidak dapat direduksi.</div>':''):'')
     +(res.length?'<table><thead><tr><th>KA</th><th>Kereta</th><th>Brkt</th><th>Tiba</th><th>Lama</th></tr></thead><tbody>'
     +res.map(r=>'<tr tabindex="0" data-klik onclick="focusTrainById(\''+r.t.no+'|'+r.t.a+r.t.b+'|'+r.t.stops[0].dep+'\')">'
-      +'<td class="kn k-'+r.t.kat+'">'+r.t.no+'</td><td>'+(r.tk?'<span class="tkn" title="Tarif khusus: '+tarifTxt(r.tk)+'">'+r.t.nama+'</span>'+(showTarif?'<div class="tkp">'+tarifTxt(r.tk)+'</div>':''):r.t.nama)+'</td><td class="tm">'+hhmm(r.dep)+'</td><td class="tm">'+hhmm(r.arr)+'</td>'
-      +'<td>'+Math.floor(r.dur/3600)+'j '+pad(Math.floor(r.dur/60)%60)+'m</td></tr>').join('')
+      +'<td class="kn k-'+r.t.kat+'">'+r.t.no+'</td><td>'+(r.tk?'<span class="tkn" title="Tarif khusus: '+tarifTxt(r.tk)+'">'+r.t.nama+'</span>'+(showTarif?'<div class="tkp">'+tarifTxt(r.tk)+'</div>':''):r.t.nama)+'</td><td class="tm">'+jamPeta(r.dep,r.kiraDep)+'</td><td class="tm">'+jamPeta(r.arr,r.kiraArr)+'</td>'
+      +'<td>'+(r.kiraDep||r.kiraArr?'≈':'')+Math.floor(r.dur/3600)+'j '+pad(Math.floor(r.dur/60)%60)+'m</td></tr>').join('')
     +'</tbody></table>':'<div class="hint">Tidak ada kereta langsung untuk rute ini.</div>');
   const ck=$('#tkchk'); if(ck) ck.onchange=()=>{ showTarif=ck.checked; localStorage.setItem('showTarif',showTarif?'1':'0'); doRute(); };
 }
