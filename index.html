@@ -248,7 +248,9 @@ const $=s=>document.querySelector(s);
 const pad=n=>String(n).padStart(2,'0');
 const hhmm=sec=>{sec=((sec%86400)+86400)%86400;return pad(Math.floor(sec/3600))+':'+pad(Math.floor(sec/60)%60);};
 const hhmmss=sec=>{sec=((sec%86400)+86400)%86400;return hhmm(sec)+':'+pad(Math.floor(sec)%60);};
-const nowSec=()=>{const d=new Date();return d.getHours()*3600+d.getMinutes()*60+d.getSeconds();};
+const jamMutlak=()=>Math.floor(Date.now()/1000)+7*3600;
+const nowSec=()=>jamMutlak()%86400;
+const tanggalWIB=()=>new Date(jamMutlak()*1000);
 
 // kategori tampilan (5 jenis) — untuk filter & warna titik
 const KAT={
@@ -295,9 +297,16 @@ const dataSrc = (window.STASIUN && window.KERETA)
 const tambahanSrc=fetch('app_tambahan.json').then(r=>r.json()).catch(()=>null);
 // Whoosh (KCIC, di luar GAPEKA KAI): jadwal, stasiun, dan lintasnya di app_whoosh.json. Hari Minggu KA paling pagi tidak berjalan.
 const whooshSrc=fetch('app_whoosh.json').then(r=>r.json()).catch(()=>null);
-const kaWhoosh=()=>!WHOOSH?[]:new Date().getDay()?WHOOSH.ka:WHOOSH.ka.filter(t=>!WHOOSH.bukanMinggu.includes(t.no));
-const susunKA=()=>{ TRAINS=POKOK.concat(masaNyala()?TAMBAHAN.ka:[],kaWhoosh()); };
-const hariIni=()=>{ const d=new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const kaWhoosh=()=>!WHOOSH?[]:tanggalWIB().getUTCDay()?WHOOSH.ka:WHOOSH.ka.filter(t=>!WHOOSH.bukanMinggu.includes(t.no));
+let hariJadwal, aktifKA;
+function susunKA(){
+  hariJadwal=Math.floor(jamMutlak()/86400);
+  const on=masaNyala(), musiman=new Set(TAMBAHAN?.fakultatif);
+  // CROSS selalu mengacu pada urutan POKOK, meski daftar aktif disaring.
+  TRAINS=(on?POKOK:POKOK.filter(t=>!musiman.has(t.no))).concat(on?TAMBAHAN.ka:[],kaWhoosh());
+  aktifKA=new Set(TRAINS);
+}
+const hariIni=()=>tanggalWIB().toISOString().slice(0,10);
 const masaNyala=()=>{ const p=localStorage.getItem('masa'); return !!TAMBAHAN&&(p?p==='1':dalamMasa(TAMBAHAN)); };
 const dalamMasa=x=>!!x&&hariIni()>=x.masa[0]&&hariIni()<=x.masa[1];
 Promise.all([dataSrc,tambahanSrc,whooshSrc]).then(([[st,tr,rp,sa,cx,tf],tb,wh])=>{ STATIONS=wh?{...st,...wh.stasiun}:st; TAMBAHAN=tb; WHOOSH=wh; POKOK=tr; TRAINS=semuaKA(); RAIL={...rp,...wh&&wh.rel}; SARANA=sa||{}; CROSS=cx||[]; TARIF=tf||{}; init(); })
@@ -377,9 +386,16 @@ function init(){
 const kodeSt=k=>STATIONS[k].w?'Whoosh':k, labelSt=k=>STATIONS[k].n+' ('+kodeSt(k)+')', arahKA=t=>t.wsh?STATIONS[t.a].n.split(' ')[0]+'→'+STATIONS[t.b].n.split(' ')[0]:t.a+'→'+t.b;
 const tulisJumlah=()=>{ $('#statcount').textContent=TRAINS.length+' kereta · '+Object.keys(STATIONS).length+' stasiun'; };
 function aturMasa(on){
-  localStorage.setItem('masa',on?'1':'0'); susunKA(); papCache={}; if(on) katOn.tmb=true;
-  if(!on&&selTrain&&selTrain.plb&&selTrain!==naik) closeDetail();
-  tulisJumlah(); renderFilter(); gambarPadat(); if(!selTrain) renderTab(); lastList=0; $('#masaBtn').focus();
+  if(on==null) localStorage.removeItem('masa');
+  else localStorage.setItem('masa',on?'1':'0');
+  if(masaNyala()) katOn.tmb=true;
+  segarkanJadwal(); $('#masaBtn').focus();
+}
+function segarkanJadwal(){
+  susunKA(); papCache={}; silangKini=0;
+  for(const t of geser.keys()) if(t!==naik&&!aktifKA.has(t)) geser.delete(t);
+  if(selTrain&&!aktifKA.has(selTrain)&&selTrain!==naik) closeDetail();
+  tulisJumlah(); renderFilter(); gambarPadat(); if(!selTrain) renderTab(); else renderDetail(selTrain); lastList=0;
 }
 const ikPlay=()=>{ $('#play').innerHTML=ik(playing?'pause':'play'); };
 // kepadatan perjalanan: banyaknya kereta (kategori yang aktif) yang berjalan tiap 15 menit, menjadi latar penggeser jam
@@ -571,6 +587,7 @@ function statusText(t,pos){
 }
 
 function loop(ts){
+  if(hariJadwal!==Math.floor(jamMutlak()/86400)) segarkanJadwal();
   if(naik) simSec=nowSec()+new Date().getMilliseconds()/1000;   // naik KA: selalu jam nyata
   else if(playing){ const dt=(ts-lastTs)/1000; if(lastTs) simSec=(simSec+dt*speed)%86400; }
   lastTs=ts;
@@ -659,7 +676,18 @@ function renderFilter(){
     +'<span class="cdot"></span>'+KAT[k].n
     +' <span class="cn">'+cnt[k]+'</span></button>').join('')
     +(TAMBAHAN?'<button id="masaBtn" class="saklar" role="switch" aria-checked="'+masaNyala()+'"><span><b>Masa Angkutan</b>'+(masaNyala()?'Semua KA tambahan berjalan':'KA tambahan tidak berjalan')+'</span><i></i></button>':'');
-  if(TAMBAHAN) $('#masaBtn').onclick=()=>aturMasa(!masaNyala());
+  if(TAMBAHAN){
+    const btn=$('#masaBtn');
+    btn.onclick=()=>aturMasa(!masaNyala());
+    const otomatis=localStorage.getItem('masa')==null;
+    const info=document.createElement('div'); info.className='hint';
+    info.textContent=(otomatis?'Otomatis':'Manual')+' · '+TAMBAHAN.masa.join(' s.d. ')+' WIB';
+    btn.after(info);
+    if(!otomatis){
+      const reset=document.createElement('button'); reset.className='btn';
+      reset.textContent='Ikuti tanggal otomatis'; reset.onclick=()=>aturMasa(null); info.after(reset);
+    }
+  }
   $('#filter').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{
     const k=el.dataset.k; katOn[k]=!katOn[k]; if(k==='wsh') dandaniPeta();
     el.classList.toggle('on',katOn[k]); el.classList.toggle('off',!katOn[k]); el.setAttribute('aria-pressed',katOn[k]); gambarPadat();
@@ -735,10 +763,10 @@ function renderLive(running){
 }
 // ---- tab Whoosh ----
 let whTujuan='WTGR', whSemua=false, whTanda='';
-const catatanWhoosh=()=>'Whoosh dioperasikan KCIC dan tidak termasuk GAPEKA KAI. Jadwal dari <a href="'+WHOOSH.sumber+'" target="_blank" rel="noopener">KCIC</a> (pembaruan 12 Maret 2026). Jam tiba dan jam lewat di stasiun antara dari <a href="'+WHOOSH.sumberAntara+'" target="_blank" rel="noopener">168Railway</a>. Saat libur panjang KCIC dapat menambah perjalanan, jadi periksa aplikasi Whoosh sebelum berangkat.';
+const catatanWhoosh=()=>'Whoosh dioperasikan KCIC dan tidak termasuk GAPEKA KAI. Jadwal dari <a href="'+WHOOSH.sumber+'" target="_blank" rel="noopener">KCIC</a> (jadwal reguler dalam WIB, diperiksa '+WHOOSH.dilihat+'). Jam tiba dan jam lewat di stasiun antara dari <a href="'+WHOOSH.sumberAntara+'" target="_blank" rel="noopener">168Railway</a>. Perjalanan tambahan hari libur belum tercakup. Periksa aplikasi Whoosh sebelum berangkat.';
 function renderWhoosh(){
   if(!WHOOSH){ $('#body').innerHTML='<div class="hint">Jadwal Whoosh gagal dimuat. Periksa koneksi, lalu muat ulang halaman.</div>'; return; }
-  const minggu=!new Date().getDay(), n=kaWhoosh().length, semua=WHOOSH.ka.length;
+  const minggu=!tanggalWIB().getUTCDay(), n=kaWhoosh().length, semua=WHOOSH.ka.length;
   $('#body').innerHTML='<button id="whPeta" class="saklar" role="switch" aria-checked="'+katOn.wsh+'"><span><b>Tampilkan di peta</b>Lintas dan kereta Whoosh</span><i></i></button>'
     +'<button class="btn" id="whLintas">'+ik('map')+' Lihat lintas Jakarta–Bandung</button>'
     +'<div class="whArah">'+[['WTGR','Ke Tegalluar'],['WHLM','Ke Halim']].map(([k,l])=>'<button data-k="'+k+'" aria-pressed="'+(whTujuan===k)+'">'+l+'</button>').join('')+'</div><div id="whIsi"></div>'
@@ -802,7 +830,7 @@ function saranaHTML(t){
 }
 function tambahanHTML(t){
   if(t.kat!=='tmb') return '';
-  const s=t.plb?(dalamMasa(TAMBAHAN)?'':'<b>Di luar jadwal aslinya.</b> KA ini tampil karena Masa Angkutan dinyalakan. ')+'KA tambahan masa Natal dan Tahun Baru, 17 Desember 2026–3 Januari 2027. Tanggal operasi tiap KA dapat berbeda. Jadwal dari <a href="'+TAMBAHAN.sumber+'" target="_blank" rel="noopener">BTHunter</a>, bukan rilis resmi KAI.'
+  const s=t.plb?(dalamMasa(TAMBAHAN)?'':'<b>Di luar jadwal aslinya.</b> KA ini tampil karena Masa Angkutan dinyalakan. ')+'KA tambahan masa Natal dan Tahun Baru, periode data '+TAMBAHAN.masa.join(' s.d. ')+'. Tanggal operasi tiap KA dapat berbeda. Jadwal dari <a href="'+TAMBAHAN.sumber+'" target="_blank" rel="noopener">BTHunter</a>, bukan rilis resmi KAI.'
     +(t.kira?' <b>Hanya jam berangkat dan tiba yang diketahui.</b> Jam lewat di stasiun antara adalah perkiraan dari KA reguler di lintas yang sama, dan stasiun pemberhentiannya belum diketahui.':'')
     :'KA fakultatif, hanya berjalan bila dioperasikan KAI. '+(!TAMBAHAN?'':TAMBAHAN.fakultatif.includes(t.no)?'KA ini masuk daftar perjalanan Natal dan Tahun Baru 2026/2027.':'KA ini tidak ditemukan dalam daftar perjalanan Natal dan Tahun Baru 2026/2027 yang dirujuk.');
   return '<div class="sarnote tmbnote">'+s+'</div>';
@@ -827,7 +855,7 @@ function proyeksi(R,lo,la,dari=-1,sampai=Infinity){ const r=Math.PI/180, cx=Math
   for(let i=1;i<R.pts.length;i++){ if(R.cum[i]<dari||R.cum[i-1]>sampai) continue; const ax=(R.pts[i-1][0]-lo)*M*cx, ay=(R.pts[i-1][1]-la)*M, bx=(R.pts[i][0]-lo)*M*cx, by=(R.pts[i][1]-la)*M,
       dx=bx-ax, dy=by-ay, L2=dx*dx+dy*dy; let u=L2>0?-(ax*dx+ay*dy)/L2:0; u=Math.max(0,Math.min(1,u));
     const px=ax+dx*u, py=ay+dy*u, perp=Math.hypot(px,py);
-    if(!best||perp<best.perp) best={perp,i,dAlong:R.cum[i-1]+Math.sqrt(L2)*u}; }
+    if(!best||perp<best.perp) best={perp,i,dAlong:R.cum[i-1]+(R.cum[i]-R.cum[i-1])*u}; }
   return best; }
 function stasiunBerikut(t,R,d){ for(let i=0;i<t.stops.length;i++){ const si=R.sidx[i]; if(si==null) continue; if(R.cum[si]>d+50) return {i,jarak:R.cum[si]-d}; } return null; }
 // ——— Papasan: pertemuan sebenarnya dengan KA lawan arah, di mana pun di lintas (termasuk tengah petak jalur ganda) ———
@@ -894,14 +922,18 @@ function cariPapasan(A,R,dNow,aNow,telat){ const WIN=7200, STEP=A.wsh?3:6, TOL=3
       return [{o:B,d:dM-dNow,dMeet:dM,tMeet:t,tempat:tempatDi(A,R,dM)}]; } }
   return []; }
 function papasanBerikut(A,R,dNow,telat){ const now=performance.now();
-  if(papCache.A===A && Math.abs(dNow-papCache.d)<400 && now-papCache.t<12000) return papCache.list;
-  const list=cariPapasan(A,R,dNow,nowSec(),telat); papCache={A,d:dNow,t:now,list}; return list; }
+  const berikut=papCache.list?.[0];
+  if(papCache.A===A && Math.abs(dNow-papCache.d)<400 && now-papCache.t<12000 &&
+     Math.abs(telat-papCache.telat)<5 && (!berikut||berikut.dMeet>dNow&&now-papCache.t<papCache.sisa)) return papCache.list;
+  const awal=nowSec(), list=cariPapasan(A,R,dNow,awal,telat);
+  papCache={A,d:dNow,t:now,list,telat,sisa:list.length?(list[0].tMeet-awal)*1000:0};
+  return list; }
 // ——— Penyesuaian silang: selama naik KA, KA lain menunggu di stasiun atau maju lebih dahulu sesuai posisi KA kita, sehingga
 // tidak ada dua KA berlawanan arah di petak jalur tunggal yang sama ———
 // Dipilih persilangan yang paling sedikit menambah waktu tunggu kedua KA. KA lain tidak pernah berangkat sebelum jadwalnya.
 // geser: KA yang menyimpang dari jadwal → {sh, a:[tiba], b:[berangkat] tiap simpul, tahan:{simpul: KA yang ditunggu}}, dalam detik mutlak
 let geser=new Map(), silangKini=0, janjiSilang=new Map(), diamSejak=null, tibaDi=null, tungguDi=null, nomorId=0, petakIsi={};
-const jamMutlak=()=>{ const s=nowSec(); return Math.round((Date.now()/1000-new Date().getTimezoneOffset()*60-s)/86400)*86400+s; };
+
 const SINGKAT=120, JEDA_SILANG=30, JARAK_KA=180;      // lama berhenti tersingkat bila terlambat; jeda sesudah bersilang; jarak dua KA searah (detik)
 // stasiun yang menurut jadwal pernah ditempati dua KA sekaligus; hanya di sana KA ditahan untuk bersilang
 let huniStasiun=null; const tempatSilang={};
@@ -939,7 +971,7 @@ function ketSilang(A,B){ const t=jamMutlak(); for(const [T,X,awal] of [[B,A,'KA 
   return ''; }
 const tundaTiba=(T,i)=>{ const g=geser.get(T), j=g?simpulKA(T).findIndex(x=>x.i===i):-1; return j<0?0:Math.max(0,g.a[j]-simpulKA(T)[j].a-g.sh); };
 // susun ulang rencana dari keadaan sekarang; yang sudah terjadi tidak diubah. A = KA kita, d = jaraknya, telat dalam detik
-function susunSilang(A,R,d,telat){ const now=jamMutlak(), DEPAN=9000, U=[], usai=[], lintas=new Map();
+function susunSilang(A,R,d,telat){ papCache={}; const now=jamMutlak(), DEPAN=9000, U=[], usai=[], lintas=new Map();
   if(Math.abs(telat)>14400){ geser=new Map(); return; }
   const tahanKA=u=>{ if(!u.a){ u.a=u.n.map(x=>x.a+u.sh); u.b=u.n.map(x=>x.b+u.sh); } u.kena=true; };
   const masukBlok=(u,c,masuk,keluar)=>{ u.blok[c]={masuk,keluar}; u.j=u.n[c].m; };
@@ -999,8 +1031,8 @@ function susunSilang(A,R,d,telat){ const now=jamMutlak(), DEPAN=9000, U=[], usai
 const kemasGeser=()=>[...geser].filter(([T])=>T!==naik).slice(0,60).map(([T,g])=>{ const n=simpulKA(T); return [kunciKA(T),g.sh,n.map((x,j)=>Math.round(g.a[j]-x.a-g.sh)),n.map((x,j)=>Math.round(g.b[j]-x.b-g.sh))]; });
 function bukaGeser(s){ geser=new Map(); if(!Array.isArray(s)) return; const ada=new Map(TRAINS.map(T=>[kunciKA(T),T]));
   for(const [k,sh,a,b] of s){ const T=ada.get(k), n=T&&simpulKA(T); if(n&&n.length===a.length) geser.set(T,{sh,a:n.map((x,j)=>x.a+sh+a[j]),b:n.map((x,j)=>x.b+sh+b[j]),tahan:{}}); } }
-function susulBerikut(A,R,dNow){ const ai=TRAINS.indexOf(A), out=[];
-  for(const pr of (CROSS[ai]||[])){ if(pr[2]!==3&&pr[2]!==4) continue; const si=R.sidx[pr[0]]; if(si==null) continue; const jd=R.cum[si]-dNow; if(jd>30) out.push({jd,stopIdx:pr[0],o:TRAINS[pr[1]],type:pr[2]}); }
+function susulBerikut(A,R,dNow){ const ai=POKOK.indexOf(A), out=[];
+  for(const pr of (CROSS[ai]||[])){ if(!aktifKA.has(POKOK[pr[1]])) continue; if(pr[2]!==3&&pr[2]!==4) continue; const si=R.sidx[pr[0]]; if(si==null) continue; const jd=R.cum[si]-dNow; if(jd>30) out.push({jd,stopIdx:pr[0],o:POKOK[pr[1]],type:pr[2]}); }
   return out.sort((a,b)=>a.jd-b.jd)[0]; }
 const kunciKA=t=>t.no+'_'+t.a+t.b+'_'+t.stops[0].dep;
 const semuaKA=()=>POKOK.concat(TAMBAHAN?TAMBAHAN.ka:[],WHOOSH?WHOOSH.ka:[]);
@@ -1120,7 +1152,7 @@ function koreksi(k,z,r,kec){ const s=(kec?k.pvv:k.pdd)+r, y=z-(kec?k.v:k.d), a=(
   if(kec){ k.pdd-=a*silang; k.pdv-=a*k.pvv; k.pvv-=b*k.pvv; } else { k.pdd-=a*k.pdd; k.pdv-=a*silang; k.pvv-=b*silang; } }
 const batasRel=acc=>Math.max(300,1.5*acc);
 function mulaiJalur(R,f){ const pr=proyeksi(R,f.lo,f.la); if(pr.perp>batasRel(f.acc)) return null;
-  return {d:pr.dAlong,v:f.v||0,pdd:f.r,pdv:0,pvv:f.v>0?4:naik.wsh?2500:400,t:f.t,t0:f.t,d0:pr.dAlong,n:1,sat:f.v>0?1:0,acc:f.acc}; }
+  return {d:pr.dAlong,v:f.v||0,pdd:f.r,pdv:0,pvv:f.v>0?4:naik.wsh?2500:400,t:f.t,t0:f.t,d0:pr.dAlong,n:1,sat:f.v>0?1:0,tLaju:f.v>0?f.t:null,acc:f.acc}; }
 // teruskan jalur k dengan titik f; null bila titiknya tidak masuk akal bagi jalur itu
 function lanjutJalur(R,k,f){ const dt=f.t-k.t, p={...k,t:f.t,n:k.n+1,d:k.d+k.v*dt,pdd:k.pdd+2*dt*k.pdv+dt*dt*k.pvv+Q_GERAK*dt**3/3,pdv:k.pdv+dt*k.pvv+Q_GERAK*dt*dt/2,pvv:k.pvv+Q_GERAK*dt};
   const simpang=Math.sqrt(p.pdd+f.r), batas=Math.max(300,4*simpang+30), pr=proyeksi(R,f.lo,f.la,p.d-batas,p.d+batas);
@@ -1128,8 +1160,9 @@ function lanjutJalur(R,k,f){ const dt=f.t-k.t, p={...k,t:f.t,n:k.n+1,d:k.d+k.v*d
   // pantulan sinyal: titik yang jauh meleset kecil pengaruhnya, dan bila sering meleset, akurasi yang diakui ponsel tidak lagi dipercaya
   const sel=Math.abs(pr.dAlong-p.d)/simpang; p.ragu=0.92*(k.ragu||1)+0.08*Math.min(40,sel*sel);
   koreksi(p,pr.dAlong,f.r*Math.max(1,p.ragu)*Math.max(1,sel*sel/4),false);
-  if(f.v>0||f.v===0&&k.sat){ const z=p.v<-2?-f.v:f.v; if(Math.abs(z-p.v)<=4*Math.sqrt(p.pvv+1)){ koreksi(p,z,1,true); if(f.v>0) p.sat++; } }   // nilai 0 baru dipercaya setelah ponsel pernah melaporkan gerak
-  p.acc=Math.min(f.acc,k.acc*1.25); return p; }
+  if(f.v>0||f.v===0&&k.sat){ const z=p.v<-2?-f.v:f.v; if(Math.abs(z-p.v)<=4*Math.sqrt(p.pvv+1)){ koreksi(p,z,1,true); p.tLaju=f.t; if(f.v>0) p.sat++; } }   // nilai 0 baru dipercaya setelah ponsel pernah melaporkan gerak
+  p.v=Math.max(-lajuMaks(),Math.min(lajuMaks(),p.v));
+  p.acc=f.acc; return p; }
 const lajuMaks=()=>naik&&naik.wsh?100:45;      // m/dtk: Whoosh 350 km/jam, KA lain 162 km/jam
 // kapan jalur baru (calon) boleh menggantikan jalur sekarang: harus konsisten dan terjangkau kereta, atau terbukti bergerak di rel
 function layakGanti(c,j){ if(!j) return true;
@@ -1140,10 +1173,13 @@ function layakGanti(c,j){ if(!j) return true;
   if(c.sat>=4&&j.sat<4) return true;
   return c.n>=6&&lama>=10&&Math.abs(c.d-c.d0)>Math.max(150,3*c.acc)||diam>300&&c.n>=6; }
 function onGPS(pos){ if(!naik) return;
-  const c=pos.coords, acc=c.accuracy||30, f={lo:c.longitude,la:c.latitude,acc,r:Math.max(8,acc)**2,v:c.speed!=null&&c.speed>=0?c.speed:null,t:(pos.timestamp||Date.now())/1000}, R=ruteGeom(naik);
-  gpsTerima=Date.now(); gpsGalat='';
-  gpsSumber.n++; gpsSumber.acc=Math.min(gpsSumber.acc,acc); if(c.speed!=null&&c.speed>=0) gpsSumber.satelit=true;   // lokasi dari Wi-Fi tidak pernah menyertakan kecepatan
-  if(jalur&&f.t<=jalur.t||calon&&f.t<=calon.t) return;        // titik lama yang dikirim ulang
+  const c=pos.coords, acc=c.accuracy||30, f={lo:c.longitude,la:c.latitude,acc,r:Math.max(8,acc)**2,v:Number.isFinite(c.speed)&&c.speed>=0&&c.speed<=lajuMaks()?c.speed:null,t:(pos.timestamp||Date.now())/1000}, R=ruteGeom(naik);
+  const kini=Date.now();
+  // Titik lama dan duplikat tidak boleh menyetel ulang pemantau GPS.
+  if(![f.lo,f.la,f.t,acc].every(Number.isFinite)||acc<0||f.t>kini/1000+1||kini/1000-f.t>15) return;
+  if(jalur&&f.t<=jalur.t||calon&&f.t<=calon.t) return;
+  gpsTerima=kini; gpsGalat='';
+  gpsSumber.n++; gpsSumber.acc=Math.min(gpsSumber.acc,acc); if(f.v!=null) gpsSumber.satelit=true;
   const j=jalur&&lanjutJalur(R,jalur,f);
   if(j){ jalur=j; jalur.terima=gpsTerima; calon=null; }
   else { calon=calon&&lanjutJalur(R,calon,f)||mulaiJalur(R,f)||calon;
@@ -1151,9 +1187,9 @@ function onGPS(pos){ if(!naik) return;
       if(jalur&&Math.abs(jalur.d-jalur.d0)<150&&sesi.dMulai!=null&&Math.abs(sesi.dMulai-jalur.d0)<150&&(maju<-1000||maju>lajuMaks()*(calon.t-jalur.t)+500)) sesi.dMulai=null;
       jalur=calon; jalur.terima=gpsTerima; calon=null; } }
   if(jalur&&gpsTerima-jalur.terima>300000&&proyeksi(R,f.lo,f.la).perp>2000) jalur=tampil=null;   // sudah lama tidak di lintas ini
-  if(jalur&&jalur.terima===gpsTerima){ jalur.pulih=false; jalur.henti=hentiBerikut(naik,R,jalur.d); if(jalur.n>=5) catatSesi(); }
+  if(jalur&&jalur.t===f.t){ jalur.pulih=false; jalur.henti=hentiBerikut(naik,R,jalur.d); if(jalur.n>=5) catatSesi(); }
   if(!jalur){ const pr=proyeksi(R,f.lo,f.la);                  // di luar lintas: tampilkan titik GPS apa adanya
-    naikPos={lo:f.lo,la:f.la,glo:f.lo,gla:f.la,d:pr.dAlong,perp:pr.perp,acc,v:f.v,umur:0,sv:0}; lengkapiPos(R); }
+    naikPos={lo:f.lo,la:f.la,glo:f.lo,gla:f.la,d:pr.dAlong,perp:pr.perp,acc,v:f.v,t:f.t,umur:kini/1000-f.t,sv:0}; lengkapiPos(R); }
   perbaruiNaik(); gambarNaik(); }
 function lengkapiPos(R){ const q=naikPos, ns=stasiunBerikut(naik,R,q.d), ke=ns?ns.i:naik.stops.length-1;
   q.ns=ns; q.toIdx=ke; q.fromIdx=ns?Math.max(0,ke-1):ke; q.cand=nowSec();
@@ -1169,7 +1205,7 @@ function perkiraan(umur){ const v0=Math.abs(jalur.v)>0.8?jalur.v:0; if(!v0) retu
   const tr=Math.min((x-bebas)/v0,v0/a); return {d:jalur.d+bebas+v0*tr-a*tr*tr/2,v:Math.max(0,v0-a*tr)}; }
 // gambar KA yang dinaiki; dipanggil tiap bingkai. Ikon mengejar perkiraan dengan perubahan laju yang halus, tidak pernah meloncat
 function perbaruiNaik(){ const R=ruteGeom(naik), kini=Date.now(), ujung=R.cum[R.cum.length-1]; let plo,pla,arah=null,umur=0;
-  if(jalur){ umur=Math.max(0,(kini-jalur.terima)/1000); const e=perkiraan(umur);
+  if(jalur){ umur=Math.max(0,(kini-jalur.t*1000)/1000); const e=perkiraan(umur);
     if(!tampil||tampil.d==null||Math.abs(e.d-tampil.d)>5000) tampil={d:e.d,v:e.v,t:kini,brg:tampil?tampil.brg:null};
     const dt=Math.min(1,(kini-tampil.t)/1000);
     if(dt>0){ const w=2/2.2, x=w*dt, k=1/(1+x+.48*x*x+.235*x*x*x); let beda=tampil.d+e.v*dt-e.d, dv=tampil.v-e.v; const g=(dv+w*beda)*dt;   // peredam kritis, waktu susul sekitar 2 detik
@@ -1198,10 +1234,12 @@ function ikutiKamera(lo,la,brg){ const t=performance.now();
   const u=t-kamera.t, s=Math.exp(-u/350)*(1+u/350); if(!naikZoom&&Math.abs(kamera.z*s)<0.01) naikZoom=true;
   map.jumpTo({center:[lo+kamera.lo*s,la+kamera.la*s],bearing:brg+kamera.b*s,zoom:naikZoom?map.getZoom():13.5+kamera.z*s}); }
 function gambarNaik(){ if(!naik||!naikPos) return;
-  const q=naikPos, R=ruteGeom(naik), umur=Math.round(q.umur), kasar=q.acc>500, telat=telatDi(naik,R,q.d,nowSec()), mt=Math.round(telat/60);
+  const q=naikPos, R=ruteGeom(naik), usia=Math.max(0,Date.now()/1000-(jalur?jalur.t:q.t)), umur=Math.floor(usia), kasar=q.acc>500, telat=telatDi(naik,R,q.d,nowSec()), mt=Math.round(telat/60);
   const basi=umur>TERUS_MAKS||!!(jalur&&jalur.pulih);      // posisi lama: keterlambatan dan papasan tidak dapat dihitung
-  const v=q.v==null||umur>TERUS_MAKS||q.sv>6?null:q.v<0.8?0:q.v*3.6, kira=q.sv>4||umur>20;
-  let h='<div class="obspd"><b>'+(v==null?'–':kira&&v?'±'+Math.round(v/5)*5:Math.round(v))+'</b><span>km/jam</span></div><div class="obgrid">';
+  const v=basi||kasar||q.v==null||usia>10||q.sv>6?null:q.v<0.8?0:q.v*3.6;
+  const kira=q.sv>2||umur>3||q.acc>50||jalur&&(jalur.tLaju==null||jalur.t-jalur.tLaju>3);
+  const angka=v==null?'–':kira?'≈'+Math.round(v/5)*5:Math.round(v);
+  let h='<div class="obspd"><b>'+angka+'</b><span>km/jam</span></div><div class="obgrid">';
   if(q.ns){ const st=naik.stops[q.ns.i], j=st.arr!=null?st.arr:st.dep;
     h+='<div class="obc"><span class="obk">Menuju stasiun</span><b>'+st.n+'</b><i>'+komaKm(q.ns.jarak)+(j!=null?' · jadwal '+hhmm(j)+(mt&&!basi?' · perkiraan '+hhmm(j+telat):''):'')+'</i>'
       +(basi?'':'<i>'+(mt>0?'Terlambat '+mt+' menit':mt<0?'Lebih awal '+(-mt)+' menit':'Sesuai jadwal')+'</i>')+'</div>'; }
@@ -1213,9 +1251,10 @@ function gambarNaik(){ if(!naik||!naikPos) return;
   else h+='<div class="obc obpap"><span class="obk">Berpapasan dengan</span><b>Tidak ada dalam 2 jam ke depan</b></div>';
   if(sus) h+='<div class="obc"><span class="obk">'+(sus.type===4?'Menyusul':'Disusul')+'</span><b>KA '+sus.o.no+' '+sus.o.nama+'</b><i>di '+naik.stops[sus.stopIdx].n+' menurut jadwal</i></div>';
   h+='</div>';
+  if(!basi&&!kasar) h+='<div class="hint">Akurasi lokasi ±'+Math.round(q.acc)+' m · '+umur+' detik lalu'+(usia>10?' · Menunggu kecepatan terbaru':v!=null&&kira?' · Kecepatan perkiraan':'')+'</div>';
   if(kasar) h+=obPeringatan('Ponsel hanya memberi lokasi perkiraan (±'+komaKm(q.acc)+'), sehingga posisi dan kecepatan belum tepat. Buka '+CARA_AKURAT+'.');
   if(q.perp>Math.max(2000,1.5*q.acc)) h+=obPeringatan('Posisi Anda '+komaKm(q.perp)+' dari lintas KA ini. Pastikan KA yang dipilih benar.');
-  $('#nbV').textContent=v==null?'–':kira&&v?'±'+Math.round(v/5)*5:Math.round(v);
+  $('#nbV').textContent=angka;
   const usai=!q.ns||Date.now()-sesi.mulai>(naik.t1-naik.t0+10800)*1000;
   // bilah di peta memuat isi kartu, kecuali di layar lebar saat kartunya sendiri sedang terbuka
   const ringkas=innerWidth>760&&selTrain===naik&&!document.body.classList.contains('tanpaPanel'), tunda=mt>0?'Terlambat '+mt+' menit':mt<0?'Lebih awal '+(-mt)+' menit':'Sesuai jadwal';
@@ -1237,14 +1276,14 @@ function gambarNaik(){ if(!naik||!naikPos) return;
   segarkanNaik(h); }
 function renderDetail(t){
   const p=t===naik?naikPos:(t._pos||posisiKini(t));
-  const ti=TRAINS.indexOf(t), cmap={}; let ncross=0;
-  for(const pr of (CROSS[ti]||[])){ (cmap[pr[0]]=cmap[pr[0]]||[]).push(pr); ncross++; }
+  const ti=POKOK.indexOf(t), cmap={}; let ncross=0;
+  for(const pr of (CROSS[ti]||[])){ if(!aktifKA.has(POKOK[pr[1]])) continue; (cmap[pr[0]]=cmap[pr[0]]||[]).push(pr); ncross++; }
   const rows=t.stops.map((s,i)=>{
     const t1=s.ls?'<span class="ls">'+(s.arr!=null?hhmm(s.arr):'Ls')+'</span>':(s.arr!=null?hhmm(s.arr):'–');
     const t2=s.ls?'':(s.dep!=null?hhmm(s.dep):'–');
     const now=' class="'+(p&&i<=p.fromIdx?'lalu ':'')+(s.ls?'lewat ':'')+(p&&i===p.toIdx?'now':'')+'"';
     const evs=cmap[i]||[];
-    const xing=evs.map(e=>{const d=XT[e[2]]||XT[1], o=TRAINS[e[1]];
+    const xing=evs.map(e=>{const d=XT[e[2]]||XT[1], o=POKOK[e[1]];
       return '<div class="xing w'+e[2]+'">'+(e[2]===0||e[2]===3?ik('hourglass'):'')+'<span>'+d.t+' KA '+o.no+' '+o.nama+'</span></div>';}).join('');
     return '<tr'+now+' data-i="'+i+'"><td></td><td>'+s.n+xing+'</td><td class="tm">'+t1+'</td><td class="tm">'+t2+'</td></tr>';
   }).join('');

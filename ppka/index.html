@@ -1046,9 +1046,18 @@ const terpanjang=ks=>ks.slice().sort((a,b)=>G.TR[b].len-G.TR[a].len)[0];
 const pakaiSepur=(t,ks)=>{ const m=ks.filter(k=>muat(t,k)); return m.length?'gunakan sepur '+m.map(R).join(', '):'tidak ada sepur yang memuatnya, pakai yang terpanjang (sepur '+R(terpanjang(ks))+', '+G.TR[terpanjang(ks)].len+' m) dan segera berangkatkan'; };
 function ingatPanjang(t,id){ if(t.gd) return; const ks=sepurTuju(t,sepurDari(id)); if(t.kat!=='brg'||!ks.length||ks.every(k=>muat(t,k))) return;
   log('⚠ KA '+t.no+' panjangnya '+t.len.m+' m ('+t.len.n+' ruas). Bila diberhentikan, '+pakaiSepur(t,ks),'w'); }
-function ingatSepur(t,k){ if(!t||t.shunt||muat(t,k)) return; const ks=sepurTuju(t,sepurSt(k)), ada=ks.some(x=>muat(t,x)); if(!ada&&G.TR[k].len===G.TR[terpanjang(ks)].len) return;
-  const rs=G.TR[k].len+PJG_TOL>=t.len.m;   // rs: muat menurut meter, tetapi ruas sepur di denah kurang
-  log('⚠ KA '+t.no+' ('+(rs?t.len.n+' ruas':t.len.m+' m')+') lebih panjang dari sepur '+R(k)+' ('+(rs?Math.floor(ruasSp(k)/RU+1e-6)+' ruas di denah':G.TR[k].len+' m')+'): ekornya akan menutup wesel bila berhenti. '+(ada?'G':'')+(ada?pakaiSepur(t,ks).slice(1):pakaiSepur(t,ks)[0].toUpperCase()+pakaiSepur(t,ks).slice(1)),'e'); bell('ding'); }
+function ingatSepur(t,k){
+  if(!t||t.shunt) return;
+  const panjang=G.TR[k].len;
+  // Toleransi simulasi tidak menghapus peringatan kepada pemain.
+  if(panjang>=t.len.m&&ruasSp(k)>=t.len.u) return;
+  const pilihan=sepurTuju(t,sepurDari(t.fromP)).filter(x=>G.TR[x].len>=t.len.m&&ruasSp(x)>=t.len.u);
+  const sebab=panjang<t.len.m?'panjang KA sekitar '+t.len.m+' m, panjang efektif sepur sekitar '+panjang+' m':
+    'KA memerlukan '+t.len.n+' ruas, tersedia '+Math.floor(ruasSp(k)/RU+1e-6)+' ruas di denah';
+  log('⚠ KA '+t.no+' di sepur '+R(k)+', '+sebab+'. Ekor KA dapat menutup wesel saat berhenti.'+
+    (pilihan.length?' Periksa sepur '+pilihan.map(R).join(', ')+'.':''),'e');
+  bell('ding');
+}
 function spawn(t){
   const stub=G.STUBS[t.fromP];
   t.path=mkPath([stub,t.fromP]); t.s=0; t.stage='approach'; t.spawned=S.now; t.cv=Math.min(t.v,kmh(45));
@@ -2125,7 +2134,7 @@ function wibNow(){ const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakar
   const v=k=>+p.find(x=>x.type===k).value; return (v('hour')%24)*3600+v('minute')*60+v('second'); }
 setInterval(()=>{ const n=wibNow(); $('#f_nowt').textContent=pad(Math.floor(n/3600))+':'+pad(Math.floor(n/60)%60); },1000);
 function openStart(){ playing=false; renderSpeeds(); { const n=wibNow(); $('#f_nowt').textContent=pad(Math.floor(n/3600))+':'+pad(Math.floor(n/60)%60); }
-  const d=new Date(); $('#f_t0').value=pad(d.getHours())+':'+pad(d.getMinutes()); showBest(); $('#f_batal').hidden=!S||!!S.ended; pilihTema(); gambarDenah(); $('#startm').style.display='flex'; }
+  $('#f_t0').value=new Date(Date.now()+7*3600000).toISOString().slice(11,16); showBest(); $('#f_batal').hidden=!S||!!S.ended; pilihTema(); gambarDenah(); $('#startm').style.display='flex'; }
 // Meja yang dapat melayani dua stasiun sekaligus atau salah satunya saja
 const LAYAN={YK:[['YK','Dua stasiun: Yogyakarta dan Lempuyangan'],['YK1','Yogyakarta saja'],['LPN','Lempuyangan saja']],
   CN2:[['CN2','Dua stasiun: Cirebon dan Cirebon Prujakan'],['CN','Cirebon saja'],['CNP','Cirebon Prujakan saja']]};
@@ -2162,9 +2171,9 @@ window.addEventListener('resize',()=>{ if(G) resize(); });
 
 // ===================== MUAT DATA =====================
 Promise.all([fetch('../app_stations.json').then(r=>r.json()),fetch('../app_trains.json').then(r=>r.json()),fetch('../app_sarana.json').then(r=>r.json()).catch(()=>({})),fetch('emplasemen.json').then(r=>r.json()),fetch('../app_tambahan.json').then(r=>r.json()).catch(()=>null)])
-  .then(([st,tr,sa,em,tb])=>{ const h=new Date(), hr=h.getFullYear()+'-'+pad(h.getMonth()+1)+'-'+pad(h.getDate());
+  .then(([st,tr,sa,em,tb])=>{ const hr=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
     // Masa Angkutan (pilihan bersama peta): menyala = KA tambahan ikut dilayani; yang jam lewatnya hanya perkiraan tidak dipakai
-    const pokok=tr, semua=tb?tr.concat(tb.ka.filter(t=>!t.kira)):tr, pm=localStorage.getItem('masa'), nyala=!!tb&&(pm?pm==='1':hr>=tb.masa[0]&&hr<=tb.masa[1]);
+    const pokok=tb?tr.filter(t=>!tb.fakultatif.includes(t.no)):tr, semua=tb?tr.concat(tb.ka.filter(t=>!t.kira)):tr, pm=localStorage.getItem('masa'), nyala=!!tb&&(pm?pm==='1':hr>=tb.masa[0]&&hr<=tb.masa[1]);
     tr=nyala?semua:pokok; $('#f_masa').checked=nyala; $('#f_masa').disabled=!tb; $('#f_masa').onchange=e=>{ localStorage.setItem('masa',e.target.checked?'1':'0'); TRAINS_ALL=e.target.checked?semua:pokok; };
     LAYOUTS=em; STATIONS=st; for(const [k,n] of [['SB','Surabaya Kota'],['SGU','Surabaya Gubeng'],['SBI','Surabaya Pasarturi'],['STM','Surabaya Kota']]) if(st[k]) st[k].n=n; TRAINS_ALL=tr; SARANA=sa||{}; $('#hint').textContent='Siap.'; G=buildGraph(LAYOUTS.SLO); resize(); openStart(); requestAnimationFrame(loop); })
   .catch(e=>{ $('#hint').innerHTML='Data jadwal gagal dimuat. Periksa koneksi, lalu muat ulang halaman. ('+e+')'; });
